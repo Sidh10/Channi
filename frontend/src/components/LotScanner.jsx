@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { BAND_LABEL, fmtNum } from '../format.js';
+import PhotoScan from './PhotoScan.jsx';
 
 // Demo beat 1: the credit value changes live as only the contamination estimate changes.
 export default function LotScanner({ wards, meta, demoNow, defaultWard, onScanned, log, appBusy, outsideWindow }) {
@@ -11,6 +12,13 @@ export default function LotScanner({ wards, meta, demoNow, defaultWard, onScanne
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [lastScan, setLastScan] = useState(null);
+  // A stored photo scan backing the current estimate (D24). Moving the slider makes it a manual estimate.
+  const [photoScan, setPhotoScan] = useState(null);
+
+  function applyPhotoScan(r) {
+    setPhotoScan(r);
+    setPct(r.contaminationPct);
+  }
 
   useEffect(() => {
     if (!wardCode && defaultWard) setWardCode(defaultWard);
@@ -32,8 +40,13 @@ export default function LotScanner({ wards, meta, demoNow, defaultWard, onScanne
   async function scan() {
     setBusy(true);
     try {
-      const r = await api.submitLot({ wardCode, weightKg: Number(weightKg), contaminationPct: Number(pct), scannedAt: demoNow });
-      log(`Lot ${r.lot.lot_code} scanned in ${wardCode}: ${BAND_LABEL[r.lot.band]} (simulated scan), ${fmtNum(r.credit.credit_value)} credits → credit #${r.credit.id} pending in escrow. `
+      const r = await api.submitLot({
+        wardCode, weightKg: Number(weightKg), scannedAt: demoNow,
+        ...(photoScan ? { photoScanId: photoScan.scanId } : { contaminationPct: Number(pct) }),
+      });
+      const how = photoScan ? `photo scan #${photoScan.scanId}, ${photoScan.source === 'demo_sample' ? 'illustrated sample' : 'vision-model estimate'}` : 'simulated scan';
+      setPhotoScan(null);
+      log(`Lot ${r.lot.lot_code} scanned in ${wardCode}: ${BAND_LABEL[r.lot.band]} (${how}), ${fmtNum(r.credit.credit_value)} credits → credit #${r.credit.id} pending in escrow. `
         + `Simulated UPI payout ₹${r.payout.amount_inr.toFixed(2)} to ${r.payout.collector_ref} (sandbox stub, no money moved).`);
       setLastScan(r);
       onScanned();
@@ -64,12 +77,15 @@ export default function LotScanner({ wards, meta, demoNow, defaultWard, onScanne
         </label>
       </div>
 
+      <PhotoScan meta={meta} disabled={busy || appBusy} onResult={applyPhotoScan} log={log} />
+
       <label className="slider-label" htmlFor="contamination">
-        Estimated contamination: <strong>{fmtNum(Number(pct), 1)}%</strong> of lot weight
+        Estimated contamination: <strong>{fmtNum(Number(pct), 1)}%</strong>{' '}
+        {photoScan ? <>of visible items, from photo scan #{photoScan.scanId}</> : <>of lot weight (manual estimate)</>}
       </label>
       <div className="slider-wrap">
         <input id="contamination" type="range" min="0" max="100" step="0.5" value={pct}
-          onChange={(e) => setPct(e.target.value)} aria-describedby="cutoff-note"
+          onChange={(e) => { setPct(e.target.value); setPhotoScan(null); }} aria-describedby="cutoff-note"
           aria-valuetext={`${pct}% contamination${band ? `, ${BAND_LABEL[band]}` : ''}`} />
         {cut && (
           <div className="zones" aria-hidden="true">

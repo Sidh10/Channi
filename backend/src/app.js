@@ -10,6 +10,7 @@ import { QUALITY_FACTORS, CREDIT_UNIT, PRICING_VERSION } from './pricing.js';
 import { ESCROW_HOLD_DAYS } from './escrow.js';
 import { NotFoundError, parseId, parseTimestamp, rejectNul } from './errors.js';
 import { STUB_RATE_INR_PER_CREDIT, STUB_LABEL } from './payouts.js';
+import { DEMO_SAMPLES, METHOD_LABEL, SOURCE_LABELS, STREAMS, VisionUnavailableError, scanPhoto, scanSample } from './photoScan.js';
 
 // Shown with any synthetic data the API returns (decisions.md D5).
 export const DATA_NOTICE =
@@ -23,6 +24,7 @@ export const PLACEHOLDERS = {
   creditUnit: { value: CREDIT_UNIT, label: 'placeholder unit (quality-weighted kg), not a traded or regulatory unit' },
   pricingVersion: PRICING_VERSION,
   escrowHoldDays: { value: ESCROW_HOLD_DAYS, label: 'placeholder hold, not a regulatory figure' },
+  photoScan: { method: METHOD_LABEL, sources: SOURCE_LABELS, streams: STREAMS },
   stubPayoutRate: { value: STUB_RATE_INR_PER_CREDIT, unit: 'INR per credit', label: `${STUB_LABEL}; not a market price or subsidy rate` },
 };
 
@@ -32,6 +34,8 @@ const flagId = (req) => parseId(req.params.id, 'flag id');
 
 export function createApp({ db = pool } = {}) {
   const app = express();
+  // Photo uploads carry a base64 image (up to 5 MB raw), so only that route gets a larger body limit.
+  app.use('/api/scan/photo', express.json({ limit: '8mb' }));
   app.use(express.json({ limit: '1mb' }));
   app.use((req, _res, next) => {
     rejectNul(req.body, 'request body');
@@ -64,6 +68,20 @@ export function createApp({ db = pool } = {}) {
     res.json(quoteLot({ weightKg, contaminationPct }));
   });
 
+  // Photo scan (D24): returns a stored contamination estimate; the lot is created by POST /api/lots.
+  app.get('/api/scan/samples', (_req, res) => {
+    res.json({ samples: DEMO_SAMPLES.map(({ id, title, stream, image }) => ({ id, title, stream, image })) });
+  });
+
+  app.post('/api/scan/sample', wrap(async (req, res) => {
+    res.status(201).json(await scanSample(db, { sampleId: req.body?.sampleId }));
+  }));
+
+  app.post('/api/scan/photo', wrap(async (req, res) => {
+    const { imageBase64, mediaType, stream } = req.body ?? {};
+    res.status(201).json(await scanPhoto(db, { imageBase64, mediaType, stream }));
+  }));
+
   app.get('/api/wards', wrap(async (_req, res) => {
     const { rows } = await db.query(
       `SELECT ward_code, name, zone, data_origin FROM wards ORDER BY ward_code`
@@ -72,8 +90,8 @@ export function createApp({ db = pool } = {}) {
   }));
 
   app.post('/api/lots', wrap(async (req, res) => {
-    const { wardCode, weightKg, contaminationPct, scannedAt, collectorRef } = req.body ?? {};
-    res.status(201).json(await submitLot(db, { wardCode, weightKg, contaminationPct, scannedAt, collectorRef }));
+    const { wardCode, weightKg, contaminationPct, scannedAt, collectorRef, photoScanId } = req.body ?? {};
+    res.status(201).json(await submitLot(db, { wardCode, weightKg, contaminationPct, scannedAt, collectorRef, photoScanId }));
   }));
 
   app.get('/api/credits', wrap(async (_req, res) => {
@@ -135,6 +153,8 @@ export function createApp({ db = pool } = {}) {
     if (Number.isInteger(status) && status >= 400 && status < 500) {
       return res.status(status).json({ error: err.message });
     }
+    // An optional outside service (the photo-scan vision model) is unavailable; the demo can go on.
+    if (err instanceof VisionUnavailableError) return res.status(503).json({ error: err.message });
     if (err instanceof EngineError) {
       return res.status(err.errorType === 'invalid_input' ? 400 : 502).json({ error: err.message });
     }

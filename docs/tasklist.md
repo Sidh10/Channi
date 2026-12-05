@@ -64,3 +64,11 @@ Status legend: `[ ]` todo, `[~]` in progress, `[x]` done. This file is the sourc
 - [x] Confirm nothing out-of-scope (SPEC.md) crept into the build — manifests, lockfiles, code and docs checked; payouts schema-limited to the sandbox stub
 - [x] Dry run the full demo end to end — browser dry run of `docs/demo-script.md` (19 on-screen checks) plus the verifier's independent 23-check API replay; `npm run demo:rehearse` passes; detection report and CPCB result regenerate byte-identically
 - Phase 7 completed 2026-10-03: nothing blocking; 4 doc fixes applied (README refreshed, stale tasklist notes, D14 σ qualifier, run-sheet wording)
+
+## Phase 8 — Photo scan (post-Round 2)
+- [x] Photo scan → contamination estimate by item count vs declared stream (D24): `backend/src/photoScan.js`, migration 007 (`photo_scans`, `lots.photo_scan_id`), `POST /api/scan/sample`, `POST /api/scan/photo`, `GET /api/scan/samples`
+- [x] Four illustrated sample lots (one per band, plus paper) for an offline, repeatable demo
+- [x] Upload path through a vision model (Claude) with structured output; 503 with a "use a sample" message when no credentials
+- [x] Dashboard: sample buttons, upload/take photo, item list with in/out-of-stream marks, source label; ledger shows where each estimate came from
+- [x] 6 new backend tests (vision model stubbed), 93 backend tests pass; rehearsal passes
+- [ ] Measure the vision path on real photos of weighed lots before quoting any accuracy (pilot)

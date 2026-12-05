@@ -145,13 +145,14 @@ export async function listCredits(client) {
     `SELECT c.id, c.state, c.state_reason, c.credit_value, c.pricing_version, c.matures_at,
             c.clawback_flag_id, c.created_at, c.state_changed_at,
             l.id AS lot_id, l.lot_code, l.ward_id, w.ward_code, l.weight_kg, l.band, l.band_source,
-            l.contamination_pct, l.scanned_at,
+            l.contamination_pct, l.scanned_at, l.photo_scan_id, ps.source AS photo_scan_source,
             COALESCE(h.flag_ids, '{}') AS holding_flag_ids,
             (c.state IN ('pending', 'matured') AND h.flag_ids IS NOT NULL) AS held,
             CASE WHEN c.state IN ('pending', 'matured') THEN h.held_since END AS held_since
      FROM credits c
      JOIN lots l ON l.id = c.lot_id
      JOIN wards w ON w.id = l.ward_id
+     LEFT JOIN photo_scans ps ON ps.id = l.photo_scan_id
      LEFT JOIN LATERAL (
        SELECT array_agg(f.id ORDER BY f.id) AS flag_ids, min(f.created_at) AS held_since FROM audit_flags f
        WHERE f.status = ANY($2) AND ${flagCoversLot('$1')}

@@ -33,7 +33,7 @@ after(async () => {
   server?.close();
   // Later test files assert on every credit that moves, so leave the test DB empty.
   await pool.query(
-    `TRUNCATE stub_payouts, credit_events, credits, lots, audit_flags, ward_audit_scores, audit_runs,
+    `TRUNCATE stub_payouts, credit_events, credits, lots, photo_scans, audit_flags, ward_audit_scores, audit_runs,
               ward_tonnage_logs, wards RESTART IDENTITY CASCADE`
   );
   await pool.end();
