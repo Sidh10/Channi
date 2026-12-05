@@ -43,7 +43,7 @@ export async function seedSynthetic(db, { seed = DEMO_SEED, params = {}, fresh =
   return withTransaction(async (client) => {
     if (fresh) {
       await client.query(
-        `TRUNCATE stub_payouts, credit_events, credits, lots, audit_flags, ward_audit_scores, audit_runs,
+        `TRUNCATE stub_payouts, credit_events, credits, lots, photo_scans, audit_flags, ward_audit_scores, audit_runs,
                   ward_tonnage_logs, wards RESTART IDENTITY CASCADE`
       );
     } else {
