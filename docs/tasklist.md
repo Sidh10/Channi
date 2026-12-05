@@ -70,5 +70,7 @@ Status legend: `[ ]` todo, `[~]` in progress, `[x]` done. This file is the sourc
 - [x] Four illustrated sample lots (one per band, plus paper) for an offline, repeatable demo
 - [x] Upload path through a vision model (Claude) with structured output; 503 with a "use a sample" message when no credentials
 - [x] Dashboard: sample buttons, upload/take photo, item list with in/out-of-stream marks, source label; ledger shows where each estimate came from
-- [x] 6 new backend tests (vision model stubbed), 93 backend tests pass; rehearsal passes
+- [x] 8 new backend tests (vision model stubbed), 95 backend tests pass; the two-beat rehearsal still passes (it doesn't exercise photo scan)
+- Phase 8 verified by `demo-verifier` (no blocking issues; fixed: stale run-sheet answer, polymer names in model labels, 500 on a concurrent double-submit, cut-off basis note, polymer-named sample id)
+- [ ] One live upload against the real vision model with credentials (never run; samples stay the stage default)
 - [ ] Measure the vision path on real photos of weighed lots before quoting any accuracy (pilot)

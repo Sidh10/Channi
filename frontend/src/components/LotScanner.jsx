@@ -97,7 +97,7 @@ export default function LotScanner({ wards, meta, demoNow, defaultWard, onScanne
       </div>
       {cut && (
         <p id="cutoff-note" className="fine">
-          Bands: clean &lt; {cut.cleanBelowPct}% · mixed {cut.cleanBelowPct}–{cut.heavyFromPct}% · heavily contaminated ≥ {cut.heavyFromPct}% — {cut.label}
+          Bands: clean &lt; {cut.cleanBelowPct}% · mixed {cut.cleanBelowPct}–{cut.heavyFromPct}% · heavily contaminated ≥ {cut.heavyFromPct}% — {cut.label}. Applied to the estimate: % of lot weight (slider) or % of visible items (photo scan).
         </p>
       )}
 

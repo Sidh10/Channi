@@ -4,7 +4,7 @@ import { test, after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { pool } from '../src/db.js';
 import { createApp } from '../src/app.js';
-import { DEMO_SAMPLES, estimateContamination, setVisionClient } from '../src/photoScan.js';
+import { DEMO_SAMPLES, estimateContamination, plainLabel, setVisionClient } from '../src/photoScan.js';
 import { classifyContamination } from '../src/banding.js';
 
 let server;
@@ -60,6 +60,25 @@ test('contamination is the share of counted items outside the declared stream, b
   assert.throws(() => estimateContamination([{ category: 'plastic', count: 1 }], 'organic'), /stream must be/);
   assert.throws(() => estimateContamination([{ category: 'nuclear', count: 1 }], 'plastic'), /invalid item/);
   assert.throws(() => estimateContamination([{ category: 'plastic', count: 0 }], 'plastic'), /invalid item/);
+});
+
+test('labels never show polymer names (D2)', () => {
+  assert.equal(plainLabel('PET bottle', 'plastic'), 'plastic item');
+  assert.equal(plainLabel('HDPE milk jug', 'plastic'), 'plastic item');
+  assert.equal(plainLabel('polypropylene tub', 'plastic'), 'plastic item');
+  assert.equal(plainLabel('#2 container', 'plastic'), 'plastic item');
+  assert.equal(plainLabel('plastic bottle', 'plastic'), 'plastic bottle');
+  assert.equal(plainLabel('carpet', 'textile'), 'carpet');
+  assert.equal(plainLabel('', 'paper'), 'paper item');
+});
+
+test('two lots citing the same scan at once: one wins, the other gets 409', async () => {
+  const scan = await post('/api/scan/sample', { sampleId: 'cardboard' });
+  const [a, b] = await Promise.all([
+    post('/api/lots', { wardCode: 'TEST-PS', weightKg: 10, photoScanId: scan.body.scanId }),
+    post('/api/lots', { wardCode: 'TEST-PS', weightKg: 10, photoScanId: scan.body.scanId }),
+  ]);
+  assert.deepEqual([a.status, b.status].sort(), [201, 409]);
 });
 
 test('the bundled samples cover all three bands', () => {

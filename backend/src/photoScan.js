@@ -34,7 +34,7 @@ export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 // and the item counts are chosen for the demo (one per band, plus a paper lot).
 export const DEMO_SAMPLES = Object.freeze([
   {
-    id: 'pet-bottles', title: 'Bottle bale', stream: 'plastic', image: '/samples/pet-bottles.svg',
+    id: 'bottle-bale', title: 'Bottle bale', stream: 'plastic', image: '/samples/bottle-bale.svg',
     items: [
       { label: 'plastic bottle', category: 'plastic', count: 28 },
       { label: 'plastic food tub', category: 'plastic', count: 9 },
@@ -76,6 +76,13 @@ function checkStream(stream) {
   }
 }
 
+// We never show polymer-level names (D2): a label naming a resin type falls back to its category.
+const POLYMER = /\b(PET|PETE|HDPE|LDPE|PVC|PP|PS|EPS|polyethylene|polypropylene|polystyrene|polyvinyl|resin code)\b|(^|\s)#\s?[1-7]\b/i;
+export function plainLabel(label, category) {
+  const text = String(label ?? '').trim().slice(0, 80);
+  return !text || POLYMER.test(text) ? `${category} item` : text;
+}
+
 // Pure: item list + declared stream -> contamination estimate, rounded like lots.contamination_pct.
 export function estimateContamination(items, stream) {
   checkStream(stream);
@@ -89,7 +96,7 @@ export function estimateContamination(items, stream) {
     }
     total += count;
     if (it.category !== stream) outside += count;
-    return { label: String(it.label ?? it.category).slice(0, 80), category: it.category, count, inStream: it.category === stream };
+    return { label: plainLabel(it.label, it.category), category: it.category, count, inStream: it.category === stream };
   });
   if (total === 0) throw new ValidationError('no items counted in the photo, so no estimate can be made');
   return {
@@ -150,6 +157,7 @@ const ITEM_SCHEMA = {
 
 const VISION_PROMPT = `This photo shows a lot of collected waste. List the distinct kinds of item you can see and roughly how many of each are visible.
 Give each a short label and one category: ${CATEGORIES.join(', ')}. Use "organic" for food or garden waste, and "other" for anything that fits nowhere else (including hazardous items).
+Use plain everyday labels (for example "plastic bottle", "food scraps"). Never name a polymer or resin type (no PET, HDPE, PVC, LDPE, PP, PS or resin codes): we only claim material-level categories.
 Count only what is visible; don't guess at hidden layers. If the photo doesn't show waste, set not_waste_photo to true and return an empty list.`;
 
 export class VisionUnavailableError extends HttpError {

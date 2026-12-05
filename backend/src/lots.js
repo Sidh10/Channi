@@ -46,7 +46,13 @@ export async function submitLot(db, { wardCode, weightKg, contaminationPct, scan
        VALUES ($1, $2, $3, $4, $5, $6, $7, 'synthetic', $8, $9) RETURNING *`,
       [lotCode, ward.rows[0].id, price.weightKg, classification.band, classification.source,
        classification.contaminationPct, collectorRef, scanned, scanId]
-    );
+    ).catch((err) => {
+      // Two lots citing the same scan at once: the UNIQUE constraint wins the race (D24).
+      if (err.code === '23505' && /photo_scan_id/.test(err.constraint ?? '')) {
+        throw new ConflictError(`photo scan ${scanId} already backs another lot`);
+      }
+      throw err;
+    });
     const credit = await issueCredit(client, lot.rows[0].id);
     if (credit.credit_value !== price.creditValue) {
       throw new Error(`stored credit value ${credit.credit_value} differs from quoted ${price.creditValue}`);
