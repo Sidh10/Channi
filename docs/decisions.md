@@ -222,3 +222,15 @@ The 24.3% is ZeroWaste's original baseline. The review's best ZeroWaste-f detect
 - Stored in `stub_payout_shares` (migration 008): four rows per payout, `status = 'simulated'` only, immutable, and a deferred constraint trigger rejects a commit where a split payout's shares don't add up. Payouts recorded before 008 have no shares.
 - The dashboard and narration label it "placeholder split … not a statutory or agreed rate". Never call the flat part a statutory, EBWGR or CPCB value.
 **Why:** It shows who earns from better sorting without inventing a market price. Using the worst-band value as the floor reuses an existing placeholder instead of adding a new number. When the credit spec is confirmed, only the constants in `backend/src/payouts.js` change.
+
+## D27 — Cleanup credits for low-value waste: deck and roadmap only
+**Context:** On 2026-12-14 Sidh proposed a second credit track: Environmental Cleanup Credits for low-value or non-recyclable waste (wrappers, multilayer plastic, litter from sensitive sites), paid only on proof of delivery to an authorised facility, beside today's material credits. Research and spec: "Cleanup credits for low-value waste: research and spec" (Claude Doc, 2026-12-14); sources in data-sources.md.
+**Decision:** Not built before the 26 Dec freeze (Sidh's choice, 2026-12-14). It appears in the deck as a problem statement and a roadmap line only. Revisit building a thin version only if T5's go/no-go on 16 Dec frees time. If it is ever built or described:
+- Two ledgers with their own units (clean-equivalent kg vs kg received at an authorised end-of-life facility). Never add them into one total.
+- A cleanup credit can't mature without a facility receipt; the receipt weight counts, not the collector's. A collected-vs-received reconciliation is the new check. Benford and roundness carry over; the socio-economic baseline (D13) does not, and no D14 detection rate applies to cleanup logs.
+- No "sensitive location" or "environmental impact" multiplier with a number on it; at most a placeholder 1.0.
+- Never call it an EPR certificate: only registered processors issue those (PWM Rules Sch. II para 11.5).
+- Don't claim novelty for paying for low-value plastic: Himachal's ₹75/kg buy-back (2019) and the Kedarnath QR deposit refund already do. The new part is the audit plus escrow until delivery.
+- Cement-kiln co-processing is energy recovery: say "responsible end-of-life", not "circular".
+- Delivery evidence needs a custody trail and weighing, which SPEC lists as out of scope. Any demo uses a labelled simulated receipt.
+**Why:** The problem is real and documented, and it strengthens the inclusion story, but the verification it needs is exactly what the MVP can't show, and the 12 days to freeze already hold T3–T11.

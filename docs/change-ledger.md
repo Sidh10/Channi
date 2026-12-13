@@ -59,3 +59,13 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Claims affected:** None.
 - **Verifier:** n/a.
 - **Reviewed by:** —
+
+### L-007 · 2026-12-14 04:50 IST · T12 (prep) · claude/project-thread-1z7adt
+- **Files:** `docs/data-sources.md`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`
+- **What:** Nine source rows for low-value waste and cleanup credits (5 Verified, 1 Verified consolidated text, 3 Unverified); D27 records that cleanup credits are deck and roadmap only, with the rules any later build or claim must follow; T12 note to include the problem slide.
+- **Why:** Sidh chose "deck only for now" on 2026-12-14; slide figures must trace to data-sources.md first (CLAUDE.md).
+- **Tests:** Docs only; no code changed. `node .claude/hooks/ledger-check.mjs --base origin/claude/project-thread-k7nqnq` run.
+- **Claims affected:** Adds allowed deck wording for the Himalayan Cleanup figures (no percentage until the PDF is read). No change to any existing claim.
+- **Verifier:** not run (docs only); run demo-verifier at T13.
+- **Reviewed by:** —
+
