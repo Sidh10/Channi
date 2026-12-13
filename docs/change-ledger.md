@@ -50,3 +50,12 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Claims affected:** New placeholder figures (40 / 40 / 20 split, worst-band floor), labelled as design parameters wherever shown. Not statutory, CPCB or EBWGR rates. No new data-sources.md figure.
 - **Verifier:** Pending (run demo-verifier before Phase 9 sign-off).
 - **Reviewed by:** —
+
+### L-006 · 2026-12-14 04:03 IST · T2 · claude/project-thread-k7nqnq
+- **Files:** `docs/tasklist.md`
+- **What:** Ticked T2: PR 1 squash-merged to main (ead7277) with Sidh's OK; this branch merged main with the "ours" strategy because ead7277's tree is identical to 601e787, which this branch already contained.
+- **Why:** T2; decisions.md D24 (photo scan) now on main.
+- **Tests:** `git diff origin/main` equals this branch's own T0/T6 changes (21 files), nothing from PR 1 duplicated or lost.
+- **Claims affected:** None.
+- **Verifier:** n/a.
+- **Reviewed by:** —
