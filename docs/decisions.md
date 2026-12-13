@@ -212,3 +212,13 @@ The 24.3% is ZeroWaste's original baseline. The review's best ZeroWaste-f detect
 - `.claude/settings.json` denies pushes to `main`, force pushes, edits to `.env`, and edits to applied migrations 001-006 (D10). These are guard rails for agents, not a security boundary: a person can still do any of them.
 - `CLAUDE.md` loads `docs/decisions-index.md` (one line per decision) instead of this 35 KB log; agents read a full entry before touching what it covers. The Ponytail plugin (DietrichGebert/ponytail) is enabled in project settings, so Claude Code offers to install it when the folder is trusted.
 **Why:** Reviewing a ledger is faster than reading diffs, and making the check mechanical (hook + CI) means a skipped row is caught rather than trusted. The index cuts roughly 9,000 tokens from every session start.
+
+## D26 — Earn-as-you-Sort payout split: flat part plus a purity premium, still simulated
+**Context:** The final-round plan (M3) makes Earn-as-you-Sort concrete for waste pickers by splitting each payout into a flat value and a purity premium shared 40% picker, 40% generator, 20% platform. The credit spec (real rates, who funds the premium) isn't confirmed, and data-sources.md has no verified rate for any of it.
+**Decision:**
+- The payout total is unchanged from D20 (credits × ₹1.00 placeholder), so beat 1 and the rehearsal are unaffected.
+- **Flat part** = the share of the payout that the lot would earn in the worst band (weight × the heavily contaminated factor, D16), paid to the collector. It doesn't depend on sorting quality.
+- **Purity premium** = everything above the flat part, split 40% picker (the collector), 40% generator (`SYN-GENERATOR-01` until lots record a generator, T7/T9), 20% platform. Rounded to the paisa, with the platform taking the remainder, so the parts always sum to the payout exactly. A heavily contaminated lot earns no premium.
+- Stored in `stub_payout_shares` (migration 008): four rows per payout, `status = 'simulated'` only, immutable, and a deferred constraint trigger rejects a commit where a split payout's shares don't add up. Payouts recorded before 008 have no shares.
+- The dashboard and narration label it "placeholder split … not a statutory or agreed rate". Never call the flat part a statutory, EBWGR or CPCB value.
+**Why:** It shows who earns from better sorting without inventing a market price. Using the worst-band value as the floor reuses an existing placeholder instead of adding a new number. When the credit spec is confirmed, only the constants in `backend/src/payouts.js` change.

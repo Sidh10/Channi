@@ -12,7 +12,7 @@ let base;
 
 before(async () => {
   await pool.query(
-    `TRUNCATE stub_payouts, credit_events, credits, lots, photo_scans, audit_flags, ward_audit_scores, audit_runs,
+    `TRUNCATE stub_payout_shares, stub_payouts, credit_events, credits, lots, photo_scans, audit_flags, ward_audit_scores, audit_runs,
               ward_tonnage_logs, wards RESTART IDENTITY CASCADE`
   );
   await pool.query(`INSERT INTO wards (ward_code, name) VALUES ('TEST-PS', 'photo scan test ward')`);

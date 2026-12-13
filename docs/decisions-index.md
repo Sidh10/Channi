@@ -27,3 +27,4 @@ One line per entry in `docs/decisions.md`. CLAUDE.md loads this index instead of
 - D23: Source statuses after citation pass; CPCB Delhi composition figures unverified, unused.
 - D24: Photo scan sets a contamination estimate by item count vs declared stream; banding unchanged.
 - D25: Change ledger, hooks and CI check for the final-round build (T0).
+- D26: Payout split: flat worst-band value + purity premium 40 / 40 / 20 picker / generator / platform; placeholders, simulated.

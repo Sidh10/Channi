@@ -9,7 +9,7 @@ import { SOURCE_LABEL, THRESHOLDS } from './banding.js';
 import { QUALITY_FACTORS, CREDIT_UNIT, PRICING_VERSION } from './pricing.js';
 import { ESCROW_HOLD_DAYS } from './escrow.js';
 import { NotFoundError, parseId, parseTimestamp, rejectNul } from './errors.js';
-import { STUB_RATE_INR_PER_CREDIT, STUB_LABEL } from './payouts.js';
+import { STUB_RATE_INR_PER_CREDIT, STUB_LABEL, PREMIUM_SHARES, SPLIT_LABEL } from './payouts.js';
 import { DEMO_SAMPLES, METHOD_LABEL, SOURCE_LABELS, STREAMS, VisionUnavailableError, scanPhoto, scanSample } from './photoScan.js';
 
 // Shown with any synthetic data the API returns (decisions.md D5).
@@ -26,6 +26,7 @@ export const PLACEHOLDERS = {
   escrowHoldDays: { value: ESCROW_HOLD_DAYS, label: 'placeholder hold, not a regulatory figure' },
   photoScan: { method: METHOD_LABEL, sources: SOURCE_LABELS, streams: STREAMS },
   stubPayoutRate: { value: STUB_RATE_INR_PER_CREDIT, unit: 'INR per credit', label: `${STUB_LABEL}; not a market price or subsidy rate` },
+  payoutSplit: { premiumSharesPct: PREMIUM_SHARES, label: SPLIT_LABEL },
 };
 
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);

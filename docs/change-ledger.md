@@ -41,3 +41,12 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Claims affected:** None.
 - **Verifier:** n/a.
 - **Reviewed by:** —
+
+### L-005 · 2026-12-14 03:59 IST · T6 (M3) · claude/project-thread-k7nqnq
+- **Files:** `backend/db/migrations/008_payout_split.sql`, `backend/src/payouts.js`, `backend/src/lots.js`, `backend/src/app.js`, `backend/src/syntheticData.js`, `backend/test/payouts.test.js`, `backend/test/api.test.js`, `backend/test/photo-scan.test.js`, `frontend/src/components/LotScanner.jsx`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/demo-script.md`, `README.md`, `docs/tasklist.md`
+- **What:** Each simulated payout is split into a flat part (worst-band value, to the collector) and a purity premium shared 40% picker / 40% generator / 20% platform; stored as four immutable `stub_payout_shares` rows that must sum to the payout at commit; split shown under the Earn-as-you-Sort receipt with its placeholder label; `/api/meta` exposes the split; TRUNCATE lists include the new table; narration and FAQ line added.
+- **Why:** T6 / M3 (circularity and inclusion); decisions.md D26, building on D4, D16, D20.
+- **Tests:** 100 backend tests pass (5 new: no premium for heavily contaminated, clean 25 / 90 / 90 / 45, sums exact across 6 weights, stored shares, DB rejects edits / deletes / non-simulated status / shares that don't sum). `demo:rehearse` passes (payout totals unchanged). Dashboard: Household dry waste sample, 250 kg → ₹125.00 = flat ₹25.00 + premium ₹100.00 (₹40 / ₹40 / ₹20), no page errors.
+- **Claims affected:** New placeholder figures (40 / 40 / 20 split, worst-band floor), labelled as design parameters wherever shown. Not statutory, CPCB or EBWGR rates. No new data-sources.md figure.
+- **Verifier:** Pending (run demo-verifier before Phase 9 sign-off).
+- **Reviewed by:** —
