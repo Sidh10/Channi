@@ -17,6 +17,7 @@
     "test": "node --env-file-if-exists=../.env scripts/run-tests.js"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "express": "^5.2.1",
     "pg": "^8.23.1"
   },

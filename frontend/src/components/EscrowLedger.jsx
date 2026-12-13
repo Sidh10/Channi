@@ -69,7 +69,7 @@ export default function EscrowLedger({ credits, meta, demoNow, onCycle, busy }) 
         <div className="table-scroll">
           <table>
             <thead>
-              <tr><th>#</th><th>Lot</th><th>Ward</th><th title={meta?.placeholders.bandingSource}>Band (simulated scan)</th><th className="num">Credits</th><th>State</th><th>Matures</th><th><span className="sr-only">Details</span></th></tr>
+              <tr><th>#</th><th>Lot</th><th>Ward</th><th title={meta?.placeholders.bandingSource}>Band (placeholder rule)</th><th className="num">Credits</th><th>State</th><th>Matures</th><th><span className="sr-only">Details</span></th></tr>
             </thead>
             <tbody>
               {[...credits].reverse().map((c) => (
@@ -78,7 +78,9 @@ export default function EscrowLedger({ credits, meta, demoNow, onCycle, busy }) 
                     <td>{c.id}</td>
                     <td className="mono nowrap" title={c.lot_code}>…{c.lot_code.split('-').at(-1)}</td>
                     <td>{c.ward_code}</td>
-                    <td><span className={`band band-${c.band}`} title={c.band_source === 'mock_rule_based' ? meta?.placeholders.bandingSource : c.band_source}>{BAND_LABEL[c.band]}</span></td>
+                    <td><span className={`band band-${c.band}`} title={c.band_source === 'mock_rule_based' ? meta?.placeholders.bandingSource : c.band_source}>{BAND_LABEL[c.band]}</span>
+                      <div className="fine">{c.photo_scan_source === 'vision_llm' ? `photo scan #${c.photo_scan_id} (vision model)`
+                        : c.photo_scan_source === 'demo_sample' ? `photo scan #${c.photo_scan_id} (illustrated sample)` : 'slider estimate'}</div></td>
                     <td className="num">{fmtNum(c.credit_value)}</td>
                     <td>
                       <span className={`state state-${c.state}`}>{STATE_LABEL[c.state]}</span>

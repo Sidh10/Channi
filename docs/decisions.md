@@ -191,3 +191,14 @@ The 24.3% is ZeroWaste's original baseline. The review's best ZeroWaste-f detect
 - **D5 calibration:** the synthetic generator is calibrated only to CRDT's 11,862 TPD (Verified; `audit-engine/chhanni_audit/calibration.py`). D5's "CPCB/CRDT aggregate figures" is broader than what's built. No code change is needed, because no unverified figure enters the data.
 
 **Why:** D6 told us not to present unverified figures as fact. Now every literature claim is either quoted from its primary text or explicitly restricted. A judge who opens any cited paper will find what we said it says.
+
+## D24 — Photo scan feeds the contamination estimate; banding is unchanged
+**Context:** The concept note's demo is "scan a sample lot … watch credit value change live". Until now the scan was a slider (D15). The demo is stronger if a real photo, or a sample lot, sets the estimate. D2 and D15 still apply: three coarse bands, no polymer-level purity, no trained band classifier.
+**Decision:**
+- A photo scan returns a contamination **estimate**: the share of visible items outside the lot's declared stream (plastic, paper, metal or glass), **by item count, not weight**. That estimate goes through the unchanged rule-based cut-offs (D15) and pricing (D16).
+- Two sources, stored in `photo_scans` (migration 007, rows immutable):
+  - `demo_sample`: four bundled lots in `frontend/public/samples/` with fixed item lists. The images are illustrations (labelled "Illustration, not a photo") and the counts are demo choices, one sample per band plus a paper lot. No model runs, so this works offline and is the stage default.
+  - `vision_llm`: an uploaded photo is sent to a general-purpose vision model (Claude, `VISION_MODEL`, default `claude-opus-5-5`, low effort, structured JSON output) which lists item kinds and counts. Needs Anthropic credentials (`ANTHROPIC_API_KEY` or `ant auth login`); without them the API returns 503 and the UI says to use a sample. Its accuracy on real, messy lots is **unmeasured**: label it "not a trained or validated waste classifier" and never quote an accuracy figure.
+- A lot cites its scan with `lots.photo_scan_id` (unique: one scan backs at most one lot). The server takes the estimate from the stored scan, not from the browser; a different `contaminationPct` sent alongside is rejected. Moving the slider after a scan turns it back into a manual estimate.
+- Images are not stored; only their SHA-256.
+**Why:** It shows the concept note's scan step without overclaiming. Counting items and comparing with a declared stream is simple enough to explain to a judge in one sentence, and the weakness is stated plainly: count is not weight, and only the visible top of a pile is seen. The pilot plan (weigh and label real lots) is how this would be validated.

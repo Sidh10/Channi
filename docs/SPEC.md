@@ -6,7 +6,7 @@ A working, testable demo of the two-beat flow from the Round 1 concept note (see
 ## In scope (must work)
 
 1. **Credit pricing engine** — given a contamination band (clean/mixed/heavily-contaminated) and a lot weight, compute a credit value. Changing the band changes the value, visibly, in the dashboard.
-2. **Contamination banding** — a lightweight classifier (rule-based placeholder or a simple trained model on a public dataset — time-box this choice) that outputs one of the 3 bands. If the input is mocked rather than a real trained model, label that clearly in the UI and in the demo narration.
+2. **Contamination banding** — a lightweight classifier (rule-based placeholder or a simple trained model on a public dataset — time-box this choice) that outputs one of the 3 bands. If the input is mocked rather than a real trained model, label that clearly in the UI and in the demo narration. The input may come from a photo scan (decisions.md D24): an item-count estimate from an illustrated sample or a general-purpose vision model, labelled as such.
 3. **Statistical audit engine (Python)**
    - Benford's Law test: leading-digit distribution, chi-square and normalised Euclidean distance D*, over a set of ward tonnage entries.
    - Socio-economic baseline model: predicted expected generation per ward from population/income/sanitation proxies; flags entries diverging from the predicted range.

@@ -234,3 +234,18 @@ tr.row-detail td { background: #fafbfa; }
   .scanner-inputs { grid-template-columns: minmax(0, 1fr); }
   .big { font-size: 40px; }
 }
+
+/* Photo scan (D24) */
+.photo-scan { border: 1px dashed var(--line, #ccc); border-radius: 8px; padding: 10px 12px; margin: 10px 0 14px; }
+.photo-scan-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin-bottom: 8px; }
+.sample-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.sample { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 4px; font-size: 0.8rem; text-align: center; }
+.sample img { width: 100%; aspect-ratio: 320 / 220; object-fit: cover; border-radius: 4px; }
+.upload-row { display: flex; gap: 12px; align-items: end; margin-top: 10px; flex-wrap: wrap; }
+.upload-row label.button { display: inline-block; padding: 6px 12px; border: 1px solid currentColor; border-radius: 6px; cursor: pointer; }
+.upload-row label.button.disabled { opacity: 0.5; cursor: not-allowed; }
+.scan-result { display: flex; gap: 12px; margin-top: 10px; align-items: flex-start; }
+.scan-preview { width: 140px; border-radius: 6px; flex-shrink: 0; }
+.scan-result .items { list-style: none; padding: 0; margin: 6px 0; columns: 2; font-size: 0.85rem; }
+.scan-result .items li.out { color: #b3261e; }
+@media (max-width: 600px) { .sample-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } .scan-result { flex-direction: column; } }
