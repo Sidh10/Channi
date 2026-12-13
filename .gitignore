@@ -10,3 +10,7 @@ venv/
 .pgdata/
 .DS_Store
 .pytest_cache/
+
+# Claude Code raw edit log (decisions.md D25)
+.claude/edit-log.jsonl
+.claude/settings.local.json

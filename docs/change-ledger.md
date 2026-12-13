@@ -1,0 +1,43 @@
+# Change ledger
+
+One row per change, newest last (decisions.md D25). Name every changed file in backticks: `node .claude/hooks/ledger-check.mjs` and the `change-ledger` CI check fail while a changed file has no row. Times are IST. Review this file instead of the diff, and open the diff only where a row looks wrong.
+
+Row format: **ID · time · task · branch** — then Files / What / Why / Tests / Claims affected / Verifier / Reviewed by.
+
+---
+
+### L-001 · 2026-12-14 03:50 IST · T2 · feat/photo-scan (PR 1, recorded after the fact)
+- **Files:** `.env.example`, `README.md`, `backend/db/migrations/007_photo_scans.sql`, `backend/package.json`, `backend/package-lock.json`, `backend/src/app.js`, `backend/src/escrow.js`, `backend/src/lots.js`, `backend/src/photoScan.js`, `backend/src/syntheticData.js`, `backend/test/api.test.js`, `backend/test/photo-scan.test.js`, `docs/SPEC.md`, `docs/decisions.md`, `docs/demo-script.md`, `docs/tasklist.md`, `frontend/public/samples/bottle-bale.svg`, `frontend/public/samples/cardboard.svg`, `frontend/public/samples/household-dry.svg`, `frontend/public/samples/mixed-bin.svg`, `frontend/src/api.js`, `frontend/src/components/EscrowLedger.jsx`, `frontend/src/components/LotScanner.jsx`, `frontend/src/components/PhotoScan.jsx`, `frontend/src/styles.css`
+- **What:** Photo scan (M1): four offline sample lots and a Claude vision upload set the contamination estimate by item count vs declared stream; migration 007 stores scans; dashboard scan panel.
+- **Why:** M1 / Phase 8; decisions.md D24. Concept note promised a scan step; banding and pricing unchanged (D15, D16).
+- **Tests:** Stage test on a fresh Linux clone (Postgres 16): 130 engine + 95 backend tests pass; `demo:rehearse` passes; all four samples return 2.63 / 5 / 15 / 45 % as listed; upload without credentials returns 503 with "use a sample"; a lot created from scan #4 is banded heavily contaminated; dashboard renders the scan with no page errors.
+- **Claims affected:** Adds D24 wording only. Vision accuracy unmeasured; never quote one.
+- **Verifier:** demo-verifier passed on PR 1 (fixes applied in commit 601e787).
+- **Reviewed by:** —
+
+### L-002 · 2026-12-14 03:57 IST · T0 · claude/project-thread-k7nqnq
+- **Files:** `docs/change-ledger.md`, `.claude/hooks/ledger-check.mjs`, `.claude/hooks/edit-log.mjs`, `.claude/settings.json`, `.github/workflows/change-ledger.yml`, `.gitignore`
+- **What:** Change ledger, Stop hook and CI check that fail while a changed file has no row; PostToolUse raw edit log (gitignored); deny rules for pushes to main, force push, `.env` and migrations 001-006; Ponytail plugin enabled in project settings.
+- **Why:** T0; decisions.md D25 (D10 for the migration rule).
+- **Tests:** `ledger-check.mjs` run with rows missing listed all 32 changed files and exited 1; after this ledger it exits 0. Stop-hook mode checked with piped JSON (blocks once, allows when `stop_hook_active`).
+- **Claims affected:** None.
+- **Verifier:** n/a (tooling).
+- **Reviewed by:** —
+
+### L-003 · 2026-12-14 03:58 IST · T0 · claude/project-thread-k7nqnq
+- **Files:** `CLAUDE.md`, `docs/decisions-index.md`, `docs/decisions.md`
+- **What:** CLAUDE.md now imports a one-line-per-decision index instead of the full decisions log, and points to the ledger rules; D25 added.
+- **Why:** T0; cuts about 35 KB of context from every session (plan: "bigger saving than Graphify").
+- **Tests:** n/a (docs).
+- **Claims affected:** None; the full log stays authoritative.
+- **Verifier:** n/a.
+- **Reviewed by:** —
+
+### L-004 · 2026-12-14 04:00 IST · T1–T15 setup · claude/project-thread-k7nqnq
+- **Files:** `docs/tasklist.md`
+- **What:** Added Phase 9 (final round) with tasks T0–T15 and their "done when" checks; ticked T0 and the cloud half of T1/T3.
+- **Why:** Plan doc task list; every loop reads one list.
+- **Tests:** n/a (docs).
+- **Claims affected:** None.
+- **Verifier:** n/a.
+- **Reviewed by:** —

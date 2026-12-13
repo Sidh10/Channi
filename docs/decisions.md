@@ -202,3 +202,13 @@ The 24.3% is ZeroWaste's original baseline. The review's best ZeroWaste-f detect
 - A lot cites its scan with `lots.photo_scan_id` (unique: one scan backs at most one lot). The server takes the estimate from the stored scan, not from the browser; a different `contaminationPct` sent alongside is rejected. Moving the slider after a scan turns it back into a manual estimate.
 - Images are not stored; only their SHA-256.
 **Why:** It shows the concept note's scan step without overclaiming. Counting items and comparing with a declared stream is simple enough to explain to a judge in one sentence, and the weakness is stated plainly: count is not weight, and only the visible top of a pile is seen. The pilot plan (weigh and label real lots) is how this would be validated.
+
+## D25 — Change ledger, hooks and CI check for the final-round build
+**Context:** The final-round build (Phase 9 in `docs/tasklist.md`) runs as Claude Code sessions and loops across several weeks. The team wants to review a list of changes with reasons rather than every diff, and wants guard rails so a loop can't push to `main` or rewrite applied migrations.
+**Decision:**
+- `docs/change-ledger.md` has one row per change: ledger ID, IST time, task and branch, files (each in backticks), what changed, why (task + decision ID), tests and result, claims affected, verifier, reviewer.
+- `.claude/hooks/ledger-check.mjs` lists every file changed since the branch left its base (default `origin/main`) and fails if any file isn't named in backticks in the ledger. It runs as a Claude Code **Stop** hook (blocks the stop once, naming the files) and as the `change-ledger` GitHub Action on every pull request. `docs/reports/` and the ledger itself are exempt.
+- A PostToolUse hook appends each Edit/Write to `.claude/edit-log.jsonl` (gitignored), a raw record that needs no cooperation from the model.
+- `.claude/settings.json` denies pushes to `main`, force pushes, edits to `.env`, and edits to applied migrations 001-006 (D10). These are guard rails for agents, not a security boundary: a person can still do any of them.
+- `CLAUDE.md` loads `docs/decisions-index.md` (one line per decision) instead of this 35 KB log; agents read a full entry before touching what it covers. The Ponytail plugin (DietrichGebert/ponytail) is enabled in project settings, so Claude Code offers to install it when the folder is trusted.
+**Why:** Reviewing a ledger is faster than reading diffs, and making the check mechanical (hook + CI) means a skipped row is caught rather than trusted. The index cuts roughly 9,000 tokens from every session start.

@@ -1,0 +1,17 @@
+name: change-ledger
+# Fails a pull request whose changed files are not all named in docs/change-ledger.md (decisions.md D25).
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  ledger:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node .claude/hooks/ledger-check.mjs --committed-only --base "origin/${{ github.base_ref }}"

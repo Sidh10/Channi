@@ -1,0 +1,29 @@
+# Decisions index
+
+One line per entry in `docs/decisions.md`. CLAUDE.md loads this index instead of the full 35 KB log, to save tokens on every session. **Before changing code or wording that touches a decision, read that full entry in `docs/decisions.md`.** The full log wins wherever this index is shorter.
+
+- D1: MVP scope is Layers B+C: audit engine + escrow; banding coarse; UPI a stub.
+- D2: Three contamination bands only; never polymer-level purity (evidence restated in D21).
+- D3: No real blockchain; escrow is a Postgres state machine (paper wording corrected in D22).
+- D4: UPI payments are sandbox/stub only, no money moves.
+- D5: Synthetic ward data with injected tampering; calibrated only to CRDT 11,862 TPD (D23).
+- D6: Ground-truth source list, superseded by D23.
+- D7: Two-beat demo is the fixed target (scan → value changes; tamper → flagged before tradable).
+- D8: Team TREX.
+- D9: Escrow transitions enforced by DB triggers; `tradable` and `clawed_back` terminal; not a security boundary.
+- D10: Repo layout and tooling; schema changes go in new numbered migrations, never edits to applied ones.
+- D11: Local Postgres via `embedded-postgres`, Docker optional.
+- D12: Benford runs per ward on trip-level entries; `roundness` test; `peer` reference for real data.
+- D13: Leave-one-ward-out baseline, one-sided; BH at q = 0.01; confidence score is not a probability.
+- D14: What the audit catches and what may be claimed; moderate over-reporting NOT reliably caught.
+- D15: Banding is a rule-based placeholder (10% / 30% cut-offs are design parameters), labelled.
+- D16: Credits in clean-equivalent kg × placeholder quality factors (1.0 / 0.5 / 0.1).
+- D17: 28-day hold; flags hold, confirmed flags claw back; flag integrity in migration 005.
+- D18: Node ↔ Python via subprocess JSON; default demo injection sizes; hints are not "the tampered entries".
+- D19: One projector-first dashboard page; simulated demo clock; evidence shown as q.
+- D20: Earn-as-you-Sort stub (₹1/credit placeholder, schema-limited) and `npm run demo:rehearse`.
+- D21: Thielmann et al. (2025) figures restated per dataset/metric; no "collapses to 24%" headline.
+- D22: Alamsyah & Ramdhani (2025) verified; quote "validator collusion or reporting errors".
+- D23: Source statuses after citation pass; CPCB Delhi composition figures unverified, unused.
+- D24: Photo scan sets a contamination estimate by item count vs declared stream; banding unchanged.
+- D25: Change ledger, hooks and CI check for the final-round build (T0).
