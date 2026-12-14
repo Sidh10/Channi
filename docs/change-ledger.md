@@ -59,3 +59,22 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Claims affected:** None.
 - **Verifier:** n/a.
 - **Reviewed by:** —
+
+### L-007 · 2026-12-14 04:50 IST · T12 (prep) · claude/project-thread-1z7adt
+- **Files:** `docs/data-sources.md`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`
+- **What:** Nine source rows for low-value waste and cleanup credits (5 Verified, 1 Verified consolidated text, 3 Unverified); D27 records that cleanup credits are deck and roadmap only, with the rules any later build or claim must follow; T12 note to include the problem slide.
+- **Why:** Sidh chose "deck only for now" on 2026-12-14; slide figures must trace to data-sources.md first (CLAUDE.md).
+- **Tests:** Docs only; no code changed. `node .claude/hooks/ledger-check.mjs --base origin/claude/project-thread-k7nqnq` run.
+- **Claims affected:** Adds allowed deck wording for the Himalayan Cleanup figures (no percentage until the PDF is read). No change to any existing claim.
+- **Verifier:** not run (docs only); run demo-verifier at T13.
+- **Reviewed by:** —
+
+### L-008 · 2026-12-14 10:30 IST · T12 (prep), T15 · claude/project-thread-1z7adt
+- **Files:** `docs/data-sources.md`, `docs/decisions.md`, `docs/tasklist.md`
+- **What:** Himalayan Cleanup 2024 row moved from Unverified to Verified after reading the report PDF, with page-cited figures, the press errors it corrects, and safe deck wording; D27 says to cite the report, not press; T12 note updated; T15 ticked (hostel request sent, per Sidh).
+- **Why:** Sidh asked for the report to be found and its exact figures used (2026-12-14); D27; CLAUDE.md rule that slide figures trace to Verified rows.
+- **Tests:** Docs only. `node .claude/hooks/ledger-check.mjs --base origin/claude/project-thread-k7nqnq` run.
+- **Claims affected:** Allowed deck figures for the problem slide: 75% of plastic items non-recyclable, 77% of food packaging MLP (item counts, 151 sites). DTE's 68.5% "MLP" figure must not be used.
+- **Verifier:** not run (docs only); run demo-verifier at T13.
+- **Reviewed by:** —
+

@@ -89,7 +89,7 @@ Plan: "Waste Chakra final: build plan" (2026-12-05). Every change gets a row in 
 - [ ] **T9** S3: bulk-generator view with clean share and premium earned. *Done when:* view shows synthetic generators, labelled.
 - [ ] **T10** P1: pilot one-pager (one RWA or BWG + one MRF). *Done when:* one page, every number sourced.
 - [ ] **T11** M4: rehearsal updated for new beats, offline runbook, 2-minute backup video; feature freeze 26 Dec. *Done when:* `demo:rehearse -- --runs 3` passes; video saved.
-- [ ] **T12** Deck v3 with screenshots from the frozen build. *Done when:* every number traces to `docs/data-sources.md`.
+- [ ] **T12** Deck v3 with screenshots from the frozen build. *Done when:* every number traces to `docs/data-sources.md`. Include the low-value-waste problem slide and cleanup-credits roadmap line (D27); use the report's own figures and the safe wording in data-sources.md.
 - [ ] **T13** Final demo-verifier pass over app, rehearsal and deck. *Done when:* nothing blocking.
 - [ ] **T14** Full timed rehearsals on the stage laptop. *Done when:* two clean runs in a row.
-- [ ] **T15** Email the hostel accommodation request (team, by 15 Dec). *Done when:* request sent.
+- [x] **T15** Email the hostel accommodation request (team, by 15 Dec). *Done when:* request sent. — Sidh confirmed it was sent, 2026-12-14.
