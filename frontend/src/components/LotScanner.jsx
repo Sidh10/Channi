@@ -3,6 +3,9 @@ import { api } from '../api.js';
 import { BAND_LABEL, fmtNum } from '../format.js';
 import PhotoScan from './PhotoScan.jsx';
 
+// Rupee amount of one share of a scan's simulated payout (D26).
+const shareInr = (scan, role) => (scan.payout.shares.find((x) => x.role === role)?.amount_inr ?? 0).toFixed(2);
+
 // Demo beat 1: the credit value changes live as only the contamination estimate changes.
 export default function LotScanner({ wards, meta, demoNow, defaultWard, onScanned, log, appBusy, outsideWindow }) {
   const [wardCode, setWardCode] = useState(defaultWard);
@@ -127,7 +130,16 @@ export default function LotScanner({ wards, meta, demoNow, defaultWard, onScanne
         <div className="receipt">
           <strong>Earn-as-you-Sort:</strong> simulated UPI payout of ₹{lastScan.payout.amount_inr.toFixed(2)} to{' '}
           {lastScan.payout.collector_ref} for lot …{lastScan.lot.lot_code.split('-').at(-1)} (credit #{lastScan.credit.id}).
+          {lastScan.payout.shares?.length > 0 && (
+            <div className="split">
+              Split: flat ₹{shareInr(lastScan, 'flat')} to {lastScan.payout.collector_ref} · purity premium{' '}
+              ₹{(['picker_premium', 'generator_premium', 'platform_premium']
+                .reduce((a, r) => a + Number(shareInr(lastScan, r)), 0)).toFixed(2)}: picker ₹{shareInr(lastScan, 'picker_premium')},
+              generator ₹{shareInr(lastScan, 'generator_premium')}, platform ₹{shareInr(lastScan, 'platform_premium')}.
+            </div>
+          )}
           <div className="fine">{meta?.placeholders.stubPayoutRate.label} (₹{meta?.placeholders.stubPayoutRate.value.toFixed(2)} per credit).</div>
+          {meta?.placeholders.payoutSplit && <div className="fine">{meta.placeholders.payoutSplit.label}.</div>}
         </div>
       )}
       {outsideWindow && (

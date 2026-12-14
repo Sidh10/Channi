@@ -44,7 +44,7 @@ Point at the dark banner.
    > "Same weight, different quality, different credit. The credit is weight times a quality factor. **The factors and the band cut-offs are placeholders we chose, not market prices or a standard.** The screen labels them."
 3. Set the slider to **12%** (Mixed) and click **Scan lot into escrow**.
 4. Switch the ward to **SYN-W01**, set **80 kg** and **4%**, and scan again.
-   > "Each scan issues a credit into escrow. Earn-as-you-Sort fires a payout to the collector. **That payout is a sandbox stub: no money moves, and the rate is a placeholder.**"
+   > "Each scan issues a credit into escrow. Earn-as-you-Sort fires a payout to the collector. **That payout is a sandbox stub: no money moves, and the rate is a placeholder.** The part above what a heavily contaminated lot would earn is the purity premium, shared 40% picker, 40% generator, 20% platform. That split is our placeholder design, not a statutory rate."
 
 ### Beat 2: the audit catches tampered data before the credit can trade (90 s)
 1. Click **Run audit** (takes about 3–7 s).
@@ -121,6 +121,7 @@ Point at the dark banner.
 - **"Has anyone used Benford's Law like this before?"** Yes, to check the accuracy of self-reported US EPA Toxics Release Inventory lead emissions (Zahran et al. 2014). The authors validated it indirectly, by comparing emission categories where firms have more or less reporting discretion, not against confirmed fraud. So it's precedent, not proof that it catches fraud.
 - **"Why not blockchain?"** The mechanism (hold, mature, settle or claw back) is the point. It's a Postgres state machine whose rules are enforced in the database (D3, D9). Blockchain settlement stays on the roadmap.
 - **"Is the payout real?"** No, it's a sandbox stub, and the database only accepts simulated stub payouts (D4, D20). It also isn't reversed when a credit is clawed back: reversals belong to a real payment rail, which is out of scope for this build.
+- **"Where does the 40 / 40 / 20 split come from?"** It's our placeholder design (D26), not a statutory, CPCB or EBWGR rate, and the flat part is simply the worst-band value. The real rates and who funds the premium are open questions for a pilot.
 
 ---
 

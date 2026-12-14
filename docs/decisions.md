@@ -202,3 +202,23 @@ The 24.3% is ZeroWaste's original baseline. The review's best ZeroWaste-f detect
 - A lot cites its scan with `lots.photo_scan_id` (unique: one scan backs at most one lot). The server takes the estimate from the stored scan, not from the browser; a different `contaminationPct` sent alongside is rejected. Moving the slider after a scan turns it back into a manual estimate.
 - Images are not stored; only their SHA-256.
 **Why:** It shows the concept note's scan step without overclaiming. Counting items and comparing with a declared stream is simple enough to explain to a judge in one sentence, and the weakness is stated plainly: count is not weight, and only the visible top of a pile is seen. The pilot plan (weigh and label real lots) is how this would be validated.
+
+## D25 — Change ledger, hooks and CI check for the final-round build
+**Context:** The final-round build (Phase 9 in `docs/tasklist.md`) runs as Claude Code sessions and loops across several weeks. The team wants to review a list of changes with reasons rather than every diff, and wants guard rails so a loop can't push to `main` or rewrite applied migrations.
+**Decision:**
+- `docs/change-ledger.md` has one row per change: ledger ID, IST time, task and branch, files (each in backticks), what changed, why (task + decision ID), tests and result, claims affected, verifier, reviewer.
+- `.claude/hooks/ledger-check.mjs` lists every file changed since the branch left its base (default `origin/main`) and fails if any file isn't named in backticks in the ledger. It runs as a Claude Code **Stop** hook (blocks the stop once, naming the files) and as the `change-ledger` GitHub Action on every pull request. `docs/reports/` and the ledger itself are exempt.
+- A PostToolUse hook appends each Edit/Write to `.claude/edit-log.jsonl` (gitignored), a raw record that needs no cooperation from the model.
+- `.claude/settings.json` denies pushes to `main`, force pushes, edits to `.env`, and edits to applied migrations 001-006 (D10). These are guard rails for agents, not a security boundary: a person can still do any of them.
+- `CLAUDE.md` loads `docs/decisions-index.md` (one line per decision) instead of this 35 KB log; agents read a full entry before touching what it covers. The Ponytail plugin (DietrichGebert/ponytail) is enabled in project settings, so Claude Code offers to install it when the folder is trusted.
+**Why:** Reviewing a ledger is faster than reading diffs, and making the check mechanical (hook + CI) means a skipped row is caught rather than trusted. The index cuts roughly 9,000 tokens from every session start.
+
+## D26 — Earn-as-you-Sort payout split: flat part plus a purity premium, still simulated
+**Context:** The final-round plan (M3) makes Earn-as-you-Sort concrete for waste pickers by splitting each payout into a flat value and a purity premium shared 40% picker, 40% generator, 20% platform. The credit spec (real rates, who funds the premium) isn't confirmed, and data-sources.md has no verified rate for any of it.
+**Decision:**
+- The payout total is unchanged from D20 (credits × ₹1.00 placeholder), so beat 1 and the rehearsal are unaffected.
+- **Flat part** = the share of the payout that the lot would earn in the worst band (weight × the heavily contaminated factor, D16), paid to the collector. It doesn't depend on sorting quality.
+- **Purity premium** = everything above the flat part, split 40% picker (the collector), 40% generator (`SYN-GENERATOR-01` until lots record a generator, T7/T9), 20% platform. Rounded to the paisa, with the platform taking the remainder, so the parts always sum to the payout exactly. A heavily contaminated lot earns no premium.
+- Stored in `stub_payout_shares` (migration 008): four rows per payout, `status = 'simulated'` only, immutable, and a deferred constraint trigger rejects a commit where a split payout's shares don't add up. Payouts recorded before 008 have no shares.
+- The dashboard and narration label it "placeholder split … not a statutory or agreed rate". Never call the flat part a statutory, EBWGR or CPCB value.
+**Why:** It shows who earns from better sorting without inventing a market price. Using the worst-band value as the floor reuses an existing placeholder instead of adding a new number. When the credit spec is confirmed, only the constants in `backend/src/payouts.js` change.

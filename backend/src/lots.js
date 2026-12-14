@@ -59,7 +59,8 @@ export async function submitLot(db, { wardCode, weightKg, contaminationPct, scan
     }
     // Earn-as-you-Sort: fires when the lot is scanned and scored (SPEC item 6). Simulated only (D4, D20).
     const payout = await recordStubPayout(client, {
-      lotId: lot.rows[0].id, credits: credit.credit_value, collectorRef: lot.rows[0].collector_ref,
+      lotId: lot.rows[0].id, credits: credit.credit_value, weightKg: lot.rows[0].weight_kg,
+      collectorRef: lot.rows[0].collector_ref,
     });
     return { lot: lot.rows[0], credit, classification, price, payout, photoScan: scan };
   }, db);

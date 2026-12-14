@@ -4,8 +4,10 @@ One-line: quality-weighted recycling credits (contamination banding) with a stat
 
 This repo builds a testable MVP for the Round 2 demo and 10-slide deck (up to 10 slides, optional 2-minute video). The Round 1 concept note is already submitted and selected — do not re-litigate the idea here, only implement and validate it.
 
-@docs/decisions.md
+@docs/decisions-index.md
 @docs/SPEC.md
+
+The index above is one line per decision. Read the full entry in `docs/decisions.md` before changing anything a decision covers; the full log wins over the index.
 
 Before planning or implementing a phase, also read `docs/tasklist.md` (current build status). Before using any statistic in UI copy, slide content, or code comments, read `docs/data-sources.md` and check the verification status of that figure.
 
@@ -18,6 +20,12 @@ The person running this is not going to relay your questions to another chat and
 - For anything not covered — a library choice, a folder layout detail, a minor API shape — make the reasonable call yourself, note it briefly in `docs/decisions.md` as a new entry if it's the kind of thing someone would ask about later, and keep moving.
 - Only stop and ask when: a choice is genuinely destructive or hard to reverse (e.g. a schema decision that's expensive to migrate later), something contradicts `docs/decisions.md`/`docs/SPEC.md` and you can't tell which should win, or you're blocked on something only the person can provide (a credential, a real dataset, a product decision outside this repo's scope).
 - When you do stop, ask one specific question with your recommended default, not an open-ended "what should I do?"
+
+## Change ledger (final round, decisions.md D25)
+
+- Every changed file needs a row in `docs/change-ledger.md` (what, why with task + decision ID, tests and result). A Stop hook and the `change-ledger` CI check both fail while a changed file has no row: `node .claude/hooks/ledger-check.mjs` shows what is missing.
+- Commit messages start with the task and ledger IDs, e.g. `[T6][L-005] ...`.
+- Never push to `main`, never force-push, never edit applied migrations 001-006, never edit `.env` (denied in `.claude/settings.json`).
 
 ## Hard constraints
 
