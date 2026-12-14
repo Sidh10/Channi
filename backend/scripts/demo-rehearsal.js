@@ -4,8 +4,16 @@
 //   npm run demo:rehearse              one run
 //   npm run demo:rehearse -- --runs 3  repeatability check
 //   npm run demo:rehearse -- --keep    leave the final run's state in place (for inspection)
+//   npm run demo:rehearse -- --check-upload  also send one tiny test image to the vision model (needs
+//                                            network + credentials; costs one API call)
+// Before the runs it checks the stage setup (migrations, audit engine, offline readiness); after
+// them it checks for the API on PORT (default 4000) and says whether the dashboard is reachable.
+// Everything except --check-upload runs with the network off (D30).
 // All data is SYNTHETIC (D5); payouts are simulated stubs (D4, D20).
 import assert from 'node:assert/strict';
+import { readdir } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createApp } from '../src/app.js';
 import { pool } from '../src/db.js';
 
@@ -25,18 +33,29 @@ if (!Number.isInteger(runs) || runs < 1) {
   process.exit(2);
 }
 const keep = args.includes('--keep');
+const checkUpload = args.includes('--check-upload');
+// A 1-pixel PNG: enough to prove the upload path end to end without sending a real photo.
+const PNG_1PX = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+// The four illustrated samples (D24): fixed item counts, so fixed estimates and bands.
+const SAMPLES = [
+  ['bottle-bale', 2.63, 'clean'], ['cardboard', 5, 'clean'], ['household-dry', 15, 'mixed'], ['mixed-bin', 45, 'heavily_contaminated'],
+];
 
 const server = createApp().listen(0);
 const base = `http://localhost:${server.address().port}`;
 
-async function call(method, path, body) {
-  const res = await fetch(base + path, {
+async function raw(method, route, body) {
+  const res = await fetch(base + route, {
     method,
     headers: body === undefined ? undefined : { 'content-type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  const json = await res.json();
-  if (!res.ok) throw new Error(`${method} ${path} -> ${res.status}: ${json.error}`);
+  return { status: res.status, body: await res.json() };
+}
+
+async function call(method, route, body) {
+  const { status, body: json } = await raw(method, route, body);
+  if (status >= 400) throw new Error(`${method} ${route} -> ${status}: ${json.error}`);
   return json;
 }
 
@@ -61,7 +80,21 @@ async function rehearse(run) {
     const r = await call('POST', '/api/demo/reset');
     assert.deepEqual([r.wards, r.logs, r.historyLogs], [40, 147206, 883865]);
     assert.match(r.dataNotice, /SYNTHETIC/);
-    return `${r.wards} wards, ${r.logs} trip entries`;
+    // After the first full seed every reset should take the fast path (D30).
+    if (run > 1) assert.equal(r.mode, 'fast', `expected a fast reset, got full (${r.fallbackReason})`);
+    return `${r.mode} reset in ${r.seconds.toFixed(1)} s${r.fallbackReason ? ` (${r.fallbackReason})` : ''}, ${r.wards} wards, ${r.logs} trip entries`;
+  });
+
+  await step('photo scan: the four illustrated samples give their fixed estimates and bands (offline)', async () => {
+    const got = [];
+    for (const [id] of SAMPLES) {
+      const r = await call('POST', '/api/scan/sample', { sampleId: id });
+      assert.equal(r.source, 'demo_sample');
+      const q = await call('POST', '/api/quote', { weightKg: 250, contaminationPct: r.contaminationPct });
+      got.push([id, r.contaminationPct, q.classification.band]);
+    }
+    assert.deepEqual(got, SAMPLES);
+    return SAMPLES.map(([id, pct]) => `${id} ${pct}%`).join(', ');
   });
 
   await step('beat 1: credit value changes live with the contamination band', async () => {
@@ -151,8 +184,64 @@ async function rehearse(run) {
   });
 }
 
+// Stage setup, checked once before the runs.
+async function preflight() {
+  console.log('\nPreflight');
+  await step('database: every migration applied', async () => {
+    const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../db/migrations');
+    const files = (await readdir(dir)).filter((f) => f.endsWith('.sql')).sort();
+    const { rows } = await pool.query('SELECT filename FROM schema_migrations ORDER BY filename');
+    const missing = files.filter((f) => !rows.some((r) => r.filename === f));
+    assert.deepEqual(missing, [], `run npm run db:migrate first; missing ${missing.join(', ')}`);
+    return `${files.length} migrations`;
+  });
+  await step('audit engine: Python engine starts and answers', async () => {
+    const r = await call('GET', '/api/engine');
+    return `engine ${r.engine_version}`;
+  });
+  const meta = await call('GET', '/api/meta');
+  if (!meta.photoUpload.enabled) {
+    await step('offline mode: photo upload is refused at once and points to the samples', async () => {
+      const t = Date.now();
+      const r = await raw('POST', '/api/scan/photo', { imageBase64: PNG_1PX, mediaType: 'image/png', stream: 'plastic' });
+      assert.equal(r.status, 503);
+      assert.match(r.body.error, /sample/);
+      assert.ok(Date.now() - t < 2000);
+      return 'PHOTO_UPLOAD=off';
+    });
+  } else if (checkUpload) {
+    await step('live upload: one test image reaches the vision model', async () => {
+      const t = Date.now();
+      const r = await raw('POST', '/api/scan/photo', { imageBase64: PNG_1PX, mediaType: 'image/png', stream: 'plastic' });
+      // A blank pixel isn't a waste photo, so a working model answers 400 "does not look like a waste lot"
+      // (or, rarely, a 201 estimate). 503 means no credentials or no network.
+      assert.notEqual(r.status, 503, r.body.error);
+      return `HTTP ${r.status} in ${((Date.now() - t) / 1000).toFixed(1)} s`;
+    });
+  } else {
+    console.log(`  INFO  photo upload is ON (timeout ${meta.photoUpload.timeoutSeconds} s); not exercised. `
+      + 'Add --check-upload to test it, or set PHOTO_UPLOAD=off in .env for an offline stage.');
+  }
+}
+
+// Is the stage API (terminal 2) up? Informational: the rehearsal itself runs its own copy.
+async function liveCheck() {
+  const port = Number(process.env.PORT) || 4000;
+  const url = `http://localhost:${port}`;
+  try {
+    const health = await (await fetch(`${url}/api/health`, { signal: AbortSignal.timeout(2000) })).json();
+    const page = await fetch(`${url}/`, { signal: AbortSignal.timeout(2000) });
+    const dash = page.ok && /<div id="root">/.test(await page.text());
+    console.log(`  INFO  stage API on :${port} is ${health.ok ? 'up' : 'DOWN (db)'}; `
+      + (dash ? `dashboard served at ${url}` : 'no built dashboard there: use the Vite dev server on :5173'));
+  } catch {
+    console.log(`  WARN  no API on :${port}. Start it (cd backend && npm start) before presenting.`);
+  }
+}
+
 let failed = false;
 try {
+  await preflight();
   for (let i = 1; i <= runs; i++) await rehearse(i);
   console.log(`\nREHEARSAL PASSED (${runs} run${runs === 1 ? '' : 's'}). All data synthetic; payouts simulated.`);
 } catch {
@@ -165,6 +254,7 @@ try {
       failed = true;
     });
   }
+  if (!failed) await liveCheck();
   server.close();
   await pool.end();
   process.exitCode = failed ? 1 : 0;

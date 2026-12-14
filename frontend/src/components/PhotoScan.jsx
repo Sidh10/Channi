@@ -64,6 +64,9 @@ export default function PhotoScan({ meta, disabled, onResult, log }) {
   }
 
   const streams = meta?.placeholders.photoScan?.streams ?? ['plastic'];
+  // Offline stage mode (PHOTO_UPLOAD=off): samples still work, uploads are switched off up front.
+  const uploadOff = meta?.photoUpload?.enabled === false;
+  const uploadBlocked = disabled || busy || uploadOff;
 
   return (
     <div className="photo-scan">
@@ -86,11 +89,12 @@ export default function PhotoScan({ meta, disabled, onResult, log }) {
             {streams.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
         </label>
-        <label className={`button ${disabled || busy ? 'disabled' : ''}`}>
-          {busy ? 'Scanning…' : 'Upload or take a photo'}
-          <input type="file" accept="image/*" capture="environment" onChange={upload} disabled={disabled || busy} hidden />
+        <label className={`button ${uploadBlocked ? 'disabled' : ''}`}>
+          {busy ? 'Scanning…' : uploadOff ? 'Photo upload off' : 'Upload or take a photo'}
+          <input type="file" accept="image/*" capture="environment" onChange={upload} disabled={uploadBlocked} hidden />
         </label>
       </div>
+      {uploadOff && <p className="fine">Offline mode: uploads need the network, so use a sample lot.</p>}
       {error && <p className="error" role="alert">{error}</p>}
       {result && (
         <div className="scan-result" aria-live="polite">

@@ -166,9 +166,16 @@ export class VisionUnavailableError extends HttpError {
   }
 }
 
+// Stage hardening (D30). The SDK defaults (10-minute timeout, 2 retries) could leave an upload
+// spinning for half an hour on a dead venue network, so fail fast and point to the samples.
+// PHOTO_UPLOAD=off turns uploads off entirely (offline stage mode); the samples never need the network.
+export const VISION_TIMEOUT_MS = Number(process.env.VISION_TIMEOUT_MS) || 20000;
+export const photoUploadEnabled = () => !/^(off|0|false|no)$/i.test(process.env.PHOTO_UPLOAD ?? '');
+export const visionClientOptions = () => ({ timeout: VISION_TIMEOUT_MS, maxRetries: 0 });
+
 let client;
 function visionClient() {
-  client ??= new Anthropic();
+  client ??= new Anthropic(visionClientOptions());
   return client;
 }
 
@@ -178,6 +185,9 @@ export function setVisionClient(stub) {
 }
 
 export async function scanPhoto(db, { imageBase64, mediaType, stream }) {
+  if (!photoUploadEnabled()) {
+    throw new VisionUnavailableError('Photo upload is off on this machine (offline mode, PHOTO_UPLOAD=off). Use a sample lot instead.');
+  }
   checkStream(stream);
   if (!MEDIA_TYPES.includes(mediaType)) {
     throw new ValidationError(`mediaType must be one of ${MEDIA_TYPES.join(', ')}`);
@@ -212,6 +222,13 @@ export async function scanPhoto(db, { imageBase64, mediaType, stream }) {
     if (err instanceof Anthropic.AuthenticationError || /credential|api key|apiKey|authToken/i.test(err?.message ?? '')) {
       throw new VisionUnavailableError(
         'Photo scanning needs Anthropic credentials (set ANTHROPIC_API_KEY, or run `ant auth login`). Use a sample lot instead.');
+    }
+    if (err instanceof Anthropic.APIConnectionTimeoutError) {
+      throw new VisionUnavailableError(
+        `Vision model did not answer within ${Math.round(VISION_TIMEOUT_MS / 1000)} s (network slow or offline). Use a sample lot instead.`);
+    }
+    if (err instanceof Anthropic.APIConnectionError) {
+      throw new VisionUnavailableError('Could not reach the vision model (no network?). Use a sample lot instead.');
     }
     if (err instanceof Anthropic.APIError) {
       throw new VisionUnavailableError(`Vision model request failed (${err.status ?? 'network'}). Use a sample lot instead.`);

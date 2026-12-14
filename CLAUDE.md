@@ -50,7 +50,7 @@ Run from the repo root unless noted. Copy `.env.example` to `.env` once. No lint
 - Audit engine (`cd audit-engine`): `python -m venv .venv` then `.venv/Scripts/python.exe -m pip install -r requirements.txt` (Windows path); tests: `.venv/Scripts/python.exe -m pytest`; detection report (multi-seed, ~4–8 min, writes `data/synthetic/synthetic_*`): `.venv/Scripts/python.exe -m chhanni_audit.run_detection` (`--quick` smoke test, `--no-write` print only; keep `--workers` ≤ 4 on this laptop)
 - Real-data extraction (`cd audit-engine`, needs `pip install -r requirements-extract.txt`): `.venv/Scripts/python.exe scripts/extract_cpcb_statewise.py` → `data/public/cpcb_msw_statewise_tpd.csv`; real-data Benford check: `.venv/Scripts/python.exe scripts/real_data_benford_cpcb.py` → `data/public/cpcb_benford_result.json`
 - Frontend (`cd frontend`): `npm install`, `npm run dev` (Vite on :5173, proxies `/api` to :4000), `npm run build`
-- Demo (`cd backend`): `npm run demo:rehearse` runs both demo beats through the API on the demo DB, asserting every outcome, then resets the data (`-- --runs 3` for repeatability). On stage use `npm start` for the API, not `dev`. Run sheet: `docs/demo-script.md`
+- Demo (`cd backend`): `npm run demo:rehearse` runs a preflight, then both demo beats through the API on the demo DB, asserting every outcome, then resets the data (`-- --runs 3` for repeatability, `-- --check-upload` to hit the vision model once). `npm run demo:reset` restores the clean data in ~1 s (`-- --full` reseeds). On stage use `npm start` for the API, not `dev`; with `frontend/dist` built it also serves the dashboard on :4000. `PHOTO_UPLOAD=off` in `.env` = offline stage (D30). Run sheet: `docs/demo-script.md`
 
 ## Working conventions
 

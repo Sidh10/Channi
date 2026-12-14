@@ -31,3 +31,4 @@ One line per entry in `docs/decisions.md`. CLAUDE.md loads this index instead of
 - D27: Cleanup credits for low-value waste: deck and roadmap only; two ledgers, receipt-gated, never an EPR certificate, no novelty claim.
 - D28: Own-history check (window vs ward's own past, in the joint BH): GO on held-out seeds; ×1.5 caught 94% only if wards typically vary ~5% month to month (synthetic); quote the stability condition.
 - D29: Own-history check live: 6 past windows seeded, audit = latest 28 days, past sent as daily totals; `pad` demo injection caught by history only; rehearsal step on SYN-W16.
+- D30: Stage hardening: checked fast reset (falls back to full reseed), `PHOTO_UPLOAD=off` offline mode, 20 s no-retry vision timeout, dashboard served on :4000, wider rehearsal.

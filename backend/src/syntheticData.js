@@ -1,6 +1,6 @@
 // Loads SYNTHETIC ward data into Postgres and injects demo tampering (decisions.md D5, D14, D18).
 // Everything written here has data_origin = 'synthetic'; nothing is live MCD data.
-import { callEngine } from './auditEngine.js';
+import { callEngine, engineSourceHash } from './auditEngine.js';
 import { withTransaction } from './db.js';
 import { ValidationError } from './errors.js';
 
@@ -12,6 +12,10 @@ export const DEMO_HISTORY = Object.freeze({ n_windows: 6 });
 export const AUDIT_WINDOW_DAYS = 28;
 
 const LOG_CHUNK = 20000;
+
+// Everything the demo writes on top of the seeded wards and trip rows. Reset clears all of it.
+export const ACTIVITY_TABLES =
+  'stub_payout_shares, stub_payouts, credit_events, credits, lots, photo_scans, audit_flags, ward_audit_scores, audit_runs';
 
 async function insertLogs(client, wardIds, logs, { tamper = false } = {}) {
   let inserted = 0;
@@ -63,6 +67,39 @@ async function insertColumns(client, wardIds, cols) {
   return inserted;
 }
 
+// Fingerprint of the seeded data: an md5 over every ward and every trip row up to maxLogId, in id
+// order, with every column the audit or the dashboard reads (D30). About 0.7 s for ~1M rows.
+export async function seedFingerprint(db, maxLogId) {
+  const { rows } = await db.query(
+    `SELECT
+       (SELECT md5(coalesce(string_agg(concat_ws('|', id, ward_code, name, zone, population, income_proxy,
+                                                 sanitation_proxy, data_origin), ',' ORDER BY id), ''))
+          FROM wards) AS wards_md5,
+       (SELECT md5(coalesce(string_agg(concat_ws('|', id, ward_id, entry_date, tonnage, data_origin, is_injected_tamper),
+                                       ',' ORDER BY id), ''))
+          FROM ward_tonnage_logs WHERE id <= $1) AS logs_md5`,
+    [maxLogId]
+  );
+  return rows[0];
+}
+
+// Records what the seed just loaded, so a later reset can restore it without regenerating (D30).
+async function recordSeedState(client, { request, engineSha, windowLogs, historyLogs, dataNotice }) {
+  const { rows } = await client.query('SELECT coalesce(max(id), 0)::bigint AS max FROM ward_tonnage_logs');
+  const maxId = Number(rows[0].max);
+  const fp = await seedFingerprint(client, maxId);
+  await client.query(
+    `INSERT INTO demo_seed_state (id, seed, request, engine_sha256, wards_md5, logs_md5, base_log_max_id,
+                                  window_logs, history_logs, data_notice, seeded_at)
+     VALUES (1, $1, $2, $3, $4, $5, $6, $7, $8, $9, now())
+     ON CONFLICT (id) DO UPDATE SET seed = EXCLUDED.seed, request = EXCLUDED.request,
+       engine_sha256 = EXCLUDED.engine_sha256, wards_md5 = EXCLUDED.wards_md5, logs_md5 = EXCLUDED.logs_md5,
+       base_log_max_id = EXCLUDED.base_log_max_id, window_logs = EXCLUDED.window_logs,
+       history_logs = EXCLUDED.history_logs, data_notice = EXCLUDED.data_notice, seeded_at = EXCLUDED.seeded_at`,
+    [request.seed, JSON.stringify(request), engineSha, fp.wards_md5, fp.logs_md5, maxId, windowLogs, historyLogs, dataNotice]
+  );
+}
+
 // Seeds wards + trip logs from the engine's generator. Refuses to run on a non-empty ward table
 // unless `fresh` is set, in which case all demo tables are truncated first (D9 allows a
 // whole-database reset for demo reruns).
@@ -71,16 +108,13 @@ async function insertColumns(client, wardIds, cols) {
 export async function seedSynthetic(db, { seed = DEMO_SEED, params = {}, fresh = false, history = null } = {}) {
   const request = { seed, params };
   if (history) request.history = history;
-  const data = await callEngine('generate', request);
+  const [data, engineSha] = await Promise.all([callEngine('generate', request), engineSourceHash()]);
   if (!/SYNTHETIC/i.test(data.data_notice || '')) {
     throw new Error('engine generate output is missing its SYNTHETIC data notice');
   }
   return withTransaction(async (client) => {
     if (fresh) {
-      await client.query(
-        `TRUNCATE stub_payout_shares, stub_payouts, credit_events, credits, lots, photo_scans, audit_flags, ward_audit_scores, audit_runs,
-                  ward_tonnage_logs, wards RESTART IDENTITY CASCADE`
-      );
+      await client.query(`TRUNCATE ${ACTIVITY_TABLES}, ward_tonnage_logs, wards RESTART IDENTITY CASCADE`);
     } else {
       const { rows } = await client.query('SELECT count(*)::int AS n FROM wards');
       if (rows[0].n > 0) throw new Error('wards already seeded; pass fresh to truncate and reseed');
@@ -102,6 +136,7 @@ export async function seedSynthetic(db, { seed = DEMO_SEED, params = {}, fresh =
     const wardIds = new Map(wards.rows.map((r) => [r.ward_code, r.id]));
     const logs = await insertLogs(client, wardIds, data.logs);
     const historyLogs = data.history ? await insertColumns(client, wardIds, data.history) : 0;
+    await recordSeedState(client, { request, engineSha, windowLogs: logs, historyLogs, dataNotice: data.data_notice });
     return {
       seed, wards: wards.rowCount, logs, historyLogs, params: data.params, dataNotice: data.data_notice,
       history: data.history ? { params: data.history.params, periodStart: data.history.period_start, periodEnd: data.history.period_end } : null,

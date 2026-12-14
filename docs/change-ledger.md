@@ -152,3 +152,32 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Claims affected:** None.
 - **Verifier:** n/a (merge).
 - **Reviewed by:** —
+
+### L-015 · 2026-12-14 16:15 IST · T3 / T11 (M4) · claude/project-thread-rfgo9k
+- **Files:** `backend/db/migrations/009_demo_seed_state.sql`, `backend/src/demoReset.js`, `backend/src/syntheticData.js`, `backend/src/auditEngine.js`, `backend/src/app.js`, `backend/src/server.js`, `backend/src/photoScan.js`, `backend/scripts/demo-reset.js`, `backend/scripts/demo-rehearsal.js`, `backend/package.json`, `backend/test/demo-reset.test.js`, `backend/test/offline.test.js`, `frontend/src/App.jsx`, `frontend/src/components/PhotoScan.jsx`, `.env.example`
+- **What:**
+  - Reset demo is fast and self-checking: it clears demo activity and injected rows, rewinds the trip-row ids, and compares an md5 fingerprint of every ward and seeded row with the one stored at seed time (new table `demo_seed_state`, migration 009). Anything off (no record, other seed, engine code changed, fingerprint differs) falls back to the full reseed. New `npm run demo:reset` (`-- --full`).
+  - Offline: `PHOTO_UPLOAD=off` refuses uploads before any model call, and the dashboard greys out the button with "use a sample lot". The vision client now has a 20 s timeout and no retries (was 10 min × 3 attempts), and connection and timeout errors become a 503 that names the samples.
+  - `npm start` serves `frontend/dist` on :4000 when built, so the stage needs no Vite server.
+  - Rehearsal: preflight (migrations, engine, offline upload refusal), photo-sample step, fast-reset assertion from run 2, live check of the API on :4000, opt-in `--check-upload`.
+  - Activity log shows reset mode and time.
+- **Why:** T3 (photo scan in the rehearsal, network off) and T11 (M4 rehearsal + offline runbook); decisions.md D30 (new). Builds on D9 (whole-DB reset allowed), D10 (new migration, 001–006 untouched), D24 (samples offline).
+- **Tests:**
+  - Backend: 115 tests pass (10 new). `demo-reset.test.js`: fast reset after a full demo run takes under 5 s and empties every activity table; the audit, the 144 injected rows (same ids and tonnage) and flag #1 match a full seed; a changed seeded row, a changed engine hash and a non-demo seed each fall back to a full reseed. `offline.test.js`: client options (no retries, timeout ≤ 30 s); refused connection → 503 in < 3 s; silent server → 503 timeout; `PHOTO_UPLOAD=off` refuses without calling the model, `/api/meta` says so, samples still work; built dashboard served with API routes taking precedence.
+  - `demo:rehearse -- --runs 3`: PASSED, identical results each run, resets 0.8 / 0.6 / 0.6 s (was about 14 s each); total 34 s.
+  - With the network removed (Linux network namespace, only loopback and the Postgres socket): `demo:rehearse -- --runs 2` PASSED; an upload with a dummy key returned 503 "Could not reach the vision model … Use a sample lot instead" in 0.1 s.
+  - `--check-upload` without credentials fails with the credentials message, as intended.
+  - Dashboard on :4000 (built copy, `PHOTO_UPLOAD=off`) in headless Chromium: "Photo upload off" plus the offline note, Reset logs "Demo reset (fast, 0.7 s)", the Unsorted bin bag sample gives 45%, and no page errors. The only 4xx responses are the expected `/api/audit/latest` 404s before any audit.
+  - `npm run build` passes. Engine untouched, so engine tests were not rerun.
+- **Claims affected:** None. No new figures; reset times are measured in the cloud container and appear only in docs, not as claims.
+- **Verifier:** Not run: T3 and T11 stay `[~]`, not done. Run demo-verifier before ticking T11 (and in T13).
+- **Reviewed by:** —
+
+### L-016 · 2026-12-14 16:15 IST · T3 / T11 docs · claude/project-thread-rfgo9k
+- **Files:** `docs/decisions.md`, `docs/decisions-index.md`, `docs/demo-script.md`, `docs/tasklist.md`, `README.md`, `CLAUDE.md`
+- **What:** D30 entry and index line; run sheet setup now 3 terminals with the night-before build and the `PHOTO_UPLOAD=off` option, a reset note, and four new "if something goes wrong" rows (upload spins, reset stuck, Vite won't start, no internet); README and CLAUDE.md commands; T3 and T11 progress notes.
+- **Why:** T11 "offline runbook"; D30.
+- **Tests:** Docs only. Every command named in the new rows was run in the cloud container (see L-015).
+- **Claims affected:** None.
+- **Verifier:** as L-015.
+- **Reviewed by:** —

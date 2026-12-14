@@ -6,18 +6,19 @@ The fixed target is the two-beat demo in decisions.md D7. Every number said alou
 
 ## 1. Setup (about 2 minutes, before judges arrive)
 
-Use four terminals, each from the repo root.
+**Night before (needs the network once):** `npm install` in `backend/` and `frontend/`, the Python venv in `audit-engine/`, then `cd frontend && npm run build`. After that nothing on stage needs the internet (decisions.md D30). If the venue network is unreliable, or you won't use a live photo upload, put `PHOTO_UPLOAD=off` in `.env`: the upload button greys out and says to use a sample.
+
+Use three terminals, each from the repo root.
 
 | # | Command | Leave running? |
 |---|---|---|
 | 1 | `cd backend && npm run db:start` | yes: Postgres 17 on :5432 (decisions.md D11; Docker is not used) |
-| 2 | `cd backend && npm start` | yes: API on :4000. Use `start`, not `dev`: `dev` restarts on every file save |
-| 3 | `cd frontend && npm run dev` | yes: dashboard on http://localhost:5173 |
-| 4 | `cd backend && npm run demo:rehearse` | no: runs both beats through an in-process copy of the API on the demo database, asserting every outcome, then resets the data. It must print `REHEARSAL PASSED`. It doesn't check that terminal 2 is up; the dashboard does |
+| 2 | `cd backend && npm start` | yes: API **and** the built dashboard on http://localhost:4000. Use `start`, not `dev`: `dev` restarts on every file save. It prints "dashboard (built copy in frontend/dist)"; if it says no built dashboard, run `cd frontend && npm run build`, or use `npm run dev` there (http://localhost:5173) as before |
+| 3 | `cd backend && npm run demo:rehearse` | no: preflight (migrations, Python engine, offline mode), then both beats, the photo samples and the own-history step through an in-process copy of the API on the demo database, asserting every outcome, then a reset. It must print `REHEARSAL PASSED` and then `stage API on :4000 is up; dashboard served at http://localhost:4000` |
 
-Then, in the browser:
-1. Open http://localhost:5173. The window must be at least ~1100 px wide so both columns show side by side.
-2. Click **Reset demo** and accept the browser's confirmation dialog.
+Then, in the browser:Then, in the browser:
+1. Open http://localhost:4000 (or :5173 if you used the Vite dev server). The window must be at least ~1100 px wide so both columns show side by side.
+2. Click **Reset demo** and accept the browser's confirmation dialog. It takes about a second; the activity log says "Demo reset (fast, …)". "full" means it rebuilt the data (about 15 s), which is also fine.
 3. Check the screen:
    - the clock reads **Sun, 2 Aug, 2026, 10:00 am IST**;
    - the scanner shows SYN-W27, 250 kg, 5%;
@@ -146,3 +147,7 @@ Point at the dark banner.
 | A clean audit flags a ward | It shouldn't: seed 2026 is deterministic and was verified clean. Click **Reset demo** and restart from beat 1 |
 | Clock isn't 2 Aug at the start | Click **Reset demo** (accept the dialog) |
 | Nothing works | Show the `npm run demo:rehearse` output in a terminal: it runs both beats through the API code on the demo database and asserts each step's outcome |
+| Photo upload spins or errors | Say "the live upload needs the network; here is a sample lot" and click **Unsorted bin bag**. Uploads give up after 20 s and say to use a sample. To switch uploads off, put `PHOTO_UPLOAD=off` in `.env` and restart terminal 2 |
+| Reset demo button fails or the page is stuck | In a spare terminal: `cd backend && npm run demo:reset` (about 1 s; `-- --full` rebuilds everything in about 15 s), then reload the page |
+| Vite / port 5173 won't start | Not needed: `npm start` serves the built dashboard on http://localhost:4000 (run `cd frontend && npm run build` once) |
+| No internet at the venue | Nothing in the demo needs it except a live photo upload. Use the samples |
