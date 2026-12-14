@@ -81,7 +81,7 @@ Plan: "Waste Chakra final: build plan" (2026-12-05). Every change gets a row in 
 - [~] **T1** Re-run all tests and the rehearsal from a fresh clone on the stage laptop. *Done when:* engine + backend tests and `demo:rehearse` pass; result logged. — Fresh cloud clone (Linux, Postgres 16) passed 2026-12-14: 130 engine, 95 backend, rehearsal PASSED. Stage laptop run still to do.
 - [x] **T2** Review and merge PR 1 (photo scan, migration 007, D24); ledger rows for its files. *Done when:* PR merged; ledger covers every file it touched. — Ledger row L-001 added; PR 1 squash-merged to main 2026-12-14 with Sidh's OK.
 - [~] **T3** M1: stage-test the photo scan on real lot photos and with the network off; add it to the rehearsal. *Done when:* rehearsal passes with network off and on. — Offline path checked (four samples, 503 without credentials). Still to do: real photos with an API key; photo-scan step in `demo:rehearse`.
-- [ ] **T4** M2: own-history audit check in the engine, inside the one BH correction, with tests (stats-auditor). *Done when:* unit tests pass; check runs inside the BH correction.
+- [~] **T4** M2: own-history audit check in the engine, inside the one BH correction, with tests (stats-auditor). *Done when:* unit tests pass; check runs inside the BH correction.
 - [ ] **T5** M2: multi-seed evaluation on held-out seeds; new decisions entry on what may be claimed. *Done when:* table regenerates byte-identically; demo-verifier passes; go / no-go recorded in the ledger (go / no-go date 16 Dec).
 - [x] **T6** M3: payout split (flat value + purity premium 40 / 40 / 20 picker / generator / platform), migration 008, UI line. *Done when:* backend tests cover the split; every rupee labelled simulated. Rates stay placeholders until the credit spec numbers are confirmed. — Done 2026-12-14 (D26, migration 008, 5 new backend tests, 100 pass; rehearsal passes). Rates and split remain placeholders: swap the constants in `backend/src/payouts.js` once the credit spec is confirmed.
 - [ ] **T7** S2: SWM 2026 stream and registered-picker ID fields on lots. *Done when:* fields stored and shown; no claim of portal linkage.
@@ -92,4 +92,4 @@ Plan: "Waste Chakra final: build plan" (2026-12-05). Every change gets a row in 
 - [ ] **T12** Deck v3 with screenshots from the frozen build. *Done when:* every number traces to `docs/data-sources.md`.
 - [ ] **T13** Final demo-verifier pass over app, rehearsal and deck. *Done when:* nothing blocking.
 - [ ] **T14** Full timed rehearsals on the stage laptop. *Done when:* two clean runs in a row.
-- [ ] **T15** Email the hostel accommodation request (team, by 15 Dec). *Done when:* request sent.
+- [x] **T15** Email the hostel accommodation request (team, by 15 Dec). *Done when:* request sent. — Sidh confirmed the request was sent (2026-12-14).

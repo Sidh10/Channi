@@ -16,10 +16,11 @@ from __future__ import annotations
 import numpy as np
 from scipy import stats
 
-CHECKS: tuple[str, ...] = ("benford", "roundness", "baseline", "baseline_daily")
+CHECKS: tuple[str, ...] = ("benford", "roundness", "baseline", "baseline_daily", "history")
 LAYERS: dict[str, tuple[str, ...]] = {
     "digit_layer": ("benford", "roundness"),
     "baseline_layer": ("baseline", "baseline_daily"),
+    "history_layer": ("history",),
 }
 
 

@@ -59,3 +59,12 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Claims affected:** None.
 - **Verifier:** n/a.
 - **Reviewed by:** —
+
+### L-008 · 2026-12-14 10:25 IST · T4 (M2) · claude/project-thread-7ww5du
+- **Files:** `audit-engine/chhanni_audit/history.py`, `audit-engine/chhanni_audit/synthetic.py`, `audit-engine/chhanni_audit/pipeline.py`, `audit-engine/chhanni_audit/scoring.py`, `audit-engine/chhanni_audit/run_history_eval.py`, `audit-engine/tests/test_history.py`, `docs/tasklist.md`
+- **What:** New `history` check: each ward's audit-window mean daily tonnage vs a forecast from its own 3 most recent preceding 28-day windows, city-wide shift removed, scale from the same forecast replayed on the ward's own past; one-sided; a fifth column in the one joint BH correction. Not applicable (not a test) when the log doesn't reach back, so every existing result is unchanged. Synthetic history generator (`HistoryParams`, `generate_history`, `with_history`); `generate_logs` refactored into `_simulate_window` with the same RNG call order (seed 0 / 2026 / 5000 logs hash-identical before and after). Evaluation script `run_history_eval` with the go / no-go criteria written into its docstring and committed BEFORE the held-out seeds (6000–6099) are run. T15 ticked (Sidh: hostel request sent).
+- **Why:** T4 / M2; closes the gap decisions.md D14 names ("compare each ward with its own history" is the stated next step). Builds on D12, D13.
+- **Tests:** 15 new tests in `test_history.py` (generator determinism and isolation; window binning; city-wide shift ignored; one-sided; missing history → n/a; no history rows → q-values and test count identical to `history_windows=0`; history rows don't change the other four checks; ×1.5 on SYN-W27 flagged by `history` alone; no false flags on 5 dev seeds under both drift models; persistent inflation invisible). Full engine suite 145 pass. `run_detection --quick` runs. Development look on dev seeds 9200–9219 only.
+- **Claims affected:** None yet; claims wait for the held-out result (T5). The backend service still sends only the window's rows (`restrict_window`), so the live demo and `demo:rehearse` are unaffected.
+- **Verifier:** Pending (with T5).
+- **Reviewed by:** —

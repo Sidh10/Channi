@@ -14,7 +14,9 @@ dropped in `detection_view` before any check runs (docs/decisions.md D10).
 Checks (see their modules for method and caveats): ``benford`` (first-digit
 chi-square per ward on trip-level entries), ``roundness`` (trailing-zero
 Fisher test), ``baseline`` (LOWO Huber socio-economic model, ward-period) and
-``baseline_daily`` (ward-day spikes). Decision rule: one joint
+``baseline_daily`` (ward-day spikes) and ``history`` (the window vs the ward's own
+preceding windows; only when the log reaches back before the window, otherwise
+not applicable and not a test). Decision rule: one joint
 Benjamini-Hochberg procedure over every (ward, check) p-value at alpha = 0.01.
 """
 
@@ -29,6 +31,7 @@ import pandas as pd
 
 from . import __version__
 from .baseline import HUBER_C, daily_spike_check, daily_totals, design_matrix, period_check
+from .history import DEFAULT_FORECAST_WINDOWS, DEFAULT_HISTORY_WINDOWS, own_history_check, window_means
 from .benford import DEFAULT_MIN_EXPECTED, DEFAULT_MIN_SPAN_DECADES, benford_by_group, benford_probs
 from .roundness import DEFAULT_RESOLUTIONS_KG, roundness_by_group, to_kg
 from .scoring import CHECKS, combine
@@ -56,6 +59,10 @@ class AuditConfig:
     # 'benford' = goodness of fit to Benford's Law (spec default); 'peer' = each ward's first
     # digits vs all other wards' (does not assume the city's data is exactly Benford).
     benford_reference: str = "benford"
+    # Own-history check: up to this many complete windows (same length as the audit window)
+    # before period_start; 0 disables it. Not applicable when the log does not reach back.
+    history_windows: int = DEFAULT_HISTORY_WINDOWS
+    history_forecast_windows: int = DEFAULT_FORECAST_WINDOWS
 
     def to_dict(self) -> dict[str, Any]:
         d = asdict(self)
@@ -164,7 +171,7 @@ class AuditResult:
 
     # ---- schema-shaped records ----
     def _ward_metrics(self, i: int) -> dict[str, Any]:
-        bf, rd, bl, bd = (self.checks[c] for c in CHECKS)
+        bf, rd, bl, bd, hs = (self.checks[c] for c in CHECKS)
         qi = {c: _sig(self.q[i, j]) for j, c in enumerate(CHECKS)}
         pi = {c: _sig(self.p[i, j]) for j, c in enumerate(CHECKS)}
         fi = {c: bool(self.flagged_check[i, j]) for j, c in enumerate(CHECKS)}
@@ -231,6 +238,24 @@ class AuditResult:
                 "p_value": pi["baseline_daily"],
                 "q_value": qi["baseline_daily"],
                 "flagged": fi["baseline_daily"],
+            },
+            "history": {
+                "applicable": bool(np.isfinite(hs["p_value"][i])),
+                "windows_used": int(hs["windows_used"][i]),
+                "forecast_windows": int(self.config.history_forecast_windows),
+                "observed_mean_daily_t": _r(bl["observed_mean_t"][i], 3),
+                "forecast_mean_daily_t": _r(hs["forecast_mean_t"][i], 3),
+                "ratio_to_forecast": _r(hs["ratio_to_forecast"][i], 4),
+                "z": _r(hs["z"][i], 4),
+                "scale_log": _r(hs["scale"][i], 5),
+                "t_df": int(hs["df"]),
+                "city_shift_ratio": _r(hs["city_shift"], 4),
+                "model": "log(mean daily t) vs mean of the ward's 3 most recent preceding windows, "
+                "city-wide shift removed; scale from the same forecast replayed on the ward's own past",
+                "direction": "upper",
+                "p_value": pi["history"],
+                "q_value": qi["history"],
+                "flagged": fi["history"],
             },
         }
 
@@ -424,9 +449,10 @@ def audit(
     n_days = int((end_d - start_d).astype(np.int64)) + 1
     sel = (days >= start_d) & (days <= end_d)
 
-    tonnage = view["tonnage"].to_numpy(dtype=float)[sel]
-    if np.any(~np.isfinite(tonnage)) or np.any(tonnage < 0):
+    all_tonnage = view["tonnage"].to_numpy(dtype=float)
+    if np.any(~np.isfinite(all_tonnage)) or np.any(all_tonnage < 0):
         raise ValueError("tonnage must be finite and >= 0")
+    tonnage = all_tonnage[sel]
     widx = ward_idx[sel]
     didx = (days[sel] - start_d).astype(np.int64)
     entry_ids = view["entry_id"].to_numpy()[sel]
@@ -456,7 +482,22 @@ def audit(
     bd = {k: (_expand(v, has_data) if isinstance(v, np.ndarray) else v) for k, v in bd_raw.items()}
     bd["observed_total_t"] = daily
 
-    p = np.column_stack([bf["p_value"], rd["p_value"], bl["p_value"], bd["p_value"]])
+    before = days < start_d
+    if config.history_windows > 0 and before.any():
+        hist_mean, hist_n = window_means(
+            to_kg(all_tonnage[before]).astype(float),
+            ward_idx[before],
+            (days[before] - start_d).astype(np.int64),
+            n_wards,
+            n_days,
+            config.history_windows,
+        )
+        cur_mean = np.where(has_data, daily.sum(axis=1) / n_days, np.nan)
+        hs = own_history_check(cur_mean, hist_mean, hist_n, config.history_forecast_windows)
+    else:
+        hs = own_history_check(np.full(n_wards, np.nan), np.full((n_wards, 0), np.nan), np.zeros((n_wards, 0)))
+
+    p = np.column_stack([bf["p_value"], rd["p_value"], bl["p_value"], bd["p_value"], hs["p_value"]])
     p[~has_data, :] = np.nan
     comb = combine(p, config.alpha)
 
@@ -471,7 +512,7 @@ def audit(
         ward_codes=codes,
         n_entries=n_entries,
         has_data=has_data,
-        checks={"benford": bf, "roundness": rd, "baseline": bl, "baseline_daily": bd},
+        checks={"benford": bf, "roundness": rd, "baseline": bl, "baseline_daily": bd, "history": hs},
         p=p,
         q=comb["q"],
         flagged_check=comb["flagged_check"],
