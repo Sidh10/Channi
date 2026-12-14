@@ -28,5 +28,6 @@ One line per entry in `docs/decisions.md`. CLAUDE.md loads this index instead of
 - D24: Photo scan sets a contamination estimate by item count vs declared stream; banding unchanged.
 - D25: Change ledger, hooks and CI check for the final-round build (T0).
 - D26: Payout split: flat worst-band value + purity premium 40 / 40 / 20 picker / generator / platform; placeholders, simulated.
+- D27: Cleanup credits for low-value waste: deck and roadmap only; two ledgers, receipt-gated, never an EPR certificate, no novelty claim.
 - D28: Own-history check (window vs ward's own past, in the joint BH): GO on held-out seeds; ×1.5 caught 94% only if wards typically vary ~5% month to month (synthetic); quote the stability condition.
 - D29: Own-history check live: 6 past windows seeded, audit = latest 28 days, past sent as daily totals; `pad` demo injection caught by history only; rehearsal step on SYN-W16.

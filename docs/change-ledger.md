@@ -60,7 +60,25 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Verifier:** n/a.
 - **Reviewed by:** —
 
-### L-008 · 2026-12-14 10:25 IST · T4 (M2) · claude/project-thread-7ww5du
+### L-007 · 2026-12-14 04:50 IST · T12 (prep) · claude/project-thread-1z7adt
+- **Files:** `docs/data-sources.md`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`
+- **What:** Nine source rows for low-value waste and cleanup credits (5 Verified, 1 Verified consolidated text, 3 Unverified); D27 records that cleanup credits are deck and roadmap only, with the rules any later build or claim must follow; T12 note to include the problem slide.
+- **Why:** Sidh chose "deck only for now" on 2026-12-14; slide figures must trace to data-sources.md first (CLAUDE.md).
+- **Tests:** Docs only; no code changed. `node .claude/hooks/ledger-check.mjs --base origin/claude/project-thread-k7nqnq` run.
+- **Claims affected:** Adds allowed deck wording for the Himalayan Cleanup figures (no percentage until the PDF is read). No change to any existing claim.
+- **Verifier:** not run (docs only); run demo-verifier at T13.
+- **Reviewed by:** —
+
+### L-008 · 2026-12-14 10:30 IST · T12 (prep), T15 · claude/project-thread-1z7adt
+- **Files:** `docs/data-sources.md`, `docs/decisions.md`, `docs/tasklist.md`
+- **What:** Himalayan Cleanup 2024 row moved from Unverified to Verified after reading the report PDF, with page-cited figures, the press errors it corrects, and safe deck wording; D27 says to cite the report, not press; T12 note updated; T15 ticked (hostel request sent, per Sidh).
+- **Why:** Sidh asked for the report to be found and its exact figures used (2026-12-14); D27; CLAUDE.md rule that slide figures trace to Verified rows.
+- **Tests:** Docs only. `node .claude/hooks/ledger-check.mjs --base origin/claude/project-thread-k7nqnq` run.
+- **Claims affected:** Allowed deck figures for the problem slide: 75% of plastic items non-recyclable, 77% of food packaging MLP (item counts, 151 sites). DTE's 68.5% "MLP" figure must not be used.
+- **Verifier:** not run (docs only); run demo-verifier at T13.
+- **Reviewed by:** —
+
+### L-009 · 2026-12-14 10:25 IST · T4 (M2) · claude/project-thread-7ww5du
 - **Files:** `audit-engine/chhanni_audit/history.py`, `audit-engine/chhanni_audit/synthetic.py`, `audit-engine/chhanni_audit/pipeline.py`, `audit-engine/chhanni_audit/scoring.py`, `audit-engine/chhanni_audit/run_history_eval.py`, `audit-engine/tests/test_history.py`, `docs/tasklist.md`
 - **What:** New `history` check: each ward's audit-window mean daily tonnage vs a forecast from its own 3 most recent preceding 28-day windows, city-wide shift removed, scale from the same forecast replayed on the ward's own past; one-sided; a fifth column in the one joint BH correction. Not applicable (not a test) when the log doesn't reach back, so every existing result is unchanged. Synthetic history generator (`HistoryParams`, `generate_history`, `with_history`); `generate_logs` refactored into `_simulate_window` with the same RNG call order (seed 0 / 2026 / 5000 logs hash-identical before and after). Evaluation script `run_history_eval` with the go / no-go criteria written into its docstring and committed BEFORE the held-out seeds (6000–6099) are run. T15 ticked (Sidh: hostel request sent).
 - **Why:** T4 / M2; closes the gap decisions.md D14 names ("compare each ward with its own history" is the stated next step). Builds on D12, D13.
@@ -69,25 +87,25 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Verifier:** Pending (with T5).
 - **Reviewed by:** —
 
-### L-009 · 2026-12-14 10:45 IST · T5 (M2) · claude/project-thread-7ww5du
+### L-010 · 2026-12-14 10:45 IST · T5 (M2) · claude/project-thread-7ww5du
 - **Files:** `data/synthetic/synthetic_history_report.json`, `data/synthetic/synthetic_history_report.txt`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`
 - **What:** Held-out evaluation of the own-history check (seeds 6000–6099, 100 runs per row): main setting, a drift sweep (±2 / 5 / 10 / 20%, wobble vs random walk), 4 vs 12 history windows, and over-reporting present through the whole history. **Go / no-go: GO** on all three pre-registered criteria (committed in e30d539 before this run): G1 history false flags at most 1 of 4,000 clean-ward audits in the gated settings (0 in main; 1 at drift 0.10 under each model) (≤ 1%), G2 full-audit false flags 1 of 4,000 in main (≤ 1%), G3 single-ward ×1.5 caught 94% (Wilson 95% 87.5–97.2%; ≥ 80%). D28 states what may be claimed; D14 gets a pointer note.
 - **Why:** T5 / M2; D14's named gap. Go / no-go date was 16 Dec; recorded 14 Dec.
 - **Tests:** `python -m chhanni_audit.run_history_eval` (4 workers) and again with 2 workers into a separate data dir: both files byte-identical (sha256 json ca0f73c0…, txt 0846d1e3…).
 - **Claims affected:** New, conditional claim only (D28): ×1.5 caught ~94% **if** genuine ward tonnage typically (1 SD) varies ~5% per 28 days (synthetic assumption, no verified real figure); ~1 in 3 at ~10%; generator shares the check's form (stated in D28); ×1.3 and below not reliable; persistent over-reporting invisible to this check. Not in the live demo yet.
-- **Verifier:** see L-010.
+- **Verifier:** see L-011.
 - **Reviewed by:** —
 
-### L-010 · 2026-12-14 11:00 IST · T5 (verifier) · claude/project-thread-7ww5du
+### L-011 · 2026-12-14 11:00 IST · T5 (verifier) · claude/project-thread-7ww5du
 - **Files:** `docs/decisions.md`, `docs/decisions-index.md`, `docs/change-ledger.md`, `docs/tasklist.md`
 - **What:** demo-verifier review of T4/T5: **PASS**, nothing blocking. Applied its four wording fixes: deck line says "this check raised no false flags in 3,900 clean-ward audits" (the full audit had 1, from the existing baseline); exact false-flag counts instead of rounded 0.0%; D28 states the generator shares the check's form and lists what isn't modelled (gradual ramp, ward seasonality, beat changes); "stable to ±5%" reworded as typical (1 SD) variation of ~5%. Noted that D27 lives on PR 3's branch. T5 ticked.
 - **Why:** T5 "done when" (verifier passes); D28 accuracy.
-- **Tests:** Verifier: 145 engine tests pass; every D28 / L-009 number matched to the report's pooled counts; pre-T4 engine vs new engine give identical q-values and test counts with no history (seeds 2026, 6001); null p-values near-uniform on dev seeds (KS p 0.55–0.76); `run_history_eval.py` unchanged since e30d539. Regeneration with 2 workers: both report files byte-identical.
+- **Tests:** Verifier: 145 engine tests pass; every D28 / L-010 number matched to the report's pooled counts; pre-T4 engine vs new engine give identical q-values and test counts with no history (seeds 2026, 6001); null p-values near-uniform on dev seeds (KS p 0.55–0.76); `run_history_eval.py` unchanged since e30d539. Regeneration with 2 workers: both report files byte-identical.
 - **Claims affected:** D28 wording only (more conservative).
 - **Verifier:** demo-verifier, 2026-12-14.
 - **Reviewed by:** —
 
-### L-011 · 2026-12-14 13:05 IST · T5b (M2 live) · claude/project-thread-7ww5du
+### L-012 · 2026-12-14 13:05 IST · T5b (M2 live) · claude/project-thread-7ww5du
 - **Files:** `audit-engine/chhanni_audit/history.py`, `audit-engine/chhanni_audit/pipeline.py`, `audit-engine/chhanni_audit/service.py`, `audit-engine/chhanni_audit/tamper.py`, `audit-engine/chhanni_audit/run_history_demo_eval.py`, `audit-engine/tests/test_history.py`, `audit-engine/tests/test_service.py`, `audit-engine/tests/test_service_history.py`, `data/synthetic/synthetic_history_demo_report.json`, `data/synthetic/synthetic_history_demo_report.txt`, `backend/src/syntheticData.js`, `backend/src/auditRun.js`, `backend/src/app.js`, `backend/scripts/seed.js`, `backend/scripts/demo-rehearsal.js`, `backend/test/history.test.js`, `frontend/src/format.js`, `frontend/src/components/WardIntegrity.jsx`, `docs/demo-script.md`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`
 - **What:** Own-history check in the live demo.
   - Engine: `audit(history_daily=...)` takes ward-day totals; `window_means` takes counts; the service `generate` accepts `history` and returns the past as columns; `audit` accepts `history_daily`; new `pad` tamper (add mode, spread only, default 0.5).
@@ -104,10 +122,10 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
   - `run_history_demo_eval` regenerated byte-identically with 4 and 2 workers.
   - Dashboard screenshot (`pad` → "1 of 40 wards flagged", history flag with ratio note) showed no page errors.
 - **Claims affected:** New demo-only figures, all synthetic and labelled: `pad` caught 94% by history, 0% by the digit tests. The fine print and run sheet repeat D28's conditional claim with its stability condition. Beat 2's q moved from ≈5 to ≈7 × 10⁻⁴⁶ (200 tests, up from 160). D19/D20 keep their historical values; D29 records the change.
-- **Verifier:** see L-012.
+- **Verifier:** see L-013.
 - **Reviewed by:** —
 
-### L-012 · 2026-12-14 13:20 IST · T5b (verifier) · claude/project-thread-7ww5du
+### L-013 · 2026-12-14 13:20 IST · T5b (verifier) · claude/project-thread-7ww5du
 - **Files:** `docs/demo-script.md`, `docs/decisions.md`, `frontend/src/components/WardIntegrity.jsx`, `docs/change-ledger.md`
 - **What:** demo-verifier review of T5b: **PASS**, nothing blocking. Applied its wording fixes:
   - "five checks" in the troubleshooting row;
@@ -124,4 +142,13 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
   - After the label change, the frontend build passes.
 - **Claims affected:** Wording only (more conservative).
 - **Verifier:** demo-verifier, 2026-12-14.
+- **Reviewed by:** —
+
+### L-014 · 2026-12-14 15:35 IST · merge · claude/project-thread-7ww5du
+- **Files:** `docs/change-ledger.md`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`
+- **What:** Merged PR 3 (D27, L-007, L-008) into this branch before merging PR 4. Both PRs had used ID L-008, so this branch's rows were renumbered L-008..L-012 → L-009..L-013 (ledger and tasklist references updated). Commit messages e30d539, a448704 and a82a3a3 keep the old IDs. Kept both sides of every other conflict (D27 before D28/D29; T15 wording from this branch).
+- **Why:** Sidh asked to merge PRs 2, 3 and 4 (2026-12-14).
+- **Tests:** Docs only; no code changed by the merge.
+- **Claims affected:** None.
+- **Verifier:** n/a (merge).
 - **Reviewed by:** —
