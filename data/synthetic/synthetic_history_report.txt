@@ -1,0 +1,90 @@
+====================================================================================================
+OWN-HISTORY CHECK: HELD-OUT EVALUATION (T5)  --  ALL DATA SYNTHETIC (decisions.md D5)
+====================================================================================================
+seeds 6000-6099 (100 runs per row); engine 0.1.0
+Rates are pooled over runs: TPR = tampered wards flagged / tampered wards; FPR = clean wards flagged / clean wards.
+Columns: history = the new check alone; baseline = cross-ward baseline alone; any = the full audit (all 5 checks, one BH).
+
+[main] drift=iid sigma=0.05 city_sigma=0.05 windows=6
+  scenario                    TPR hist  TPR base   TPR any  FPR hist   FPR any
+  clean                           n/a       n/a       n/a       0.0%      0.0%
+  inflate x1.1 (1 ward)           0.0%      0.0%      0.0%      0.0%      0.0%
+  inflate x1.2 (1 ward)           8.0%      1.0%      9.0%      0.0%      0.0%
+  inflate x1.3 (1 ward)          35.0%      4.0%     36.0%      0.0%      0.0%
+  inflate x1.5 (1 ward)          94.0%     21.0%     94.0%      0.0%      0.0%
+  inflate x2.0 (1 ward)         100.0%     91.0%    100.0%      0.0%      0.1%
+  inflate x1.3 (4 wards)         43.5%      2.8%     43.8%      0.0%      0.0%
+  inflate x1.5 (4 wards)         97.0%     18.0%     97.8%      0.0%      0.1%
+
+[persistent] drift=iid sigma=0.05 city_sigma=0.05 windows=6  (tamper also in history)
+  scenario                    TPR hist  TPR base   TPR any  FPR hist   FPR any
+  inflate x1.5 (1 ward)           0.0%     15.0%     15.0%      0.0%      0.0%
+
+[s|iid|0.02] drift=iid sigma=0.02 city_sigma=0.05 windows=6
+  scenario                    TPR hist  TPR base   TPR any  FPR hist   FPR any
+  clean                           n/a       n/a       n/a       0.0%      0.0%
+  inflate x1.3 (1 ward)          90.0%      4.0%     90.0%      0.0%      0.0%
+  inflate x1.5 (1 ward)         100.0%     21.0%    100.0%      0.0%      0.0%
+
+[s|iid|0.1] drift=iid sigma=0.1 city_sigma=0.05 windows=6
+  scenario                    TPR hist  TPR base   TPR any  FPR hist   FPR any
+  clean                           n/a       n/a       n/a       0.0%      0.1%
+  inflate x1.3 (1 ward)           6.0%      3.0%      9.0%      0.0%      0.0%
+  inflate x1.5 (1 ward)          25.0%     19.0%     36.0%      0.0%      0.0%
+
+[s|iid|0.2] drift=iid sigma=0.2 city_sigma=0.05 windows=6
+  scenario                    TPR hist  TPR base   TPR any  FPR hist   FPR any
+  clean                           n/a       n/a       n/a       0.1%      0.1%
+  inflate x1.3 (1 ward)           1.0%      3.0%      4.0%      0.1%      0.1%
+  inflate x1.5 (1 ward)           5.0%     16.0%     19.0%      0.1%      0.1%
+
+[s|random_walk|0.02] drift=random_walk sigma=0.02 city_sigma=0.05 windows=6
+  scenario                    TPR hist  TPR base   TPR any  FPR hist   FPR any
+  clean                           n/a       n/a       n/a       0.0%      0.0%
+  inflate x1.3 (1 ward)          89.0%      4.0%     90.0%      0.0%      0.1%
+  inflate x1.5 (1 ward)          99.0%     21.0%     99.0%      0.0%      0.1%
+
+[s|random_walk|0.05] drift=random_walk sigma=0.05 city_sigma=0.05 windows=6
+  scenario                    TPR hist  TPR base   TPR any  FPR hist   FPR any
+  clean                           n/a       n/a       n/a       0.0%      0.0%
+  inflate x1.3 (1 ward)          27.0%      4.0%     29.0%      0.0%      0.1%
+  inflate x1.5 (1 ward)          90.0%     20.0%     92.0%      0.0%      0.1%
+
+[s|random_walk|0.1] drift=random_walk sigma=0.1 city_sigma=0.05 windows=6
+  scenario                    TPR hist  TPR base   TPR any  FPR hist   FPR any
+  clean                           n/a       n/a       n/a       0.0%      0.1%
+  inflate x1.3 (1 ward)           9.0%      3.0%     12.0%      0.0%      0.1%
+  inflate x1.5 (1 ward)          20.0%     17.0%     29.0%      0.1%      0.1%
+
+[s|random_walk|0.2] drift=random_walk sigma=0.2 city_sigma=0.05 windows=6
+  scenario                    TPR hist  TPR base   TPR any  FPR hist   FPR any
+  clean                           n/a       n/a       n/a       0.1%      0.1%
+  inflate x1.3 (1 ward)           0.0%      3.0%      3.0%      0.1%      0.2%
+  inflate x1.5 (1 ward)           5.0%     16.0%     17.0%      0.2%      0.2%
+
+[w|4] drift=iid sigma=0.05 city_sigma=0.05 windows=4
+  scenario                    TPR hist  TPR base   TPR any  FPR hist   FPR any
+  clean                           n/a       n/a       n/a       0.1%      0.1%
+  inflate x1.5 (1 ward)          87.0%     21.0%     89.0%      0.1%      0.1%
+
+[w|12] drift=iid sigma=0.05 city_sigma=0.05 windows=12
+  scenario                    TPR hist  TPR base   TPR any  FPR hist   FPR any
+  clean                           n/a       n/a       n/a       0.0%      0.0%
+  inflate x1.5 (1 ward)          93.0%     20.0%     94.0%      0.0%      0.0%
+
+PRE-REGISTERED GO / NO-GO
+  G1 history FPR on clean wards <= 1% (main + sigma <= 0.1, both drift models): PASS
+      main                    0.0%
+      s|iid|0.02              0.0%
+      s|iid|0.05              0.0%
+      s|iid|0.1               0.0%
+      s|random_walk|0.02      0.0%
+      s|random_walk|0.05      0.0%
+      s|random_walk|0.1       0.0%
+  G2 full-audit FPR on clean wards (main) <= 1%:   0.0%  PASS
+  G3 single-ward x1.5 caught (main) >= 80%:  94.0% (Wilson 95% [0.8752, 0.9722])  PASS
+  VERDICT: GO   (conditional on synthetic ward stability: iid drift_sigma = 0.05 per 28-day window; see the drift sweep)
+
+LIMITS: the check sees change only (over-reporting present in the whole history is invisible to it,
+see [persistent]); a genuine local jump looks like inflation; ward stability is a synthetic choice.
+SYNTHETIC DATA: every ward and log entry in this audit has data_origin='synthetic' (docs/decisions.md D5). No real MCD or other municipal data was used.

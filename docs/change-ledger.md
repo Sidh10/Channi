@@ -68,3 +68,21 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Claims affected:** None yet; claims wait for the held-out result (T5). The backend service still sends only the window's rows (`restrict_window`), so the live demo and `demo:rehearse` are unaffected.
 - **Verifier:** Pending (with T5).
 - **Reviewed by:** —
+
+### L-009 · 2026-12-14 10:45 IST · T5 (M2) · claude/project-thread-7ww5du
+- **Files:** `data/synthetic/synthetic_history_report.json`, `data/synthetic/synthetic_history_report.txt`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`
+- **What:** Held-out evaluation of the own-history check (seeds 6000–6099, 100 runs per row): main setting, a drift sweep (±2 / 5 / 10 / 20%, wobble vs random walk), 4 vs 12 history windows, and over-reporting present through the whole history. **Go / no-go: GO** on all three pre-registered criteria (committed in e30d539 before this run): G1 history false flags at most 1 of 4,000 clean-ward audits in the gated settings (0 in main; 1 at drift 0.10 under each model) (≤ 1%), G2 full-audit false flags 1 of 4,000 in main (≤ 1%), G3 single-ward ×1.5 caught 94% (Wilson 95% 87.5–97.2%; ≥ 80%). D28 states what may be claimed; D14 gets a pointer note.
+- **Why:** T5 / M2; D14's named gap. Go / no-go date was 16 Dec; recorded 14 Dec.
+- **Tests:** `python -m chhanni_audit.run_history_eval` (4 workers) and again with 2 workers into a separate data dir: both files byte-identical (sha256 json ca0f73c0…, txt 0846d1e3…).
+- **Claims affected:** New, conditional claim only (D28): ×1.5 caught ~94% **if** genuine ward tonnage typically (1 SD) varies ~5% per 28 days (synthetic assumption, no verified real figure); ~1 in 3 at ~10%; generator shares the check's form (stated in D28); ×1.3 and below not reliable; persistent over-reporting invisible to this check. Not in the live demo yet.
+- **Verifier:** see L-010.
+- **Reviewed by:** —
+
+### L-010 · 2026-12-14 11:00 IST · T5 (verifier) · claude/project-thread-7ww5du
+- **Files:** `docs/decisions.md`, `docs/decisions-index.md`, `docs/change-ledger.md`, `docs/tasklist.md`
+- **What:** demo-verifier review of T4/T5: **PASS**, nothing blocking. Applied its four wording fixes: deck line says "this check raised no false flags in 3,900 clean-ward audits" (the full audit had 1, from the existing baseline); exact false-flag counts instead of rounded 0.0%; D28 states the generator shares the check's form and lists what isn't modelled (gradual ramp, ward seasonality, beat changes); "stable to ±5%" reworded as typical (1 SD) variation of ~5%. Noted that D27 lives on PR 3's branch. T5 ticked.
+- **Why:** T5 "done when" (verifier passes); D28 accuracy.
+- **Tests:** Verifier: 145 engine tests pass; every D28 / L-009 number matched to the report's pooled counts; pre-T4 engine vs new engine give identical q-values and test counts with no history (seeds 2026, 6001); null p-values near-uniform on dev seeds (KS p 0.55–0.76); `run_history_eval.py` unchanged since e30d539. Regeneration with 2 workers: both report files byte-identical.
+- **Claims affected:** D28 wording only (more conservative).
+- **Verifier:** demo-verifier, 2026-12-14.
+- **Reviewed by:** —
