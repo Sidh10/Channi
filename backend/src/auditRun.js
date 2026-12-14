@@ -5,12 +5,26 @@
 import { callEngine } from './auditEngine.js';
 import { withTransaction } from './db.js';
 import { ValidationError, parseIsoDate } from './errors.js';
+import { AUDIT_WINDOW_DAYS, auditWindow } from './syntheticData.js';
 
 export async function runAudit(db, { periodStart = null, periodEnd = null, config } = {}) {
   periodStart = parseIsoDate(periodStart, 'periodStart');
   periodEnd = parseIsoDate(periodEnd, 'periodEnd');
   if (periodStart && periodEnd && periodStart > periodEnd) {
     throw new ValidationError(`periodStart ${periodStart} is after periodEnd ${periodEnd}`);
+  }
+  // Default window: the latest AUDIT_WINDOW_DAYS days. Older rows are the past the own-history
+  // check compares with (D28); they are sent as ward-day totals, never audited as the window.
+  if (!periodStart) {
+    const win = await auditWindow(db);
+    if (periodEnd) {
+      const d = new Date(`${periodEnd}T00:00:00Z`);
+      d.setUTCDate(d.getUTCDate() - (AUDIT_WINDOW_DAYS - 1));
+      periodStart = d.toISOString().slice(0, 10);
+    } else {
+      periodStart = win.start;
+      periodEnd = win.end;
+    }
   }
   const startedAt = new Date();
   const wards = await db.query(
@@ -29,7 +43,17 @@ export async function runAudit(db, { periodStart = null, periodEnd = null, confi
   );
   if (logs.rowCount === 0) throw new ValidationError('no ward log entries in the requested period');
 
-  const request = { wards: wards.rows, logs: logs.rows, period_start: periodStart, period_end: periodEnd };
+  const history = await db.query(
+    `SELECT w.ward_code, to_char(l.entry_date, 'YYYY-MM-DD') AS entry_date,
+            sum(l.tonnage)::float8 AS tonnage, count(*)::int AS n_entries
+     FROM ward_tonnage_logs l JOIN wards w ON w.id = l.ward_id
+     WHERE $1::date IS NOT NULL AND l.entry_date < $1::date
+     GROUP BY w.ward_code, l.entry_date ORDER BY w.ward_code, l.entry_date`,
+    [periodStart]
+  );
+  const request = {
+    wards: wards.rows, logs: logs.rows, period_start: periodStart, period_end: periodEnd, history_daily: history.rows,
+  };
   if (config) request.config = config;
   const result = await callEngine('audit', request);
   const { run, ward_scores: scores, flags } = result.db;

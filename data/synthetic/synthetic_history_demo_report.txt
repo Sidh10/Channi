@@ -1,0 +1,15 @@
+========================================================================================================
+LIVE-DEMO INJECTIONS WITH THE OWN-HISTORY CHECK ON  --  ALL DATA SYNTHETIC (decisions.md D5)
+========================================================================================================
+held-out seeds 6000-6099 (100 runs per row), one target ward, history: 6 windows, drift iid sigma=0.05; engine 0.1.0
+Pooled rate of the target ward flagged by each check (one joint BH); last column = clean wards falsely flagged (full audit).
+
+  injection (add mode, service default size)          benford      roundness       baseline baseline_daily        history     any  FPR any
+  clean                                                   n/a            n/a            n/a            n/a            n/a     n/a     0.0%
+  round/spread 0.015 (x1.01 t)                           0.0%         100.0%           0.0%           0.0%           0.0%  100.0%     0.0%
+  round/last_day 0.015 (x1.01 t)                         0.0%         100.0%           0.0%           0.0%           0.0%  100.0%     0.0%
+  fabricate/spread 0.3 (x1.43 t)                        97.0%           0.0%          13.0%           0.0%          88.0%  100.0%     0.0%
+  fabricate/last_day 0.075 (x1.11 t)                     3.0%           0.0%           1.0%         100.0%           1.0%  100.0%     0.0%
+  pad/spread 0.5 (x1.50 t)                               0.0%           0.0%          22.0%           0.0%          94.0%   94.0%     0.0%
+
+SYNTHETIC DATA: every ward and log entry in this audit has data_origin='synthetic' (docs/decisions.md D5). No real MCD or other municipal data was used.

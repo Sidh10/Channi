@@ -231,8 +231,10 @@ def test_inject_defaults_match_heldout_table():
     if not path.exists():
         pytest.skip("detection report not present (run python -m chhanni_audit.run_detection)")
     sizing = json.loads(path.read_text(encoding="utf-8"))["demo_sizing"]
-    assert set(service.DEFAULT_INJECT_FRACTIONS) == {(k, p) for k in service.INJECT_KINDS for p in service.INJECT_PLACEMENTS}
-    for (kind, placement), f in service.DEFAULT_INJECT_FRACTIONS.items():
+    # pad (own-history demo tamper) is checked against its own report in test_service_history.py
+    digit = {k: v for k, v in service.DEFAULT_INJECT_FRACTIONS.items() if k[0] != "pad"}
+    assert set(digit) == {(k, p) for k in service.INJECT_KINDS if k != "pad" for p in service.INJECT_PLACEMENTS}
+    for (kind, placement), f in digit.items():
         name = f"{kind}|add|{placement}"
         group = sizing["groups"][name]
         assert f in group["holdout_sizes"], name
@@ -248,6 +250,8 @@ def test_inject_reproduces_detection_report_demo_runs(demo_dataset):
     path = synthetic_dir() / "synthetic_detection_report.json"
     report = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
     for (kind, placement), f in service.DEFAULT_INJECT_FRACTIONS.items():
+        if kind == "pad":
+            continue  # needs history to be caught; covered by test_service_history.py
         got = service.inject_entries(ds.logs, 2026, target, kind, placement)
         logs, _ = apply_scenario(ds, Scenario(kind=kind, mode="add", fraction=f, placement=placement, n_targets=1), [target])
         added = logs[logs["is_injected_tamper"]]

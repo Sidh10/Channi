@@ -5,6 +5,11 @@ import { withTransaction } from './db.js';
 import { ValidationError } from './errors.js';
 
 export const DEMO_SEED = 2026;
+// Past windows seeded before the audit window so the own-history check has something to compare
+// with (decisions.md D28, D29). SYNTHETIC: drift settings are the engine's HistoryParams defaults.
+export const DEMO_HISTORY = Object.freeze({ n_windows: 6 });
+// One audit window = 28 days (D12, D17); the default audit covers the latest one.
+export const AUDIT_WINDOW_DAYS = 28;
 
 const LOG_CHUNK = 20000;
 
@@ -32,11 +37,41 @@ async function insertLogs(client, wardIds, logs, { tamper = false } = {}) {
   return inserted;
 }
 
+// Bulk insert of parallel columns, passed as Postgres array literals (much faster than letting
+// node-pg serialise ~900k-element JS arrays). Values come from the engine, which validated them.
+const COL_CHUNK = 100000;
+async function insertColumns(client, wardIds, cols) {
+  let inserted = 0;
+  const n = cols.tonnage.length;
+  if (cols.ward_code.length !== n || cols.entry_date.length !== n) throw new Error('history columns differ in length');
+  for (let i = 0; i < n; i += COL_CHUNK) {
+    const end = Math.min(n, i + COL_CHUNK);
+    const w = new Array(end - i);
+    for (let j = i; j < end; j++) {
+      const id = wardIds.get(cols.ward_code[j]);
+      if (id === undefined) throw new Error(`unknown ward_code ${cols.ward_code[j]} in engine history`);
+      w[j - i] = id;
+    }
+    const { rowCount } = await client.query(
+      `INSERT INTO ward_tonnage_logs (ward_id, entry_date, tonnage, data_origin, is_injected_tamper)
+       SELECT w, d, t, 'synthetic', false
+       FROM unnest($1::int[], $2::date[], $3::numeric[]) AS x(w, d, t)`,
+      [`{${w.join(',')}}`, `{${cols.entry_date.slice(i, end).join(',')}}`, `{${cols.tonnage.slice(i, end).join(',')}}`]
+    );
+    inserted += rowCount;
+  }
+  return inserted;
+}
+
 // Seeds wards + trip logs from the engine's generator. Refuses to run on a non-empty ward table
 // unless `fresh` is set, in which case all demo tables are truncated first (D9 allows a
 // whole-database reset for demo reruns).
-export async function seedSynthetic(db, { seed = DEMO_SEED, params = {}, fresh = false } = {}) {
-  const data = await callEngine('generate', { seed, params });
+// With `history` (HistoryParams fields, e.g. DEMO_HISTORY), the windows before the audit window
+// are seeded too. They are inserted AFTER the window's rows, so the window keeps ids 1..N.
+export async function seedSynthetic(db, { seed = DEMO_SEED, params = {}, fresh = false, history = null } = {}) {
+  const request = { seed, params };
+  if (history) request.history = history;
+  const data = await callEngine('generate', request);
   if (!/SYNTHETIC/i.test(data.data_notice || '')) {
     throw new Error('engine generate output is missing its SYNTHETIC data notice');
   }
@@ -66,13 +101,17 @@ export async function seedSynthetic(db, { seed = DEMO_SEED, params = {}, fresh =
     );
     const wardIds = new Map(wards.rows.map((r) => [r.ward_code, r.id]));
     const logs = await insertLogs(client, wardIds, data.logs);
-    return { seed, wards: wards.rowCount, logs, params: data.params, dataNotice: data.data_notice };
+    const historyLogs = data.history ? await insertColumns(client, wardIds, data.history) : 0;
+    return {
+      seed, wards: wards.rowCount, logs, historyLogs, params: data.params, dataNotice: data.data_notice,
+      history: data.history ? { params: data.history.params, periodStart: data.history.period_start, periodEnd: data.history.period_end } : null,
+    };
   }, db);
 }
 
 // Demo beat 2: appends engine-generated phantom entries (rounded or fabricated) to one ward's log,
 // marked is_injected_tamper = true as ground truth. The audit never reads that column.
-export const INJECT_KINDS = ['round', 'fabricate'];
+export const INJECT_KINDS = ['round', 'fabricate', 'pad'];
 export const INJECT_PLACEMENTS = ['spread', 'last_day'];
 
 export async function injectTamper(db, { wardCode, kind, placement = 'spread', fraction, seed = DEMO_SEED }) {
@@ -86,13 +125,17 @@ export async function injectTamper(db, { wardCode, kind, placement = 'spread', f
   if (!Number.isSafeInteger(seed) || seed < 0) throw new ValidationError(`seed must be a non-negative integer (got ${seed})`);
   const ward = await db.query('SELECT id FROM wards WHERE ward_code = $1', [wardCode]);
   if (ward.rowCount === 0) throw new ValidationError(`unknown ward ${wardCode}`);
+  // Only the current audit window: phantom entries land on its days and are sized from its rows,
+  // never from the seeded past windows.
+  const win = await auditWindow(db);
   const logs = await db.query(
     `SELECT id AS entry_id, $2::text AS ward_code, to_char(entry_date, 'YYYY-MM-DD') AS entry_date,
             tonnage::float8 AS tonnage
-     FROM ward_tonnage_logs WHERE ward_id = $1 ORDER BY id`,
-    [ward.rows[0].id, wardCode]
+     FROM ward_tonnage_logs WHERE ward_id = $1 AND entry_date BETWEEN $3::date AND $4::date ORDER BY id`,
+    [ward.rows[0].id, wardCode, win.start, win.end]
   );
-  const request = { seed, ward_code: wardCode, kind, placement, logs: logs.rows };
+  if (logs.rowCount === 0) throw new ValidationError(`ward ${wardCode} has no entries in the audit window`);
+  const request = { seed, ward_code: wardCode, kind, placement, logs: logs.rows, period_start: win.start, period_end: win.end };
   if (fraction !== undefined) request.fraction = fraction;
   const result = await callEngine('inject', request);
   const inserted = await withTransaction(
@@ -100,4 +143,18 @@ export async function injectTamper(db, { wardCode, kind, placement = 'spread', f
     db
   );
   return { wardCode, inserted, dataNotice: result.data_notice, sizing: result.sizing, report: result.report };
+}
+
+// The latest AUDIT_WINDOW_DAYS days of the log (by entry date), plus the whole log's range.
+export async function auditWindow(db) {
+  const { rows } = await db.query(
+    `SELECT to_char(max(entry_date) - ($1::int - 1), 'YYYY-MM-DD') AS start,
+            to_char(max(entry_date), 'YYYY-MM-DD') AS end,
+            to_char(min(entry_date), 'YYYY-MM-DD') AS log_start
+     FROM ward_tonnage_logs`,
+    [AUDIT_WINDOW_DAYS]
+  );
+  const r = rows[0];
+  if (!r.end) return { start: null, end: null, logStart: null };
+  return { start: r.start < r.log_start ? r.log_start : r.start, end: r.end, logStart: r.log_start };
 }

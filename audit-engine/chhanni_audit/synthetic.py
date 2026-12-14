@@ -202,6 +202,31 @@ def _expected_ward_generation(wards: pd.DataFrame, params: SyntheticParams, ward
     return params.city_daily_total_t * raw / raw.sum()
 
 
+def _simulate_window(
+    expected: np.ndarray, start: pd.Timestamp, n_days: int, params: SyntheticParams, rng: np.random.Generator
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Trips and unscaled loads for one window, given each ward's expected t/day.
+
+    Returns (day_of_row, ward_of_row, loads, trips_per_ward_day, day_factor). Rows are
+    ordered by (day, ward) like a log that accumulates over time."""
+    n_w = len(expected)
+    weekday = (start.dayofweek + np.arange(n_days)) % 7
+    day_factor = np.asarray(params.day_of_week_factors)[weekday] * np.exp(rng.normal(0.0, params.day_shock_sigma, n_days))
+    day_factor = day_factor / day_factor.mean()
+
+    sig = params.ward_day_sigma
+    ward_day_target = (
+        expected[:, None] * day_factor[None, :] * np.exp(rng.normal(-sig * sig / 2.0, sig, (n_w, n_days)))
+    )
+    trips = rng.poisson(ward_day_target / expected_load_t(params))  # (ward, day)
+
+    counts_dw = trips.T.ravel()
+    day_of_row = np.repeat(np.repeat(np.arange(n_days), n_w), counts_dw)
+    ward_of_row = np.repeat(np.tile(np.arange(n_w), n_days), counts_dw)
+    loads = sample_loads(rng, int(counts_dw.sum()), params)
+    return day_of_row, ward_of_row, loads, trips, day_factor
+
+
 def generate_logs(
     wards: pd.DataFrame, params: SyntheticParams, rng: np.random.Generator
 ) -> tuple[pd.DataFrame, dict[str, Any]]:
@@ -211,21 +236,7 @@ def generate_logs(
     expected = _expected_ward_generation(wards, params, ward_effect)
 
     start = pd.Timestamp(params.start_date)
-    weekday = (start.dayofweek + np.arange(n_d)) % 7
-    day_factor = np.asarray(params.day_of_week_factors)[weekday] * np.exp(rng.normal(0.0, params.day_shock_sigma, n_d))
-    day_factor = day_factor / day_factor.mean()
-
-    sig = params.ward_day_sigma
-    ward_day_target = (
-        expected[:, None] * day_factor[None, :] * np.exp(rng.normal(-sig * sig / 2.0, sig, (n_w, n_d)))
-    )
-    trips = rng.poisson(ward_day_target / expected_load_t(params))  # (ward, day)
-
-    # Rows ordered by (day, ward) like a log that accumulates over time.
-    counts_dw = trips.T.ravel()
-    day_of_row = np.repeat(np.repeat(np.arange(n_d), n_w), counts_dw)
-    ward_of_row = np.repeat(np.tile(np.arange(n_w), n_d), counts_dw)
-    loads = sample_loads(rng, int(counts_dw.sum()), params)
+    day_of_row, ward_of_row, loads, trips, day_factor = _simulate_window(expected, start, n_d, params, rng)
 
     # Global calibration: realised mean daily city total == city_daily_total_t.
     calibration_scale = params.city_daily_total_t * n_d / loads.sum()
@@ -297,3 +308,95 @@ def describe(dataset: SyntheticDataset) -> dict[str, Any]:
         "implied_per_capita_kg_per_day_ARTEFACT": round(implied_per_capita_kg(dataset), 3),
         "clean_loads_exactly_benford_by_construction": dataset.params.exactly_benford,
     }
+
+
+# ---------------------------------------------------------------------------
+# SYNTHETIC history before the audit window (own-history check, T4)
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class HistoryParams:
+    """How the synthetic past of each ward is generated. Every field is a SYNTHETIC
+    modelling choice; none is an estimate of how stable real Delhi wards are (no such
+    figure is in docs/data-sources.md). The own-history check's power depends on
+    `drift_sigma`, so evaluations must sweep it rather than quote one setting.
+
+    n_windows     complete windows (each `n_days` long) generated before the audit window.
+    drift_model   'iid': a ward's true level wobbles around a fixed level from window to
+                  window (independent N(0, drift_sigma) on the log scale);
+                  'random_walk': it wanders (each step back in time adds N(0, drift_sigma)),
+                  so the past drifts further away the older it is.
+    drift_sigma   size of a ward's own window-to-window change in true generation (log scale).
+    city_sigma    city-wide window shift shared by every ward (season), log scale.
+    """
+
+    n_windows: int = 6
+    drift_model: str = "iid"
+    drift_sigma: float = 0.05
+    city_sigma: float = 0.05
+
+    def __post_init__(self) -> None:
+        if self.n_windows < 1:
+            raise ValueError("n_windows must be >= 1")
+        if self.drift_model not in ("iid", "random_walk"):
+            raise ValueError(f"unknown drift_model {self.drift_model!r}")
+        if self.drift_sigma < 0 or self.city_sigma < 0:
+            raise ValueError("drift_sigma and city_sigma must be >= 0")
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+def generate_history(dataset: SyntheticDataset, hp: HistoryParams) -> pd.DataFrame:
+    """SYNTHETIC log for the `hp.n_windows` windows before `dataset`'s audit window.
+
+    The audit window itself is not touched. Each ward's true level in a history window is
+    its audit-window level times exp(ward drift + city shift); trips and loads are drawn
+    exactly as in `generate_logs`, and loads use the audit window's calibration scale, so
+    the past is on the same scale but is not separately calibrated to 11,862 TPD.
+    Entry ids are 1..n in date order; `with_history` renumbers them after the window's ids."""
+    params = dataset.params
+    n_w, n_d, H = len(dataset.wards), params.n_days, hp.n_windows
+    rng = np.random.default_rng([dataset.seed, 17])
+    eps = rng.normal(0.0, 1.0, (n_w, H + 1)) * hp.drift_sigma
+    if hp.drift_model == "iid":
+        eta = eps[:, 1:] - eps[:, :1]
+    else:
+        eta = np.cumsum(eps[:, 1:], axis=1)
+    city = rng.normal(0.0, hp.city_sigma, H)
+    expected = np.asarray(dataset.latent["expected_daily_t"], dtype=float)
+    scale = float(dataset.latent["calibration_scale"])
+    codes = list(dataset.wards["ward_code"])
+
+    frames = []
+    for h in range(H, 0, -1):  # oldest first, so rows stay in date order
+        start = dataset.period_start - pd.Timedelta(days=n_d * h)
+        level = expected * np.exp(eta[:, h - 1] + city[h - 1])
+        day_of_row, ward_of_row, loads, _, _ = _simulate_window(level, start, n_d, params, rng)
+        frames.append(
+            pd.DataFrame(
+                {
+                    "ward_code": pd.Categorical.from_codes(ward_of_row, categories=codes),
+                    "entry_date": start + pd.to_timedelta(day_of_row, unit="D"),
+                    "tonnage": np.round(loads * scale, 3),
+                }
+            )
+        )
+    out = pd.concat(frames, ignore_index=True)
+    out["ward_code"] = pd.Categorical(out["ward_code"], categories=codes)
+    out.insert(0, "entry_id", np.arange(1, len(out) + 1, dtype=np.int64))
+    out["data_origin"] = DATA_ORIGIN
+    out["is_injected_tamper"] = np.zeros(len(out), dtype=bool)
+    return out
+
+
+def with_history(dataset: SyntheticDataset, window_logs: pd.DataFrame, hp: HistoryParams) -> pd.DataFrame:
+    """Synthetic history + `window_logs` (the audit window's log, possibly tampered).
+    History rows come first; their entry ids follow the window's, so ids stay unique."""
+    hist = generate_history(dataset, hp)
+    hist["entry_id"] = hist["entry_id"] + int(window_logs["entry_id"].max())
+    codes = list(dataset.wards["ward_code"])
+    cur = window_logs.copy()
+    cur["ward_code"] = pd.Categorical(cur["ward_code"].astype(str), categories=codes)
+    return pd.concat([hist[list(cur.columns)], cur], ignore_index=True)
