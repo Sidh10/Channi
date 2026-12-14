@@ -230,6 +230,7 @@ The 24.3% is ZeroWaste's original baseline. The review's best ZeroWaste-f detect
 - A cleanup credit can't mature without a facility receipt; the receipt weight counts, not the collector's. A collected-vs-received reconciliation is the new check. Benford and roundness carry over; the socio-economic baseline (D13) does not, and no D14 detection rate applies to cleanup logs.
 - No "sensitive location" or "environmental impact" multiplier with a number on it; at most a placeholder 1.0.
 - Never call it an EPR certificate: only registered processors issue those (PWM Rules Sch. II para 11.5).
+- Problem figures come from the Himalayan Cleanup 2024 report itself (item counts at 151 volunteer-chosen sites), never from press coverage, which misreports them (data-sources.md).
 - Don't claim novelty for paying for low-value plastic: Himachal's ₹75/kg buy-back (2019) and the Kedarnath QR deposit refund already do. The new part is the audit plus escrow until delivery.
 - Cement-kiln co-processing is energy recovery: say "responsible end-of-life", not "circular".
 - Delivery evidence needs a custody trail and weighing, which SPEC lists as out of scope. Any demo uses a labelled simulated receipt.
