@@ -401,6 +401,35 @@ class AuditResult:
         }
 
 
+HISTORY_DAILY_COLUMNS: tuple[str, ...] = ("ward_code", "entry_date", "tonnage", "n_entries")
+
+
+def _history_from_daily(
+    daily: pd.DataFrame, code_index: pd.Index, start_d: np.datetime64
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """(kg, ward_idx, day_offset, n_entries) from pre-summed ward-day totals."""
+    missing = set(HISTORY_DAILY_COLUMNS) - set(daily.columns)
+    if missing:
+        raise ValueError(f"history_daily missing required columns: {sorted(missing)}")
+    if len(daily) == 0:
+        z = np.zeros(0)
+        return z, z.astype(np.int64), z.astype(np.int64), z
+    widx = _ward_indices(daily["ward_code"], code_index)
+    if np.any(widx < 0):
+        raise ValueError("history_daily references unknown wards")
+    d = daily["entry_date"]
+    if not np.issubdtype(d.dtype, np.datetime64):
+        d = pd.to_datetime(d)
+    days = d.to_numpy().astype("datetime64[D]")
+    t = daily["tonnage"].to_numpy(dtype=float)
+    n = daily["n_entries"].to_numpy(dtype=float)
+    if np.any(~np.isfinite(t)) or np.any(t < 0) or np.any(~np.isfinite(n)) or np.any(n < 1) or np.any(n != np.rint(n)):
+        raise ValueError("history_daily tonnage must be finite >= 0 and n_entries a whole number >= 1")
+    if pd.Series(list(zip(widx, days))).duplicated().any():
+        raise ValueError("history_daily has more than one row for a ward and day")
+    return np.rint(t * 1000.0), widx, (days - start_d).astype(np.int64), n
+
+
 def _expand(values: np.ndarray, mask: np.ndarray, fill: float = np.nan) -> np.ndarray:
     out = np.full((mask.size,) + np.shape(values)[1:], fill, dtype=float)
     out[mask] = values
@@ -414,9 +443,14 @@ def audit(
     period_start: Any = None,
     period_end: Any = None,
     localise: bool = True,
+    history_daily: pd.DataFrame | None = None,
 ) -> AuditResult:
     """Run every check on `logs` (restricted to [period_start, period_end], default:
-    the full date range of the log) and combine them per ward."""
+    the full date range of the log) and combine them per ward.
+
+    The own-history check reads the log's rows before period_start or, if `history_daily`
+    is given, that table instead (columns ward_code, entry_date, tonnage = the day's summed
+    tonnage, n_entries = entries summed). Only days before period_start are used."""
     config = config or AuditConfig()
     missing = set(DETECTION_WARD_COLUMNS) - set(wards.columns)
     if missing:
@@ -482,16 +516,14 @@ def audit(
     bd = {k: (_expand(v, has_data) if isinstance(v, np.ndarray) else v) for k, v in bd_raw.items()}
     bd["observed_total_t"] = daily
 
-    before = days < start_d
-    if config.history_windows > 0 and before.any():
-        hist_mean, hist_n = window_means(
-            to_kg(all_tonnage[before]).astype(float),
-            ward_idx[before],
-            (days[before] - start_d).astype(np.int64),
-            n_wards,
-            n_days,
-            config.history_windows,
-        )
+    if history_daily is not None:
+        h_kg, h_widx, h_off, h_cnt = _history_from_daily(history_daily, code_index, start_d)
+    else:
+        before = days < start_d
+        h_kg = to_kg(all_tonnage[before]).astype(float)
+        h_widx, h_off, h_cnt = ward_idx[before], (days[before] - start_d).astype(np.int64), None
+    if config.history_windows > 0 and h_off.size and (h_off < 0).any():
+        hist_mean, hist_n = window_means(h_kg, h_widx, h_off, n_wards, n_days, config.history_windows, h_cnt)
         cur_mean = np.where(has_data, daily.sum(axis=1) / n_days, np.nan)
         hs = own_history_check(cur_mean, hist_mean, hist_n, config.history_forecast_windows)
     else:

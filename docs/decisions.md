@@ -247,3 +247,25 @@ The 24.3% is ZeroWaste's original baseline. The review's best ZeroWaste-f detect
 D27 is the cleanup-credits entry on a parallel branch (PR 3); the number is reserved, not skipped.
 
 **Why:** It addresses the one gap D14 admits, with a test that is honest about its own limits. Pre-registering the criteria and publishing the stability sweep next to the headline means a judge can't break the claim by asking "what if wards aren't that stable?": the answer is already on the slide.
+
+## D29 — Own-history check in the live demo: seeded past, daily totals, and a "phantom trips" injection
+**Context:** D28 left the check out of the live demo. The demo DB held one 28-day window, the service sent the engine only that window, and the only over-reporting tamper (`inflate`) edits existing rows, which the append-only demo log never does (D18).
+
+**Decision:**
+- **Seeded past.** `npm run db:seed` and **Reset demo** now also seed 6 earlier 28-day windows of SYNTHETIC trip rows, using the engine's `generate_history` with the D28 main setting. For seed 2026 that is 883,865 rows (2026-01-19 to 2026-07-05), beside the window's 147,206. They're inserted after the window's rows, so the window keeps ids 1..N. Use `--no-history` to skip them. Reset takes about 11 s, up from about 10 s; measured in the cloud container, not the stage laptop.
+- **Default audit = the latest 28 days** (`AUDIT_WINDOW_DAYS`). With only `periodEnd`, it is the 28 days ending there. Known edge: Node splits the past at the requested start, while the engine starts the window at its first day with entries. If that first day were empty, the past windows would shift by a day. Synthetic data has entries every day, so the demo can't hit this. Older rows are never audited as the window. Node sends them as ward-day totals (`history_daily`: ward, day, summed tonnage, entry count), so a full audit sends about 6,700 extra small rows instead of about 880k trips. The engine gives the same p-values either way (tested). `/api/meta` `logWindow` is now the audit window; the new `logRange` covers the whole log.
+- **Injections go only into the audit window**, sized from its rows.
+- **New demo tamper `pad`** (add mode, spread only, default 0.5): phantom trips copied, with ±10% jitter, from the ward's own loads. It adds about 50% to the ward's total. On the D28 held-out seeds 6000–6099 (`data/synthetic/synthetic_history_demo_report.txt`):
+  - caught 94% by `history`, 22% by the cross-ward baseline, and 0% by Benford, roundness and single-day spikes;
+  - clean-ward false flags 0.0%.
+  - With history on, the beat-2 default `fabricate/spread` (+43% tonnage) also fires `history` in 88% of runs. It *is* over-reporting, so that is correct, but the beat-2 narration uses `round/spread`, which `history` never flagged.
+- **Rehearsal** (`npm run demo:rehearse`) adds a last step after the clawback: `pad` into SYN-W16 (a ward with no lots) and a re-audit. SYN-W16 is flagged by `history` alone: 2,726 rows, "1.63× its own forecast". Three runs in a row gave identical results.
+  - The 1.63× is reported against forecast, which also moves with normal variation. Never present it as the size of the fraud; the injection added about 50%.
+  - With 5 checks the BH correction runs 200 tests, so beat 2's q is now about 6.7 × 10⁻⁴⁶. D19 and D20 quoted 5.4 × 10⁻⁴⁶ for 4 checks; the run sheet is updated.
+- **Dashboard:**
+  - the check is labelled "Jump vs its own past months", with the ratio to forecast and "A genuine local change looks the same, so inspect before confirming";
+  - the tampering menu has "Phantom trips copied from its own loads (+50%)";
+  - the fine print carries the D28 claim with its stability condition.
+
+**Why:** It makes D28 visible on stage with the honest version of the fraud: extra trips that look real, which the digit tests can't see. That shows why the second layer exists. Sending daily totals keeps each audit as light as before. Seeding real trip rows, rather than storing only totals, keeps one log table with one meaning (D12: one row = one trip).
+

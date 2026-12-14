@@ -3,7 +3,7 @@ import { pool } from './db.js';
 import { quoteLot, submitLot } from './lots.js';
 import { listCredits, runEscrowCycle, startInspection, confirmFlag, clearFlag } from './escrow.js';
 import { runAudit, latestAudit } from './auditRun.js';
-import { injectTamper, seedSynthetic } from './syntheticData.js';
+import { DEMO_HISTORY, auditWindow, injectTamper, seedSynthetic } from './syntheticData.js';
 import { callEngine, EngineError } from './auditEngine.js';
 import { SOURCE_LABEL, THRESHOLDS } from './banding.js';
 import { QUALITY_FACTORS, CREDIT_UNIT, PRICING_VERSION } from './pricing.js';
@@ -55,12 +55,14 @@ export function createApp({ db = pool } = {}) {
 
   app.get('/api/engine', wrap(async (_req, res) => res.json(await callEngine('version'))));
 
+  // logWindow = the audit window (latest 28 days); logRange also covers the seeded past windows.
   app.get('/api/meta', wrap(async (_req, res) => {
-    const { rows } = await db.query(
-      `SELECT to_char(min(entry_date), 'YYYY-MM-DD') AS start, to_char(max(entry_date), 'YYYY-MM-DD') AS end
-       FROM ward_tonnage_logs`
-    );
-    res.json({ dataNotice: DATA_NOTICE, placeholders: PLACEHOLDERS, logWindow: rows[0] });
+    const win = await auditWindow(db);
+    res.json({
+      dataNotice: DATA_NOTICE, placeholders: PLACEHOLDERS,
+      logWindow: { start: win.start, end: win.end },
+      logRange: { start: win.logStart, end: win.end },
+    });
   }));
 
   // Beat 1: live credit value for a simulated scan — no database write.
@@ -140,8 +142,8 @@ export function createApp({ db = pool } = {}) {
 
   // Restart the demo from the clean seed-2026 synthetic dataset (TRUNCATE + reseed; D9 allows this).
   app.post('/api/demo/reset', wrap(async (_req, res) => {
-    const r = await seedSynthetic(db, { fresh: true });
-    res.json({ wards: r.wards, logs: r.logs, seed: r.seed, dataNotice: r.dataNotice });
+    const r = await seedSynthetic(db, { fresh: true, history: DEMO_HISTORY });
+    res.json({ wards: r.wards, logs: r.logs, historyLogs: r.historyLogs, seed: r.seed, dataNotice: r.dataNotice });
   }));
 
   app.use('/api', (req, res) => res.status(404).json({ error: `no route ${req.method} ${req.originalUrl}` }));

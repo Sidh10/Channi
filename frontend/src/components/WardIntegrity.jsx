@@ -1,7 +1,11 @@
 import { useState } from 'react';
 import { CHECK_LABEL, FLAG_STATUS_LABEL, fmtDemoDate, fmtQ } from '../format.js';
 
-const KIND_LABEL = { round: 'Rounded phantom entries', fabricate: 'Fabricated phantom entries' };
+const KIND_LABEL = {
+  round: 'Rounded phantom entries',
+  fabricate: 'Fabricated phantom entries',
+  pad: 'Phantom trips copied from its own loads (+50%)',
+};
 const PLACEMENT_LABEL = { spread: 'spread over the window', last_day: 'all on the last day' };
 
 // Strongest evidence for a ward: its smallest q. Flag scores keep full precision; the stored
@@ -19,7 +23,19 @@ function Hints({ hints }) {
   return <div className="fine">{what}. May include genuine values and miss tampered ones, so this is not a list of tampered entries.</div>;
 }
 
-function FlagRow({ flag, onAction, busy }) {
+// The history flag's own numbers: reported vs the ward's own forecast (SYNTHETIC past windows).
+function HistoryNote({ metrics }) {
+  const h = metrics?.history;
+  if (!h?.ratio_to_forecast) return null;
+  return (
+    <div className="fine">
+      Reported {h.ratio_to_forecast.toFixed(2)}× its own forecast from its {h.forecast_windows} most recent past windows
+      (city-wide change removed). A genuine local change looks the same, so inspect before confirming.
+    </div>
+  );
+}
+
+function FlagRow({ flag, metrics, onAction, busy }) {
   const active = flag.status === 'open' || flag.status === 'under_inspection';
   return (
     <div className={`flag flag-${flag.status}`}>
@@ -29,6 +45,7 @@ function FlagRow({ flag, onAction, busy }) {
         <span className={`fstatus fstatus-${flag.status}`}>{FLAG_STATUS_LABEL[flag.status]}</span>
       </div>
       <Hints hints={flag.hints} />
+      {flag.check_type === 'history' && <HistoryNote metrics={metrics} />}
       {active && (
         <div className="flag-actions">
           {flag.status === 'open' && <button onClick={() => onAction('inspect', flag)} disabled={busy}>Start inspection</button>}
@@ -65,14 +82,16 @@ export default function WardIntegrity({ audit, wards, defaultWard, busy, onRunAu
         <select value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Tamper kind">
           {Object.entries(KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
-        <select value={placement} onChange={(e) => setPlacement(e.target.value)} aria-label="Placement">
+        <select value={kind === 'pad' ? 'spread' : placement} onChange={(e) => setPlacement(e.target.value)}
+          aria-label="Placement" disabled={kind === 'pad'}>
           {Object.entries(PLACEMENT_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
-        <button onClick={() => onInject({ wardCode: target, kind, placement })} disabled={busy || !target}>Inject into log</button>
+        <button onClick={() => onInject({ wardCode: target, kind, placement: kind === 'pad' ? 'spread' : placement })}
+          disabled={busy || !target}>Inject into log</button>
       </div>
       <p className="fine">
-        Injection appends synthetic phantom entries to the ward's trip log, at the default size validated on held-out runs.
-        The audit never sees which entries were injected.
+        Injection appends synthetic phantom entries to the ward's trip log in the current 28-day window, at the default size
+        validated on held-out runs. The audit never sees which entries were injected.
       </p>
 
       {!audit ? (
@@ -99,7 +118,7 @@ export default function WardIntegrity({ audit, wards, defaultWard, busy, onRunAu
                     <td>
                       {w.flagged ? (
                         <div className="flags">
-                          {w.flags.map((f) => <FlagRow key={f.id} flag={f} onAction={onFlagAction} busy={busy} />)}
+                          {w.flags.map((f) => <FlagRow key={f.id} flag={f} metrics={w.metrics} onAction={onFlagAction} busy={busy} />)}
                         </div>
                       ) : <span className="ok">No anomaly at q ≤ 0.01</span>}
                     </td>
@@ -109,11 +128,13 @@ export default function WardIntegrity({ audit, wards, defaultWard, busy, onRunAu
             </table>
           </div>
           <p className="fine">
-            q = Benjamini–Hochberg-adjusted p-value, the smallest across the ward's four checks (Benford first digit,
-            round-number excess, socio-economic baseline, single-day spikes). Lower = stronger evidence of an anomaly; a ward is
-            flagged at q ≤ 0.01. It ranks evidence. It is not a probability that the data is genuine. On synthetic data these checks caught
-            rounded entries (≥ 1.5% of a ward's entries) and fabricated entries when numerous (≥ 30%) or bunched on one day (≥ 5%);
-            only gross over-reporting is caught, and moderate over-reporting is not reliably detected.
+            q = Benjamini–Hochberg-adjusted p-value, the smallest across the ward's five checks (Benford first digit,
+            round-number excess, socio-economic baseline, single-day spikes, jump vs the ward's own past 28-day windows). Lower =
+            stronger evidence of an anomaly; a ward is flagged at q ≤ 0.01. It ranks evidence. It is not a probability that the data
+            is genuine. On synthetic data these checks caught rounded entries (≥ 1.5% of a ward's entries) and fabricated entries when
+            numerous (≥ 30%) or bunched on one day (≥ 5%). A ward that starts reporting about 1.5× its usual was caught in 94% of
+            synthetic runs, but only if wards typically vary about 5% month to month (a synthetic assumption; about 1 in 3 at 10%).
+            Smaller over-reporting (1.3× or less) is not reliably detected, nor is a ward that has always over-reported.
           </p>
         </>
       )}

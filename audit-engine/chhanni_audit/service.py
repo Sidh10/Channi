@@ -9,10 +9,13 @@ error. On error, stdout still carries {"error": "<message>", "error_type": ...}.
 Commands
 --------
 version   {}  ->  {engine_version, commands}
-generate  {seed?, params?}  ->  SYNTHETIC wards + trip-level log (defaults = demo seed 2026)
+generate  {seed?, params?, history?}  ->  SYNTHETIC wards + trip-level log (defaults = demo seed 2026);
+          with `history` (HistoryParams fields, e.g. {"n_windows": 6}) also the windows before it
 inject    {seed, ward_code, kind, placement?, fraction?, logs, period_start?, period_end?}
           ->  NEW phantom entries only (add mode; existing rows are never edited)
-audit     {wards, logs, period_start?, period_end?, config?}
+audit     {wards, logs, period_start?, period_end?, config?, history_daily?}
+          (history_daily = [{ward_code, entry_date, tonnage, n_entries}] ward-day totals before the
+          window, for the own-history check)
           ->  AuditResult.to_dict() content + a `db` section shaped for audit_runs /
               ward_audit_scores / audit_flags
 
@@ -54,13 +57,13 @@ from .evaluate import DEMO_SEED, Scenario, add_count  # noqa: E402
 from .pipeline import AuditConfig, AuditResult, audit  # noqa: E402
 from .run_detection import to_json_safe  # noqa: E402
 from .scoring import CHECKS  # noqa: E402
-from .synthetic import DATA_ORIGIN, SyntheticParams, generate_dataset  # noqa: E402
+from .synthetic import DATA_ORIGIN, HistoryParams, SyntheticParams, generate_dataset, generate_history  # noqa: E402
 from .tamper import TamperSpec  # noqa: E402
 from .tamper import inject as tamper_inject  # noqa: E402
 
 ENGINE_VERSION = __version__
 
-INJECT_KINDS: tuple[str, ...] = ("round", "fabricate")
+INJECT_KINDS: tuple[str, ...] = ("round", "fabricate", "pad")
 INJECT_PLACEMENTS: tuple[str, ...] = ("spread", "last_day")
 MAX_INJECT_FRACTION = 1.0
 
@@ -79,6 +82,9 @@ DEFAULT_INJECT_FRACTIONS: dict[tuple[str, str], float] = {
     ("round", "last_day"): 0.015,
     ("fabricate", "spread"): 0.30,
     ("fabricate", "last_day"): 0.075,
+    # pad = phantom trips copied (with jitter) from the ward's own loads, adding ~50% to its total:
+    # the own-history check's held-out x1.5 setting (decisions.md D28, D29). Spread only.
+    ("pad", "spread"): 0.50,
 }
 DEFAULT_INJECT_BASIS: dict[tuple[str, str], str] = {
     ("round", "spread"): "held-out-confirmed minimum for round|add|spread (the calibration minimum 0.01 "
@@ -90,6 +96,10 @@ DEFAULT_INJECT_BASIS: dict[tuple[str, str], str] = {
     "baseline check co-fire more often, blurring which layer caught the fabrication",
     ("fabricate", "last_day"): "margin size for fabricate|add|last_day: one grid step above the "
     "held-out-confirmed minimum (0.05)",
+    ("pad", "spread"): "adds ~50% to the ward's tonnage, the x1.5 over-reporting level evaluated for the "
+    "own-history check (decisions.md D28); pad itself checked on held-out seeds 6000-6099 in "
+    "data/synthetic/synthetic_history_demo_report.json (decisions.md D29). Only caught when the log "
+    "reaches back at least 4 windows before the audit window",
 }
 
 INJECT_NOTICE = (
@@ -415,7 +425,47 @@ def generate_notice(seed: int, params: SyntheticParams) -> str:
     )
 
 
-def generate_payload(seed: int, params: SyntheticParams) -> dict[str, Any]:
+def history_params(value: Any) -> HistoryParams | None:
+    """HistoryParams from a request (None = no history)."""
+    if value is None:
+        return None
+    if not isinstance(value, dict):
+        raise InvalidInput("history must be an object of HistoryParams fields")
+    base = HistoryParams()
+    names = {f.name for f in fields(HistoryParams)}
+    unknown = sorted(set(value) - names)
+    if unknown:
+        raise InvalidInput(f"unknown history fields {unknown}; allowed: {sorted(names)}")
+    kwargs = {k: _coerce_like(getattr(base, k), v, f"history.{k}") for k, v in value.items()}
+    try:
+        hp = replace(base, **kwargs)
+    except ValueError as e:
+        raise InvalidInput(f"invalid history: {e}") from None
+    if hp.n_windows > 12:
+        raise InvalidInput("history.n_windows must be <= 12")
+    return hp
+
+
+def history_payload(ds: Any, hp: HistoryParams) -> dict[str, Any]:
+    """SYNTHETIC trip rows for the windows before the audit window, as parallel columns
+    (about 6x the window's rows, so columns keep the JSON small). Insert them AFTER the
+    window's rows so the window keeps ids 1..N."""
+    h = generate_history(ds, hp)
+    return {
+        "data_origin": DATA_ORIGIN,
+        "params": hp.to_dict(),
+        "notice": "SYNTHETIC history (decisions.md D28): each ward's past windows are generated from its "
+        "audit-window level with a synthetic window-to-window drift. Not real records.",
+        "period_start": pd.Timestamp(h["entry_date"].min()).date().isoformat(),
+        "period_end": pd.Timestamp(h["entry_date"].max()).date().isoformat(),
+        "n_entries": int(len(h)),
+        "ward_code": h["ward_code"].astype(str).tolist(),
+        "entry_date": h["entry_date"].dt.strftime("%Y-%m-%d").tolist(),
+        "tonnage": h["tonnage"].tolist(),
+    }
+
+
+def generate_payload(seed: int, params: SyntheticParams, history: HistoryParams | None = None) -> dict[str, Any]:
     ds = generate_dataset(seed, params)
     w = ds.wards
     wards = [
@@ -460,13 +510,14 @@ def generate_payload(seed: int, params: SyntheticParams) -> dict[str, Any]:
         },
         "wards": wards,
         "logs": logs,
+        **({"history": history_payload(ds, history)} if history is not None else {}),
     }
 
 
 def cmd_generate(payload: dict[str, Any]) -> dict[str, Any]:
-    check_keys(payload, {"seed", "params"})
+    check_keys(payload, {"seed", "params", "history"})
     seed = parse_int(payload.get("seed", DEMO_SEED), "seed", minimum=0)
-    return generate_payload(seed, synthetic_params(payload.get("params")))
+    return generate_payload(seed, synthetic_params(payload.get("params")), history_params(payload.get("history")))
 
 
 # ---------------------------------------------------------------------------
@@ -488,6 +539,8 @@ def inject_entries(
         raise InvalidInput(f"kind must be one of {list(INJECT_KINDS)}, got {kind!r}{hint}")
     if placement not in INJECT_PLACEMENTS:
         raise InvalidInput(f"placement must be one of {list(INJECT_PLACEMENTS)}, got {placement!r}")
+    if (kind, placement) not in DEFAULT_INJECT_FRACTIONS:
+        raise InvalidInput(f"kind {kind!r} supports placement 'spread' only (got {placement!r})")
     default = DEFAULT_INJECT_FRACTIONS[(kind, placement)]
     frac = default if fraction is None else float(fraction)
     if not (0.0 < frac <= MAX_INJECT_FRACTION):
@@ -536,7 +589,9 @@ def inject_entries(
             "fraction_source": "default" if fraction is None else "request",
             "default_fraction": default,
             "default_basis": DEFAULT_INJECT_BASIS[(kind, placement)],
-            "source_table": "data/synthetic/synthetic_detection_report.json -> demo_sizing (held-out seeds 5000-5099)",
+            "source_table": "data/synthetic/synthetic_history_demo_report.json (held-out seeds 6000-6099)"
+            if kind == "pad"
+            else "data/synthetic/synthetic_detection_report.json -> demo_sizing (held-out seeds 5000-5099)",
             "target_ward_entries": n_ward,
             "n_added": n_add,
             "size_rule": "n_added = max(1, round(fraction x target ward's entries in the input log))",
@@ -671,8 +726,12 @@ def run_audit(
     period_start: str | None = None,
     period_end: str | None = None,
     config: AuditConfig | None = None,
+    history_daily: pd.DataFrame | None = None,
 ) -> dict[str, Any]:
     """`pipeline.audit()` on the requested window plus the `db` section.
+
+    `history_daily` (ward-day totals before the window) feeds the own-history check; rows
+    on or after the audited window's first day are ignored.
 
     The window passed to audit() is the dates actually present inside the requested bounds
     (first..last entry date), so db.run.period_start/end are the dates audited and audit() never
@@ -680,7 +739,11 @@ def run_audit(
     window = restrict_window(logs, period_start, period_end)
     days = window["entry_date"].to_numpy().astype("datetime64[D]")
     start, end = str(days.min()), str(days.max())
-    result = audit(wards, window, config or AuditConfig(), period_start=start, period_end=end, localise=True)
+    if history_daily is not None:
+        history_daily = history_daily.loc[history_daily["entry_date"] < np.datetime64(start)]
+    result = audit(
+        wards, window, config or AuditConfig(), period_start=start, period_end=end, localise=True, history_daily=history_daily
+    )
     out = result.to_dict(include_localisation=True)
     db = {
         "write_rule": DB_WRITE_RULE,
@@ -693,6 +756,7 @@ def run_audit(
                 "window_rule": "audited window = first..last entry_date inside the requested bounds",
                 "n_log_rows_received": int(len(logs)),
                 "n_log_rows_in_window": int(len(window)),
+                "n_history_daily_rows_used": int(len(history_daily)) if history_daily is not None else 0,
             },
             "summary": result.run_summary(),
             "period_start": result.period_start.date().isoformat(),
@@ -709,12 +773,48 @@ def run_audit(
 
 
 def cmd_audit(payload: dict[str, Any]) -> dict[str, Any]:
-    check_keys(payload, {"wards", "logs", "period_start", "period_end", "config"}, required={"wards", "logs"})
+    check_keys(
+        payload, {"wards", "logs", "period_start", "period_end", "config", "history_daily"}, required={"wards", "logs"}
+    )
     wards = wards_frame(_rows(payload, "wards"))
     logs = logs_frame(_rows(payload, "logs"), require_origin=True)
     ps = parse_optional_date(payload.get("period_start"), "period_start")
     pe = parse_optional_date(payload.get("period_end"), "period_end")
-    return run_audit(wards, logs, ps, pe, audit_config(payload.get("config")))
+    hd = payload.get("history_daily")
+    history = history_daily_frame(hd) if hd is not None else None
+    return run_audit(wards, logs, ps, pe, audit_config(payload.get("config")), history)
+
+
+def history_daily_frame(rows: Any, where: str = "history_daily") -> pd.DataFrame:
+    """Validated ward-day totals for the own-history check (may be empty)."""
+    if not isinstance(rows, list):
+        raise InvalidInput(f"{where} must be a list of rows")
+    if not rows:
+        return pd.DataFrame(
+            {
+                "ward_code": pd.Series([], dtype=object),
+                "entry_date": pd.Series([], dtype="datetime64[ns]"),
+                "tonnage": pd.Series([], dtype=float),
+                "n_entries": pd.Series([], dtype=np.int64),
+            }
+        )
+    tonnage = _float_column(rows, "tonnage", where)
+    if np.any(tonnage < 0):
+        raise InvalidInput(f"{where}: tonnage must be >= 0")
+    n = _int_column(rows, "n_entries", where)
+    if np.any(n < 1):
+        raise InvalidInput(f"{where}: n_entries must be >= 1")
+    df = pd.DataFrame(
+        {
+            "ward_code": _str_column(rows, "ward_code", where),
+            "entry_date": _date_column(rows, "entry_date", where).astype("datetime64[ns]"),
+            "tonnage": tonnage,
+            "n_entries": n,
+        }
+    )
+    if df.duplicated(["ward_code", "entry_date"]).any():
+        raise InvalidInput(f"{where}: more than one row for a ward and day")
+    return df
 
 
 # ---------------------------------------------------------------------------

@@ -176,3 +176,56 @@ def test_history_eval_runs_and_scores_one_dev_seed():
     persistent = next(s for s in rh.settings() if s[3])
     (o,) = rh.run_seed((persistent[0], 9200, persistent[1], persistent[2], True))
     assert o["tp_history"] == 0  # inflation present all along is invisible to the history check
+
+
+# ---------------------------------------------------------------- daily totals + pad tamper
+
+
+def _daily_totals(logs, before):
+    h = logs[logs["entry_date"] < before].copy()
+    h["ward_code"] = h["ward_code"].astype(str)
+    g = h.groupby(["ward_code", "entry_date"], observed=True)["tonnage"].agg(["sum", "size"]).reset_index()
+    return g.rename(columns={"sum": "tonnage", "size": "n_entries"})
+
+
+def test_daily_totals_give_the_same_history_result_as_trip_rows(demo_dataset):
+    full = with_history(demo_dataset, demo_dataset.logs, HistoryParams())
+    rows = audit(demo_dataset.wards, full, period_start=demo_dataset.period_start, period_end=demo_dataset.period_end, localise=False)
+    daily = _daily_totals(full, demo_dataset.period_start)
+    agg = audit(
+        demo_dataset.wards,
+        demo_dataset.logs,
+        period_start=demo_dataset.period_start,
+        period_end=demo_dataset.period_end,
+        localise=False,
+        history_daily=daily,
+    )
+    assert np.allclose(rows.p, agg.p, equal_nan=True, rtol=1e-9, atol=0)
+
+
+def test_history_daily_rejects_duplicate_ward_days(demo_dataset):
+    daily = _daily_totals(with_history(demo_dataset, demo_dataset.logs, HistoryParams()), demo_dataset.period_start)
+    bad = pd.concat([daily, daily.iloc[:1]], ignore_index=True)
+    with pytest.raises(ValueError, match="more than one row"):
+        audit(demo_dataset.wards, demo_dataset.logs, localise=False, history_daily=bad)
+
+
+def test_pad_is_add_only_and_adds_about_the_fraction(demo_dataset):
+    with pytest.raises(ValueError):
+        TamperSpec(kind="pad", ward_code="SYN-W27", mode="replace", fraction=0.5)
+    spec = TamperSpec(kind="pad", ward_code="SYN-W27", mode="add", fraction=0.5)
+    out, rep = inject(demo_dataset.logs, spec, np.random.default_rng(5))
+    assert rep.overreport_ratio == pytest.approx(1.5, abs=0.1)
+    added = out[out["is_injected_tamper"]]
+    assert len(added) == rep.n_tampered and (added["tonnage"] > 0).all()
+    assert set(added["entry_date"]) <= set(demo_dataset.logs["entry_date"])
+
+
+def test_pad_is_caught_by_history_not_by_the_digit_tests(demo_dataset):
+    spec = TamperSpec(kind="pad", ward_code="SYN-W27", mode="add", fraction=0.5)
+    window, _ = inject(demo_dataset.logs, spec, np.random.default_rng(5))
+    full = with_history(demo_dataset, window, HistoryParams())
+    res = audit(demo_dataset.wards, full, period_start=demo_dataset.period_start, period_end=demo_dataset.period_end, localise=False)
+    row = res.ward_table.set_index("ward_code").loc["SYN-W27"]
+    assert row["flag_history"]
+    assert not row["flag_benford"] and not row["flag_roundness"] and not row["flag_baseline_daily"]

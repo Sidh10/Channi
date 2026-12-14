@@ -14,6 +14,8 @@ const DEMO_START = '2026-08-02T10:00:00+05:30';
 const AFTER_HOLD = '2026-09-01T10:00:00+05:30'; // +30 days, past the 28-day placeholder hold
 const TARGET = 'SYN-W27';
 const CONTRAST = 'SYN-W01';
+// Own-history step (D28, D29): a mid-sized ward with no lots, so the main beats are untouched.
+const HISTORY_TARGET = 'SYN-W16';
 
 const args = process.argv.slice(2);
 const runsArg = args.indexOf('--runs');
@@ -57,7 +59,7 @@ async function rehearse(run) {
 
   await step('reset to clean synthetic dataset', async () => {
     const r = await call('POST', '/api/demo/reset');
-    assert.deepEqual([r.wards, r.logs], [40, 147206]);
+    assert.deepEqual([r.wards, r.logs, r.historyLogs], [40, 147206, 883865]);
     assert.match(r.dataNotice, /SYNTHETIC/);
     return `${r.wards} wards, ${r.logs} trip entries`;
   });
@@ -133,6 +135,19 @@ async function rehearse(run) {
     const { events } = await call('GET', `/api/credits/${s.a}/events`);
     assert.deepEqual(events.map((e) => e.to_state), ['pending', 'clawed_back']);
     assert.equal(events.at(-1).audit_flag_id, s.flags[0]);
+  });
+
+  await step(`own history: phantom trips copied from ${HISTORY_TARGET}'s own loads (+50%) are caught by the history check alone`, async () => {
+    const inj = await call('POST', '/api/demo/inject', { wardCode: HISTORY_TARGET, kind: 'pad' });
+    assert.equal(inj.sizing.fraction, 0.5);
+    const r = await call('POST', '/api/audit/run', {});
+    assert.deepEqual(r.flaggedWards, [HISTORY_TARGET, TARGET].sort());
+    const latest = await call('GET', '/api/audit/latest');
+    const w = latest.wards.find((x) => x.ward_code === HISTORY_TARGET);
+    assert.deepEqual(w.flags.map((f) => f.check_type), ['history']);
+    const h = w.metrics.history;
+    assert.ok(h.windows_used === 6 && h.ratio_to_forecast > 1.4, JSON.stringify(h));
+    return `${inj.inserted} phantom trips, reported ${h.ratio_to_forecast.toFixed(2)}x its own forecast, q = ${h.q_value.toExponential(1)}`;
   });
 }
 

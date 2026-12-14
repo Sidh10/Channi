@@ -28,6 +28,16 @@ fraud might look, not an observed fraud pattern):
                 signal, so the default does not hand it to the detector.
                 Benford is scale-invariant, so the digit tests should NOT
                 catch default inflation. Target layer: baseline.
+* ``pad``       Over-reporting by phantom trips that look like the ward's own: each
+                new entry is one of the ward's existing loads (drawn at random)
+                times a small lognormal factor (``pad_jitter_sigma``, default
+                0.10), applied to the de-quantised weight so last digits stay
+                uniform. Adding entries equal to a fraction f of the ward's log
+                raises its total by about f. Digit tests and the single-day spike
+                check should NOT see it (same distribution, spread over days).
+                Target layer: own-history check (and the baseline, for large f).
+                Add mode only. Copies can land within a few kg of a genuine
+                value; no check looks for near-duplicates.
 
 Modes:
 
@@ -44,7 +54,7 @@ from typing import Any, Sequence
 import numpy as np
 import pandas as pd
 
-TAMPER_KINDS = ("round", "fabricate", "inflate")
+TAMPER_KINDS = ("round", "fabricate", "inflate", "pad")
 TAMPER_MODES = ("replace", "add")
 
 
@@ -69,6 +79,7 @@ class TamperSpec:
     fabricate_range_t: tuple[float, float] | None = None
     inflate_factor: float = 1.5
     inflate_dequantize: bool = True
+    pad_jitter_sigma: float = 0.10
 
     def __post_init__(self) -> None:
         if self.kind not in TAMPER_KINDS:
@@ -77,6 +88,10 @@ class TamperSpec:
             raise ValueError(f"mode must be one of {TAMPER_MODES}, got {self.mode!r}")
         if self.kind == "inflate" and self.mode == "add":
             raise ValueError("inflate modifies existing entries; use mode='replace'")
+        if self.kind == "pad" and self.mode != "add":
+            raise ValueError("pad adds phantom entries; use mode='add'")
+        if self.pad_jitter_sigma < 0:
+            raise ValueError("pad_jitter_sigma must be >= 0")
         if (self.fraction is None) == (self.n_entries is None):
             raise ValueError("set exactly one of fraction / n_entries")
         if self.fraction is not None and not (0.0 < self.fraction <= (1.0 if self.mode == "replace" else 10.0)):
@@ -258,6 +273,11 @@ def inject(
         new_dates = pool[rng.integers(0, len(pool), n)]
         if spec.kind == "round":
             new = _rounded(rng.choice(ward_values, size=n, replace=True), spec)
+        elif spec.kind == "pad":
+            base = rng.choice(ward_values, size=n, replace=True)
+            factor = np.exp(rng.normal(0.0, spec.pad_jitter_sigma, n))
+            base = np.maximum(base + rng.uniform(-0.0005, 0.0005, n), 0.0)
+            new = np.maximum(np.round(base * factor, 3), 0.001)
         else:
             new = fabricate_values(rng, n, *report.fabricate_range_used_t)
         start_id = int(out["entry_id"].max()) + 1

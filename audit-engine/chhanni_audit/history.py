@@ -50,14 +50,24 @@ DEFAULT_FORECAST_WINDOWS = 3
 
 
 def window_means(
-    kg: np.ndarray, ward_idx: np.ndarray, day_offset: np.ndarray, n_wards: int, n_days: int, max_windows: int
+    kg: np.ndarray,
+    ward_idx: np.ndarray,
+    day_offset: np.ndarray,
+    n_wards: int,
+    n_days: int,
+    max_windows: int,
+    counts: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Mean daily tonnage (t) per ward in each COMPLETE window before the audit window.
 
     `day_offset` is each entry's day relative to the audit window's first day (history
     entries are negative). Window h (1-based) covers offsets [-h*n_days, -(h-1)*n_days - 1].
     A window counts only if the log reaches back to its first day; a ward with no entries
-    in a counted window gets NaN there. Returns (means, entry_counts), column 0 = most recent."""
+    in a counted window gets NaN there. Returns (means, entry_counts), column 0 = most recent.
+
+    Each record is one log entry by default. With `counts`, a record is a pre-summed group
+    (e.g. one ward-day total of `counts` entries), so the backend can send daily totals
+    instead of every trip row; the result is the same."""
     day_offset = np.asarray(day_offset, dtype=np.int64)
     hist = day_offset < 0
     if max_windows <= 0 or not hist.any() or n_days <= 0:
@@ -70,9 +80,10 @@ def window_means(
     h = (-day_offset[sel] - 1) // n_days  # 0 = most recent history window
     flat = np.asarray(ward_idx)[sel] * n_win + h
     totals = np.bincount(flat, weights=np.asarray(kg, dtype=float)[sel], minlength=n_wards * n_win).reshape(n_wards, n_win)
-    counts = np.bincount(flat, minlength=n_wards * n_win).reshape(n_wards, n_win)
-    means = np.where(counts > 0, totals / 1000.0 / n_days, np.nan)
-    return means, counts
+    w = None if counts is None else np.asarray(counts, dtype=float)[sel]
+    n = np.rint(np.bincount(flat, weights=w, minlength=n_wards * n_win)).astype(np.int64).reshape(n_wards, n_win)
+    means = np.where(n > 0, totals / 1000.0 / n_days, np.nan)
+    return means, n
 
 
 def _empty(n: int) -> dict[str, np.ndarray]:

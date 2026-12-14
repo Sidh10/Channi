@@ -16,6 +16,7 @@ export const CHECK_LABEL = {
   roundness: 'Round-number excess',
   baseline: 'Above socio-economic baseline',
   baseline_daily: 'Single-day spike vs baseline',
+  history: 'Jump vs its own past months',
 };
 
 export const FLAG_STATUS_LABEL = {

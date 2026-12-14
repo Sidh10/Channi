@@ -48,7 +48,7 @@ Point at the dark banner.
 
 ### Beat 2: the audit catches tampered data before the credit can trade (90 s)
 1. Click **Run audit** (takes about 3–7 s).
-   > "Every ward's 28 days of trip logs go through four statistical checks: Benford's first-digit test, a round-number test, a socio-economic baseline, and a single-day spike test."
+   > "Every ward's latest 28 days of trip logs go through five statistical checks: Benford's first-digit test, a round-number test, a socio-economic baseline, a single-day spike test, and a comparison with the ward's own previous six 28-day windows. All of it is synthetic data."
 
    **On screen:** "0 of 40 wards flagged".
 2. In **Demo tampering**, keep **SYN-W27 · Rounded phantom entries · spread** and click **Inject into log**.
@@ -57,10 +57,10 @@ Point at the dark banner.
 
    **On screen:**
    - "1 of 40 wards flagged";
-   - SYN-W27 ranked first, round-number excess, q ≈ 5 × 10⁻⁴⁶;
+   - SYN-W27 ranked first, round-number excess, q ≈ 7 × 10⁻⁴⁶;
    - the ledger shows SYN-W27's credit as **Held · flag #1**.
 
-   > "Only the tampered ward is flagged. The q value is evidence strength after correcting for running 160 tests (40 wards × 4 checks); **it's not a probability**. Its credit is now **held**: it can't mature or trade while the flag is open."
+   > "Only the tampered ward is flagged. The q value is evidence strength after correcting for running 200 tests (40 wards × 5 checks); **it's not a probability**. Its credit is now **held**: it can't mature or trade while the flag is open."
 4. In the ledger, click **+30 days**.
 
    **On screen:**
@@ -78,10 +78,20 @@ Point at the dark banner.
 
    > "A statistical flag only holds the credit. **An inspector confirms before anything is clawed back**, so one false alarm can't destroy a legitimate credit. That's the escrow: hold, then mature, then settle, or claw back."
 
+6. *Optional (adds ~30 s): own history.* In **Demo tampering**, pick **SYN-W16 · Phantom trips copied from its own loads (+50%)** and click **Inject into log**, then **Run audit**.
+
+   **On screen:**
+   - SYN-W16 flagged by **Jump vs its own past months** only, "Reported 1.63× its own forecast";
+   - SYN-W27 is flagged again by the round-number test (its injected rows are still in the log).
+
+   > "This time the extra trips look exactly like the ward's real ones, so the digit tests see nothing. What gives it away is that SYN-W16 suddenly reports far more than its own recent months predict. **In synthetic tests this catches a ward reporting about 1.5× its usual 94% of the time, but only if wards typically vary about 5% month to month. We don't know real wards' variation; at 10% it falls to about 1 in 3.** A genuine local change looks the same, so this too only holds credits for an inspector."
+
+   Don't call 1.63× "the amount of fraud": it's the reported total against the ward's own forecast, which also moves with normal variation. The injection added about 50%.
+
 ### Close (20 s), both sentences required
 > "So the audit layer checks the ward's reported tonnage that each credit sits on, before the credit can trade. A scanner can't do that, because a scanner never sees the ward's log."
 
-> "**At the sizes we tested, it catches rounded entries and large-scale fabrication. It does not reliably catch moderate over-reporting**, say 10 to 50% inflation. That's our next step: comparing each ward with its own history."
+> "**At the sizes we tested, it catches rounded entries and large-scale fabrication. In synthetic tests, comparing each ward with its own past caught a ward that starts reporting about 1.5× its usual, if wards typically vary about 5% month to month. It does not reliably catch smaller over-reporting, 1.3× or less, or a ward that has always over-reported.**"
 
 **Reset after the demo:** click **Reset demo**, accept the dialog, and check the scanner is back to SYN-W27 / 250 kg / 5%.
 
@@ -92,7 +102,9 @@ Point at the dark banner.
 | Claim | Source |
 |---|---|
 | 11,862 TPD generated (CRDT/IIT Delhi 2026 MCD solid-waste proposal) | data-sources.md row 1 (CRDT/IIT Delhi 2026), **Verified** |
-| 250 → 125 → 25 credits; 144 injected rows (1.5%); "1 of 40 flagged"; q ≈ 5 × 10⁻⁴⁶ | On screen; synthetic seed 2026, deterministic (`npm run demo:rehearse`) |
+| 250 → 125 → 25 credits; 144 injected rows (1.5%); "1 of 40 flagged"; q ≈ 7 × 10⁻⁴⁶ | On screen; synthetic seed 2026, deterministic (`npm run demo:rehearse`) |
+| Own history: ~1.5× caught in 94% of synthetic runs **only if** wards typically vary ~5% month to month; ~1 in 3 at 10%; 1.3× or less not reliable; a ward that always over-reported is invisible to it; the check raised no false flags in 3,900 clean-ward audits | decisions.md D28 (synthetic, held-out seeds 6000–6099). Always say the stability condition |
+| Optional step: 2,726 phantom trips into SYN-W16, "1.63× its own forecast" | On screen; synthetic seed 2026 (`npm run demo:rehearse`) |
 | Rounded entries caught at ≥ 1.5% of a ward's entries; fabricated at ≥ 30% spread or ≥ 5% on one day; moderate over-reporting not reliably caught | decisions.md D14 (synthetic, held-out seeds) |
 | 1 falsely flagged ward in 1,200 clean ward audits | decisions.md D13 (synthetic) |
 | CPCB state-wise figures show no Benford red flags | data-sources.md "Own result" row, **Verified**. Only with its caveat: "a weak test at 36 states, and not a test of ward logs" |
@@ -130,7 +142,7 @@ Point at the dark banner.
 | Symptom | Do this |
 |---|---|
 | Red banner "Backend unreachable" | Terminal 2 has stopped. Restart it with `npm start`, then reload the page |
-| Run audit hangs for more than 15 s | Talk through the four checks; the full audit normally takes 3–7 s. If it errors, check terminal 2 |
+| Run audit hangs for more than 15 s | Talk through the five checks; the full audit normally takes 3–7 s. If it errors, check terminal 2 |
 | A clean audit flags a ward | It shouldn't: seed 2026 is deterministic and was verified clean. Click **Reset demo** and restart from beat 1 |
 | Clock isn't 2 Aug at the start | Click **Reset demo** (accept the dialog) |
 | Nothing works | Show the `npm run demo:rehearse` output in a terminal: it runs both beats through the API code on the demo database and asserts each step's outcome |
