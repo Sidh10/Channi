@@ -13,7 +13,8 @@ import { ESCROW_HOLD_DAYS } from './escrow.js';
 import { NotFoundError, parseId, parseTimestamp, rejectNul } from './errors.js';
 import { STUB_RATE_INR_PER_CREDIT, STUB_LABEL, PREMIUM_SHARES, SPLIT_LABEL } from './payouts.js';
 import {
-  DEMO_SAMPLES, METHOD_LABEL, SOURCE_LABELS, STREAMS, VISION_TIMEOUT_MS, VisionUnavailableError, photoUploadEnabled, scanPhoto, scanSample,
+  DEMO_SAMPLES, METHOD_LABEL, SOURCE_LABELS, STREAMS, VisionUnavailableError, photoUploadEnabled, scanPhoto, scanSample,
+  visionModel, visionProvider, visionTimeoutMs,
 } from './photoScan.js';
 
 // Shown with any synthetic data the API returns (decisions.md D5).
@@ -69,7 +70,10 @@ export function createApp({ db = pool, staticDir = null } = {}) {
       logWindow: { start: win.start, end: win.end },
       logRange: { start: win.logStart, end: win.end },
       // Offline stage mode (D30): the dashboard greys out upload and points to the samples.
-      photoUpload: { enabled: photoUploadEnabled(), timeoutSeconds: Math.round(VISION_TIMEOUT_MS / 1000) },
+      photoUpload: {
+        enabled: photoUploadEnabled(), timeoutSeconds: Math.round(visionTimeoutMs() / 1000),
+        provider: visionProvider(), model: visionModel(),
+      },
     });
   }));
 

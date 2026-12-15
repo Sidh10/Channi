@@ -5,7 +5,8 @@
 //   npm run demo:rehearse -- --runs 3  repeatability check
 //   npm run demo:rehearse -- --keep    leave the final run's state in place (for inspection)
 //   npm run demo:rehearse -- --check-upload  also send one tiny test image to the vision model (needs
-//                                            network + credentials; costs one API call)
+//                                            network + GEMINI_API_KEY or Anthropic credentials; costs one
+//                                            request of the free-tier quota, D31)
 // Before the runs it checks the stage setup (migrations, audit engine, offline readiness); after
 // them it checks for the API on PORT (default 4000) and says whether the dashboard is reachable.
 // Everything except --check-upload runs with the network off (D30).
@@ -210,16 +211,19 @@ async function preflight() {
       return 'PHOTO_UPLOAD=off';
     });
   } else if (checkUpload) {
-    await step('live upload: one test image reaches the vision model', async () => {
+    const { provider, model } = meta.photoUpload;
+    await step(`live upload: one test image reaches the vision model (${provider}, ${model})`, async () => {
       const t = Date.now();
       const r = await raw('POST', '/api/scan/photo', { imageBase64: PNG_1PX, mediaType: 'image/png', stream: 'plastic' });
       // A blank pixel isn't a waste photo, so a working model answers 400 "does not look like a waste lot"
-      // (or, rarely, a 201 estimate). 503 means no credentials or no network.
+      // (or, rarely, a 201 estimate). 503 means no key, no network, a timeout or a rate limit (D31);
+      // the message says which. A non-waste answer is never saved, so this always asks the model.
       assert.notEqual(r.status, 503, r.body.error);
-      return `HTTP ${r.status} in ${((Date.now() - t) / 1000).toFixed(1)} s`;
+      return `HTTP ${r.status} in ${((Date.now() - t) / 1000).toFixed(1)} s (uses 1 request of the ${provider} quota)`;
     });
   } else {
-    console.log(`  INFO  photo upload is ON (timeout ${meta.photoUpload.timeoutSeconds} s); not exercised. `
+    console.log(`  INFO  photo upload is ON (${meta.photoUpload.provider}, ${meta.photoUpload.model}, `
+      + `timeout ${meta.photoUpload.timeoutSeconds} s); not exercised. `
       + 'Add --check-upload to test it, or set PHOTO_UPLOAD=off in .env for an offline stage.');
   }
 }

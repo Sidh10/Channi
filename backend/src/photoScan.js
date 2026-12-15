@@ -9,9 +9,14 @@
 // Two sources:
 // - demo_sample: bundled illustrated sample lots with fixed item lists. No model runs, so the demo
 //   works offline and gives the same numbers every time.
-// - vision_llm: a general-purpose vision model (Claude) lists the items in an uploaded photo. Needs
-//   Anthropic credentials (ANTHROPIC_API_KEY, or `ant auth login`); without them the endpoint says so.
+// - vision_llm: a general-purpose vision model lists the items in an uploaded photo (D31): Gemini
+//   when GEMINI_API_KEY is set (free tier via Google AI Studio), otherwise Claude (ANTHROPIC_API_KEY or
+//   `ant auth login`); VISION_PROVIDER=gemini|claude overrides. Any failure (no key, no network,
+//   timeout, rate limit) is a fast 503 that points to the samples, never a hang.
 import { createHash } from 'node:crypto';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import Anthropic from '@anthropic-ai/sdk';
 import { HttpError, ValidationError } from './errors.js';
 
@@ -23,10 +28,17 @@ export const METHOD_LABEL =
   'Estimate by item count, not weight: share of visible items outside the declared stream';
 export const SOURCE_LABELS = Object.freeze({
   demo_sample: 'Illustrated sample lot with a fixed, pre-counted item list (no model run)',
-  vision_llm: 'Item list from a general-purpose vision model (Claude): not a trained or validated waste classifier',
+  vision_llm: 'Item list from a general-purpose vision model (Gemini or Claude): not a trained or validated waste classifier',
 });
+const PROVIDER_NAMES = Object.freeze({ gemini: 'Gemini', claude: 'Claude' });
+const visionLabel = (provider, model, cachedAt) =>
+  `Item list from a general-purpose vision model (${PROVIDER_NAMES[provider]}, ${model}): not a trained or validated waste classifier`
+  + (cachedAt ? `; saved answer for this exact photo from ${cachedAt.slice(0, 10)}, not re-asked` : '');
 
+// Claude model (D24). Gemini model (D31): a Flash-Lite model, chosen for the free tier's higher
+// request limits; override with GEMINI_MODEL.
 export const VISION_MODEL = process.env.VISION_MODEL || 'claude-opus-5-5';
+export const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 const MEDIA_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
@@ -155,6 +167,28 @@ const ITEM_SCHEMA = {
   additionalProperties: false,
 };
 
+// Gemini takes an OpenAPI-style schema (upper-case types, no additionalProperties); we check the
+// answer ourselves anyway (estimateContamination rejects anything off-schema).
+const GEMINI_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    items: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          label: { type: 'STRING' },
+          category: { type: 'STRING', enum: [...CATEGORIES] },
+          count: { type: 'INTEGER' },
+        },
+        required: ['label', 'category', 'count'],
+      },
+    },
+    not_waste_photo: { type: 'BOOLEAN' },
+  },
+  required: ['items', 'not_waste_photo'],
+};
+
 const VISION_PROMPT = `This photo shows a lot of collected waste. List the distinct kinds of item you can see and roughly how many of each are visible.
 Give each a short label and one category: ${CATEGORIES.join(', ')}. Use "organic" for food or garden waste, and "other" for anything that fits nowhere else (including hazardous items).
 Use plain everyday labels (for example "plastic bottle", "food scraps"). Never name a polymer or resin type (no PET, HDPE, PVC, LDPE, PP, PS or resin codes): we only claim material-level categories.
@@ -166,12 +200,27 @@ export class VisionUnavailableError extends HttpError {
   }
 }
 
+
 // Stage hardening (D30). The SDK defaults (10-minute timeout, 2 retries) could leave an upload
 // spinning for half an hour on a dead venue network, so fail fast and point to the samples.
 // PHOTO_UPLOAD=off turns uploads off entirely (offline stage mode); the samples never need the network.
-export const VISION_TIMEOUT_MS = Number(process.env.VISION_TIMEOUT_MS) || 20000;
+// Both read the environment at call time, so a test (or a restart with a new .env) can change them.
+export const visionTimeoutMs = () => Number(process.env.VISION_TIMEOUT_MS) || 20000;
+export const VISION_TIMEOUT_MS = visionTimeoutMs();
 export const photoUploadEnabled = () => !/^(off|0|false|no)$/i.test(process.env.PHOTO_UPLOAD ?? '');
-export const visionClientOptions = () => ({ timeout: VISION_TIMEOUT_MS, maxRetries: 0 });
+export const visionClientOptions = () => ({ timeout: visionTimeoutMs(), maxRetries: 0 });
+
+// Which vision model an upload goes to (D31): VISION_PROVIDER if set, else Gemini when a Gemini key
+// is present, else Claude.
+export function visionProvider() {
+  const forced = (process.env.VISION_PROVIDER ?? '').trim().toLowerCase();
+  if (forced === 'gemini' || forced === 'claude') return forced;
+  return process.env.GEMINI_API_KEY ? 'gemini' : 'claude';
+}
+export const visionModel = (provider = visionProvider()) => (provider === 'gemini' ? GEMINI_MODEL : VISION_MODEL);
+
+const useSample = 'Use a sample lot instead.';
+const seconds = (ms) => Math.max(1, Math.round(ms / 1000));
 
 let client;
 function visionClient() {
@@ -184,23 +233,81 @@ export function setVisionClient(stub) {
   client = stub;
 }
 
-export async function scanPhoto(db, { imageBase64, mediaType, stream }) {
-  if (!photoUploadEnabled()) {
-    throw new VisionUnavailableError('Photo upload is off on this machine (offline mode, PHOTO_UPLOAD=off). Use a sample lot instead.');
-  }
-  checkStream(stream);
-  if (!MEDIA_TYPES.includes(mediaType)) {
-    throw new ValidationError(`mediaType must be one of ${MEDIA_TYPES.join(', ')}`);
-  }
-  if (typeof imageBase64 !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(imageBase64)) {
-    throw new ValidationError('imageBase64 must be a base64 string without a data: prefix');
-  }
-  const bytes = Buffer.from(imageBase64, 'base64');
-  if (bytes.length === 0 || bytes.length > MAX_IMAGE_BYTES) {
-    throw new ValidationError(`image must be between 1 byte and ${MAX_IMAGE_BYTES / 1024 / 1024} MB`);
-  }
-  const imageSha256 = createHash('sha256').update(bytes).digest('hex');
+// ---- Gemini (D31) ----
+// Plain fetch to the REST generateContent endpoint: no extra dependency, and the abort signal bounds
+// the whole request (connect, headers and body) by the same timeout. No retries.
+let geminiFetch;
+export function setGeminiFetch(stub) {
+  geminiFetch = stub;
+}
 
+// After a 429 (free-tier quota) we stop calling Gemini for a while, so every further upload is an
+// instant 503 instead of another wasted request. Uses Google's RetryInfo delay when given, capped.
+const RATE_LIMIT_COOLDOWN_MS = 60_000;
+const RATE_LIMIT_COOLDOWN_MAX_MS = 5 * 60_000;
+let rateLimitedUntil = 0;
+export function resetVisionState() {
+  rateLimitedUntil = 0;
+}
+
+function retryDelayMs(errorBody) {
+  const info = errorBody?.error?.details?.find((d) => String(d?.['@type'] ?? '').endsWith('google.rpc.RetryInfo'));
+  const secs = Number.parseFloat(String(info?.retryDelay ?? ''));
+  return Number.isFinite(secs) && secs > 0 ? Math.min(secs * 1000, RATE_LIMIT_COOLDOWN_MAX_MS) : RATE_LIMIT_COOLDOWN_MS;
+}
+
+const geminiKeyError = () => new VisionUnavailableError(
+  `Photo scanning with Gemini needs a valid GEMINI_API_KEY (free from Google AI Studio). ${useSample}`);
+
+async function askGemini({ imageBase64, mediaType }) {
+  if (!process.env.GEMINI_API_KEY) throw geminiKeyError();
+  if (Date.now() < rateLimitedUntil) {
+    throw new VisionUnavailableError(
+      `Gemini rate limit reached; uploads paused for about ${seconds(rateLimitedUntil - Date.now())} s. ${useSample}`);
+  }
+  const baseUrl = (process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com').replace(/\/+$/, '');
+  const timeout = visionTimeoutMs();
+  let res;
+  let body;
+  try {
+    res = await (geminiFetch ?? fetch)(`${baseUrl}/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+      body: JSON.stringify({
+        contents: [{
+          role: 'user',
+          parts: [{ inlineData: { mimeType: mediaType, data: imageBase64 } }, { text: VISION_PROMPT }],
+        }],
+        generationConfig: { responseMimeType: 'application/json', responseSchema: GEMINI_SCHEMA },
+      }),
+      signal: AbortSignal.timeout(timeout),
+    });
+    body = await res.json().catch(() => null);
+  } catch (err) {
+    if (err?.name === 'TimeoutError' || err?.name === 'AbortError') {
+      throw new VisionUnavailableError(`Vision model did not answer within ${seconds(timeout)} s (network slow or offline). ${useSample}`);
+    }
+    throw new VisionUnavailableError(`Could not reach the vision model (no network?). ${useSample}`);
+  }
+  if (res.status === 429) {
+    rateLimitedUntil = Date.now() + retryDelayMs(body);
+    throw new VisionUnavailableError(`Gemini rate limit reached (free-tier quota). ${useSample}`);
+  }
+  const keyProblem = res.status === 401 || res.status === 403
+    || (res.status === 400 && /API_KEY_INVALID|API key/i.test(JSON.stringify(body?.error ?? '')));
+  if (keyProblem) throw geminiKeyError();
+  if (!res.ok) throw new VisionUnavailableError(`Vision model request failed (${res.status}). ${useSample}`);
+
+  const candidate = body?.candidates?.[0];
+  const text = (candidate?.content?.parts ?? []).filter((p) => !p.thought && typeof p.text === 'string').map((p) => p.text).join('');
+  if (body?.promptFeedback?.blockReason || !text) {
+    throw new VisionUnavailableError(`The vision model declined this photo. ${useSample}`);
+  }
+  return { text, model: GEMINI_MODEL };
+}
+
+// ---- Claude (D24) ----
+async function askClaude({ imageBase64, mediaType }) {
   let response;
   try {
     response = await visionClient().beta.messages.create({
@@ -221,32 +328,100 @@ export async function scanPhoto(db, { imageBase64, mediaType, stream }) {
   } catch (err) {
     if (err instanceof Anthropic.AuthenticationError || /credential|api key|apiKey|authToken/i.test(err?.message ?? '')) {
       throw new VisionUnavailableError(
-        'Photo scanning needs Anthropic credentials (set ANTHROPIC_API_KEY, or run `ant auth login`). Use a sample lot instead.');
+        `Photo scanning needs a GEMINI_API_KEY or Anthropic credentials (ANTHROPIC_API_KEY, or \`ant auth login\`). ${useSample}`);
     }
     if (err instanceof Anthropic.APIConnectionTimeoutError) {
       throw new VisionUnavailableError(
-        `Vision model did not answer within ${Math.round(VISION_TIMEOUT_MS / 1000)} s (network slow or offline). Use a sample lot instead.`);
+        `Vision model did not answer within ${seconds(visionTimeoutMs())} s (network slow or offline). ${useSample}`);
     }
     if (err instanceof Anthropic.APIConnectionError) {
-      throw new VisionUnavailableError('Could not reach the vision model (no network?). Use a sample lot instead.');
+      throw new VisionUnavailableError(`Could not reach the vision model (no network?). ${useSample}`);
     }
     if (err instanceof Anthropic.APIError) {
-      throw new VisionUnavailableError(`Vision model request failed (${err.status ?? 'network'}). Use a sample lot instead.`);
+      throw new VisionUnavailableError(`Vision model request failed (${err.status ?? 'network'}). ${useSample}`);
     }
     throw err;
   }
   if (response.stop_reason === 'refusal') {
-    throw new VisionUnavailableError('The vision model declined this photo. Use a sample lot instead.');
+    throw new VisionUnavailableError(`The vision model declined this photo. ${useSample}`);
   }
-  const text = response.content.find((b) => b.type === 'text')?.text;
+  return { text: response.content.find((b) => b.type === 'text')?.text, model: response.model ?? VISION_MODEL };
+}
+
+// ---- Saved answers (D31) ----
+// The item list a model gave for an exact image (by SHA-256 and model) is kept on disk, so the same
+// photo uploaded again is scored with no network and no quota. Survives demo resets. A fresh photo
+// always goes to the model. VISION_CACHE_DIR=off turns this off.
+const DEFAULT_CACHE_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../.vision-cache');
+const PROMPT_VERSION = createHash('sha256').update(VISION_PROMPT).digest('hex').slice(0, 8);
+function cachePath(model, imageSha256) {
+  const dir = process.env.VISION_CACHE_DIR || DEFAULT_CACHE_DIR;
+  if (/^(off|0|false|no)$/i.test(dir)) return null;
+  return path.join(dir, `${model.replace(/[^A-Za-z0-9._-]/g, '_')}-${PROMPT_VERSION}-${imageSha256}.json`);
+}
+async function readCached(file) {
+  if (!file) return null;
+  try {
+    const saved = JSON.parse(await readFile(file, 'utf8'));
+    return Array.isArray(saved.items) ? saved : null;
+  } catch {
+    return null;
+  }
+}
+async function writeCached(file, record) {
+  if (!file) return;
+  try {
+    await mkdir(path.dirname(file), { recursive: true });
+    const tmp = `${file}.${process.pid}.tmp`;
+    await writeFile(tmp, JSON.stringify(record));
+    await rename(tmp, file);
+  } catch {
+    // A cache we can't write is not worth failing a scan over.
+  }
+}
+
+export async function scanPhoto(db, { imageBase64, mediaType, stream }) {
+  if (!photoUploadEnabled()) {
+    throw new VisionUnavailableError(`Photo upload is off on this machine (offline mode, PHOTO_UPLOAD=off). ${useSample}`);
+  }
+  checkStream(stream);
+  if (!MEDIA_TYPES.includes(mediaType)) {
+    throw new ValidationError(`mediaType must be one of ${MEDIA_TYPES.join(', ')}`);
+  }
+  if (typeof imageBase64 !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(imageBase64)) {
+    throw new ValidationError('imageBase64 must be a base64 string without a data: prefix');
+  }
+  const bytes = Buffer.from(imageBase64, 'base64');
+  if (bytes.length === 0 || bytes.length > MAX_IMAGE_BYTES) {
+    throw new ValidationError(`image must be between 1 byte and ${MAX_IMAGE_BYTES / 1024 / 1024} MB`);
+  }
+  const imageSha256 = createHash('sha256').update(bytes).digest('hex');
+  const provider = visionProvider();
+  const file = cachePath(visionModel(provider), imageSha256);
+
+  const saved = await readCached(file);
+  if (saved) {
+    const estimate = estimateContamination(saved.items, stream);
+    const scan = await storeScan(db, { source: 'vision_llm', stream, estimate, model: saved.model, imageSha256 });
+    return { ...scan, provider, cached: true, sourceLabel: visionLabel(provider, saved.model, saved.savedAt) };
+  }
+
+  const { text, model } = provider === 'gemini'
+    ? await askGemini({ imageBase64, mediaType })
+    : await askClaude({ imageBase64, mediaType });
   let parsed;
   try {
     parsed = JSON.parse(text);
   } catch {
     throw new VisionUnavailableError('The vision model returned an unreadable answer. Try again or use a sample lot.');
   }
-  if (parsed.not_waste_photo) throw new ValidationError('That photo does not look like a waste lot.');
-  const items = parsed.items.filter((it) => Number.isInteger(it.count) && it.count > 0);
+  if (parsed?.not_waste_photo) throw new ValidationError('That photo does not look like a waste lot.');
+  if (!Array.isArray(parsed?.items)) {
+    throw new VisionUnavailableError('The vision model returned an unreadable answer. Try again or use a sample lot.');
+  }
+  const items = parsed.items.filter((it) => Number.isInteger(it?.count) && it.count > 0);
   const estimate = estimateContamination(items, stream);
-  return storeScan(db, { source: 'vision_llm', stream, estimate, model: response.model ?? VISION_MODEL, imageSha256 });
+  await writeCached(file, { provider, model, items, savedAt: new Date().toISOString() });
+  const scan = await storeScan(db, { source: 'vision_llm', stream, estimate, model, imageSha256 });
+  return { ...scan, provider, cached: false, sourceLabel: visionLabel(provider, model) };
 }

@@ -32,3 +32,4 @@ One line per entry in `docs/decisions.md`. CLAUDE.md loads this index instead of
 - D28: Own-history check (window vs ward's own past, in the joint BH): GO on held-out seeds; ×1.5 caught 94% only if wards typically vary ~5% month to month (synthetic); quote the stability condition.
 - D29: Own-history check live: 6 past windows seeded, audit = latest 28 days, past sent as daily totals; `pad` demo injection caught by history only; rehearsal step on SYN-W16.
 - D30: Stage hardening: checked fast reset (falls back to full reseed), `PHOTO_UPLOAD=off` offline mode, 20 s no-retry vision timeout, dashboard served on :4000, wider rehearsal.
+- D31: Gemini (`GEMINI_API_KEY`, default `gemini-3.5-flash-lite`) is the upload vision model, Claude optional; every failure a fast 503 to the samples; 429 pauses calls; saved answers per exact photo; free-tier data may train Google models.
