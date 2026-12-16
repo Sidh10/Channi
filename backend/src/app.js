@@ -1,16 +1,20 @@
+import path from 'node:path';
 import express from 'express';
 import { pool } from './db.js';
 import { quoteLot, submitLot } from './lots.js';
 import { listCredits, runEscrowCycle, startInspection, confirmFlag, clearFlag } from './escrow.js';
 import { runAudit, latestAudit } from './auditRun.js';
-import { DEMO_HISTORY, auditWindow, injectTamper, seedSynthetic } from './syntheticData.js';
+import { auditWindow, injectTamper } from './syntheticData.js';
+import { resetDemo } from './demoReset.js';
 import { callEngine, EngineError } from './auditEngine.js';
 import { SOURCE_LABEL, THRESHOLDS } from './banding.js';
 import { QUALITY_FACTORS, CREDIT_UNIT, PRICING_VERSION } from './pricing.js';
 import { ESCROW_HOLD_DAYS } from './escrow.js';
 import { NotFoundError, parseId, parseTimestamp, rejectNul } from './errors.js';
 import { STUB_RATE_INR_PER_CREDIT, STUB_LABEL, PREMIUM_SHARES, SPLIT_LABEL } from './payouts.js';
-import { DEMO_SAMPLES, METHOD_LABEL, SOURCE_LABELS, STREAMS, VisionUnavailableError, scanPhoto, scanSample } from './photoScan.js';
+import {
+  DEMO_SAMPLES, METHOD_LABEL, SOURCE_LABELS, STREAMS, VISION_TIMEOUT_MS, VisionUnavailableError, photoUploadEnabled, scanPhoto, scanSample,
+} from './photoScan.js';
 
 // Shown with any synthetic data the API returns (decisions.md D5).
 export const DATA_NOTICE =
@@ -33,7 +37,9 @@ const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(nex
 
 const flagId = (req) => parseId(req.params.id, 'flag id');
 
-export function createApp({ db = pool } = {}) {
+// staticDir: a built dashboard (frontend/dist) to serve on the same port, so the stage machine
+// needs no Vite dev server (D30). API routes still take precedence.
+export function createApp({ db = pool, staticDir = null } = {}) {
   const app = express();
   // Photo uploads carry a base64 image (up to 5 MB raw), so only that route gets a larger body limit.
   app.use('/api/scan/photo', express.json({ limit: '8mb' }));
@@ -62,6 +68,8 @@ export function createApp({ db = pool } = {}) {
       dataNotice: DATA_NOTICE, placeholders: PLACEHOLDERS,
       logWindow: { start: win.start, end: win.end },
       logRange: { start: win.logStart, end: win.end },
+      // Offline stage mode (D30): the dashboard greys out upload and points to the samples.
+      photoUpload: { enabled: photoUploadEnabled(), timeoutSeconds: Math.round(VISION_TIMEOUT_MS / 1000) },
     });
   }));
 
@@ -140,13 +148,19 @@ export function createApp({ db = pool } = {}) {
     res.status(201).json(await injectTamper(db, { wardCode, kind, placement, fraction, seed }));
   }));
 
-  // Restart the demo from the clean seed-2026 synthetic dataset (TRUNCATE + reseed; D9 allows this).
-  app.post('/api/demo/reset', wrap(async (_req, res) => {
-    const r = await seedSynthetic(db, { fresh: true, history: DEMO_HISTORY });
-    res.json({ wards: r.wards, logs: r.logs, historyLogs: r.historyLogs, seed: r.seed, dataNotice: r.dataNotice });
+  // Restart the demo from the clean seed-2026 synthetic dataset (D9 allows this). Fast path clears
+  // demo activity and checks the seed's fingerprint; anything off falls back to a full reseed (D30).
+  app.post('/api/demo/reset', wrap(async (req, res) => {
+    const r = await resetDemo(db, { full: req.query.full === '1' });
+    res.json(r);
   }));
 
   app.use('/api', (req, res) => res.status(404).json({ error: `no route ${req.method} ${req.originalUrl}` }));
+
+  if (staticDir) {
+    app.use(express.static(staticDir));
+    app.get(/^\/(?!api\/).*/, (_req, res) => res.sendFile(path.join(staticDir, 'index.html')));
+  }
 
   // Map errors by type, never by message text. Typed errors (errors.js) and body-parser errors carry
   // a 4xx status; engine input errors are the caller's fault (400), other engine failures are 502;

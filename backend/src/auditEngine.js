@@ -1,6 +1,8 @@
 // Calls the Python audit engine as a subprocess: one JSON request on stdin, one JSON response
 // on stdout, diagnostics on stderr (decisions.md D18).
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -66,4 +68,16 @@ export function callEngine(command, payload = {}, { timeoutMs = 10 * 60 * 1000 }
     child.stdin.on('error', () => {}); // a dead child is reported by 'close'
     child.stdin.end(JSON.stringify(payload));
   });
+}
+
+// SHA-256 over the engine package's Python sources (sorted by name). The fast demo reset compares
+// it with the hash stored at seed time, so a changed generator forces a full reseed (D30).
+export async function engineSourceHash() {
+  const pkg = path.join(engineDir, 'chhanni_audit');
+  const files = (await readdir(pkg)).filter((f) => f.endsWith('.py')).sort();
+  const h = createHash('sha256');
+  for (const f of files) {
+    h.update(f).update('\0').update(await readFile(path.join(pkg, f))).update('\0');
+  }
+  return h.digest('hex');
 }

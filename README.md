@@ -21,10 +21,12 @@ Windows, Node 22.9+, Python 3.11+. First time: `copy .env.example .env`, `cd bac
 | 2 | `cd backend && npm run db:migrate && npm run db:seed && npm start` (API on :4000) |
 | 3 | `cd frontend && npm run dev` (dashboard on http://localhost:5173) |
 
-To rehearse both demo beats with every outcome asserted, run `cd backend && npm run demo:rehearse`. The presenter's run sheet is **`docs/demo-script.md`**.
+Or build the dashboard once (`cd frontend && npm run build`) and skip terminal 3: `npm start` then serves it on http://localhost:4000 too (decisions.md D30).
+
+To rehearse both demo beats with every outcome asserted, run `cd backend && npm run demo:rehearse`. `npm run demo:reset` restores the clean demo data in about a second without the API. For a stage with no network, set `PHOTO_UPLOAD=off` in `.env`. The presenter's run sheet is **`docs/demo-script.md`**.
 
 Tests:
-- `cd backend && npm test` (87 tests, on a separate `chhanni_test` database);
+- `cd backend && npm test` (115 tests, on a separate `chhanni_test` database);
 - `cd audit-engine && .venv\Scripts\python.exe -m pytest` (130 tests).
 
 Reproducible detection report: `cd audit-engine && .venv\Scripts\python.exe -m chhanni_audit.run_detection`.

@@ -146,7 +146,7 @@ export default function App() {
       saveClock(DEMO_START);
       setActivity([]);
       setResetKey((k) => k + 1);
-      log(`Demo reset: ${r.wards} synthetic wards, ${fmtNum(r.logs, 0)} trip log entries (seed ${r.seed}).`);
+      log(`Demo reset (${r.mode}, ${fmtNum(r.seconds, 1)} s): ${r.wards} synthetic wards, ${fmtNum(r.logs, 0)} trip log entries (seed ${r.seed}).`);
     });
   };
 
