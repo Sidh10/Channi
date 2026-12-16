@@ -38,7 +38,9 @@ export default function PhotoScan({ meta, disabled, onResult, log }) {
       setResult(r);
       setPreview(previewUrl);
       onResult(r);
-      log(`Photo scan #${r.scanId} (${r.source === 'demo_sample' ? 'illustrated sample' : 'vision model'}): `
+      const via = r.source === 'demo_sample' ? 'illustrated sample'
+        : `vision model ${r.model}${r.cached ? ', saved answer for this photo' : ''}`;
+      log(`Photo scan #${r.scanId} (${via}): `
         + `${r.itemsOutsideStream} of ${r.itemsCounted} visible items outside the ${r.stream} stream → ${fmtNum(r.contaminationPct, 1)}% contamination estimate.`);
     } catch (e) {
       setError(e.message);
@@ -95,6 +97,9 @@ export default function PhotoScan({ meta, disabled, onResult, log }) {
         </label>
       </div>
       {uploadOff && <p className="fine">Offline mode: uploads need the network, so use a sample lot.</p>}
+      {!uploadOff && meta?.photoUpload?.provider && (
+        <p className="fine">Uploads are read by {meta.photoUpload.provider === 'gemini' ? 'Gemini' : 'Claude'} ({meta.photoUpload.model}); if it is slow or unreachable you get a message within {meta.photoUpload.timeoutSeconds} s.</p>
+      )}
       {error && <p className="error" role="alert">{error}</p>}
       {result && (
         <div className="scan-result" aria-live="polite">

@@ -181,3 +181,31 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Claims affected:** None.
 - **Verifier:** as L-015.
 - **Reviewed by:** —
+
+### L-017 · 2026-12-15 13:57 IST · T3 (M1) · claude/project-thread-tj48q2 (stacked on PR 5)
+- **Files:** `backend/src/photoScan.js`, `backend/src/app.js`, `backend/scripts/demo-rehearsal.js`, `backend/scripts/run-tests.js`, `backend/test/gemini.test.js`, `frontend/src/components/PhotoScan.jsx`, `.env.example`, `.gitignore`
+- **What:**
+  - Gemini is the upload vision model when `GEMINI_API_KEY` is set (`VISION_PROVIDER` overrides; Claude path unchanged). Plain `fetch` to REST `generateContent`, default model `gemini-3.5-flash-lite`, JSON schema output, 20 s abort, no retries.
+  - Every failure is a 503 that says to use a sample: bad or missing key, 401/403, 429 (then no more calls for Google's retry delay, 60 s default, 5 min cap), other HTTP errors, blocked photo, unreadable answer, no network, timeout.
+  - Saved answers: the item list for an exact image (SHA-256 + model + prompt version) is kept in `backend/.vision-cache/` (gitignored), so the same photo re-scans with no network or quota; label says so. Non-waste answers never saved.
+  - `/api/meta` and the dashboard name the provider and model; the activity log notes a saved answer. Rehearsal `--check-upload` names provider and model.
+  - `npm test` strips vision keys and provider settings from the test environment and turns saved answers off, so a key in `.env` never reaches tests.
+- **Why:** T3 (live upload on stage) without Anthropic credit; decisions.md D31 (new). Keeps D2 (no polymer names), D24 (item-count method, unmeasured accuracy) and D30 (fast failure, offline mode).
+- **Tests:**
+  - TDD: `gemini.test.js` written first and failed (missing exports), then 11/11 pass: provider selection; request URL, key header, image part, schema, abort signal; meta; thought parts skipped and polymer label hidden; 429 → 503 and no second call; bad / missing key; 5xx, blocked, unreadable, non-waste; real fetch to a dead port (< 3 s) and to a silent port with a 500 ms timeout (< 3 s); saved answer reused with the network dead and for another stream; cache off.
+  - Full backend suite with `GEMINI_API_KEY` set in the shell: 126/126 pass.
+  - `demo:rehearse` with a dummy Gemini key: PASSED; preflight shows "photo upload is ON (gemini, gemini-3.5-flash-lite, timeout 20 s)".
+  - `demo:rehearse -- --check-upload` with a dummy key reached Google's live endpoint and failed with the "needs a valid GEMINI_API_KEY" message, as intended; curl to the same endpoint confirms Google answers 400 `API_KEY_INVALID`. A live call with a real key was not run (no key in the cloud session).
+  - `npm run build` passes.
+- **Claims affected:** None in the deck or UI. Free-tier limits and prices are recorded in D31 as operational facts with their source and date; none are shown in the demo.
+- **Verifier:** Not run; T3 stays `[~]` until the live upload passes on the stage laptop.
+- **Reviewed by:** —
+
+### L-018 · 2026-12-15 13:57 IST · T3 docs · claude/project-thread-tj48q2
+- **Files:** `docs/decisions.md`, `docs/decisions-index.md`, `docs/demo-script.md`, `docs/tasklist.md`, `README.md`
+- **What:** D31 entry and index line, pointer from D24; run sheet: morning-of `--check-upload` and pre-upload of stage photos (saved answers), rate-limit row in "if something goes wrong"; README upload line; T3 note.
+- **Why:** T3; D31.
+- **Tests:** Docs only; the commands named were run in the cloud container (see L-017), except a live upload with a real key.
+- **Claims affected:** None.
+- **Verifier:** as L-017.
+- **Reviewed by:** —

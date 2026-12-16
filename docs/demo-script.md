@@ -8,6 +8,8 @@ The fixed target is the two-beat demo in decisions.md D7. Every number said alou
 
 **Night before (needs the network once):** `npm install` in `backend/` and `frontend/`, the Python venv in `audit-engine/`, then `cd frontend && npm run build`. After that nothing on stage needs the internet (decisions.md D30). If the venue network is unreliable, or you won't use a live photo upload, put `PHOTO_UPLOAD=off` in `.env`: the upload button greys out and says to use a sample.
 
+**Live photo upload with Gemini (optional, D31).** Put `GEMINI_API_KEY=...` in `.env` (free key from Google AI Studio). The morning of the final, while the network works: run `cd backend && npm run demo:rehearse -- --check-upload` (one request), then open the dashboard on the stage laptop and upload each photo you plan to show, once, in the same browser. Their answers are saved in `backend/.vision-cache/`, so on stage those photos scan instantly with no network or quota; the activity log says "saved answer for this photo". Photos taken live on stage still go to Gemini. Upload only photos of waste (free-tier uploads may be used by Google to improve its products), and check the live free-tier limits under Rate limits in AI Studio. If anything fails, the message comes within 20 s and says to use a sample.
+
 Use three terminals, each from the repo root.
 
 | # | Command | Leave running? |
@@ -41,7 +43,7 @@ Point at the dark banner.
 1. In **① Scan a lot**, ward SYN-W27 and 250 kg are preselected.
    > "A lot arrives at a collection point. **The scan is simulated: a rule-based placeholder, not a trained model**, and it only sorts lots into three coarse bands: clean, mixed, heavily contaminated. We deliberately don't claim polymer-level purity."
 2. Drag the slider slowly from 5% to 20%, then to 45%. The value goes 250 → 125 → 25.
-   *Optional (adds ~15 s):* click the **Unsorted bin bag** sample under *Scan by photo* instead of dragging to 45%. Say: "**This sample is an illustration with fixed counts:** 9 of its 20 items aren't plastic, so 45%." Then carry on from step 3, which moves the slider and turns it back into a manual estimate. Use only the samples on stage; uploads need credentials and the network (D24).
+   *Optional (adds ~15 s):* click the **Unsorted bin bag** sample under *Scan by photo* instead of dragging to 45%. Say: "**This sample is an illustration with fixed counts:** 9 of its 20 items aren't plastic, so 45%." Then carry on from step 3, which moves the slider and turns it back into a manual estimate. Use the samples on stage unless the live upload passed `--check-upload` that day; uploads need `GEMINI_API_KEY` and the network (D24, D31).
    > "Same weight, different quality, different credit. The credit is weight times a quality factor. **The factors and the band cut-offs are placeholders we chose, not market prices or a standard.** The screen labels them."
 3. Set the slider to **12%** (Mixed) and click **Scan lot into escrow**.
 4. Switch the ward to **SYN-W01**, set **80 kg** and **4%**, and scan again.
@@ -147,6 +149,7 @@ Point at the dark banner.
 | A clean audit flags a ward | It shouldn't: seed 2026 is deterministic and was verified clean. Click **Reset demo** and restart from beat 1 |
 | Clock isn't 2 Aug at the start | Click **Reset demo** (accept the dialog) |
 | Nothing works | Show the `npm run demo:rehearse` output in a terminal: it runs both beats through the API code on the demo database and asserts each step's outcome |
+| Upload says "Gemini rate limit reached" | Free-tier quota used up (per minute or per day; the daily one resets at 13:30 IST). Click a sample, or re-upload a photo you scanned earlier (saved answer, no quota). Uploads pause by themselves for up to 5 min after a rate limit |
 | Photo upload spins or errors | Say "the live upload needs the network; here is a sample lot" and click **Unsorted bin bag**. Uploads give up after 20 s and say to use a sample. To switch uploads off, put `PHOTO_UPLOAD=off` in `.env` and restart terminal 2 |
 | Reset demo button fails or the page is stuck | In a spare terminal: `cd backend && npm run demo:reset` (about 1 s; `-- --full` rebuilds everything in about 15 s), then reload the page |
 | Vite / port 5173 won't start | Not needed: `npm start` serves the built dashboard on http://localhost:4000 (run `cd frontend && npm run build` once) |

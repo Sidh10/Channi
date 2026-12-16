@@ -6,7 +6,7 @@ A lot is banded by contamination (clean / mixed / heavily contaminated) and pric
 
 **Honesty notes:**
 - All ward, log and lot data is **synthetic**. It is calibrated to one verified figure, the CRDT/IIT Delhi 11,862 TPD (`docs/data-sources.md`).
-- The contamination "scan" is a rule-based placeholder, not a trained model. A photo scan (illustrated sample lots, or an uploaded photo read by a general-purpose vision model) can set the contamination estimate, by item count rather than weight; its accuracy on real lots is unmeasured (`docs/decisions.md` D24). Uploads need `ANTHROPIC_API_KEY` or `ant auth login`; the samples work offline.
+- The contamination "scan" is a rule-based placeholder, not a trained model. A photo scan (illustrated sample lots, or an uploaded photo read by a general-purpose vision model) can set the contamination estimate, by item count rather than weight; its accuracy on real lots is unmeasured (`docs/decisions.md` D24). Uploads use Gemini when `GEMINI_API_KEY` is set (free key from Google AI Studio), otherwise Claude (`ANTHROPIC_API_KEY` or `ant auth login`); any failure falls back to a "use a sample" message within 20 s, and the samples work offline (D31).
 - Quality factors, band cut-offs, the 28-day hold and the payout rate are labelled placeholders.
 - Payouts are a sandbox stub: no money moves. The flat / purity-premium split (40 / 40 / 20 picker / generator / platform) is a placeholder design (decisions.md D26).
 - What the audit does and doesn't catch is in `docs/decisions.md` D14. In short, it does **not** reliably catch moderate over-reporting.
