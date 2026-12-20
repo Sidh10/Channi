@@ -209,3 +209,12 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Claims affected:** None.
 - **Verifier:** as L-017.
 - **Reviewed by:** —
+
+### L-019 · 2026-12-20 18:47 IST · T16 (a) bind to loopback · claude/project-thread-cx8j2w
+- **Files:** `backend/src/listen.js`, `backend/src/server.js`, `backend/test/listen.test.js`, `frontend/vite.config.js`
+- **What:** The API listens on 127.0.0.1 by default (`HOST` overrides). Binding a non-loopback host without `DEMO_TOKEN` set refuses to start. A bad `PORT` is now an error instead of a silent 4000. The Vite dev proxy points at 127.0.0.1:4000.
+- **Why:** T16; decisions.md D32 (new). Weakness review item 8: `listen(port)` with no host exposed reset/inject/flag routes to the whole venue network.
+- **Tests:** TDD: `listen.test.js` failed first (module missing), then 4/4 pass. Manual: `npm start` logs `http://127.0.0.1:4000 (this machine only)`; health answers on 127.0.0.1 and `localhost` (curl and Node fetch), refused on the container's own network address; `HOST=0.0.0.0` without a token exits with the D32 message; Vite on :5173 proxies `/api/health` to the API.
+- **Claims affected:** None.
+- **Verifier:** Not run (hygiene, no phase completion).
+- **Reviewed by:** —
