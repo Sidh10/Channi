@@ -51,6 +51,10 @@ export async function submitLot(db, { wardCode, weightKg, contaminationPct, scan
       if (err.code === '23505' && /photo_scan_id/.test(err.constraint ?? '')) {
         throw new ConflictError(`photo scan ${scanId} already backs another lot`);
       }
+      // A different scan of the same exact photo (migration 010, D32).
+      if (err.code === '23505' && err.constraint === 'lots_photo_image_sha256_key') {
+        throw new ConflictError(`the photo in scan ${scanId} already backs another lot; one photo can back only one lot`);
+      }
       throw err;
     });
     const credit = await issueCredit(client, lot.rows[0].id);

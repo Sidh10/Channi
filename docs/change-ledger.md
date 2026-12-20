@@ -241,3 +241,15 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Claims affected:** None.
 - **Verifier:** Not run (dependency update).
 - **Reviewed by:** —
+
+### L-022 · 2026-12-20 19:05 IST · T16 (d) one photo, one lot · claude/project-thread-cx8j2w
+- **Files:** `backend/db/migrations/010_unique_lot_photo.sql`, `backend/src/lots.js`, `backend/src/photoScan.js`, `backend/test/photo-reuse.test.js`
+- **What:**
+  - Migration 010 (new; 001-009 untouched): `lots.photo_image_sha256`, filled by a trigger from the cited scan (never by the caller), with a partial unique index. Existing lots: the earliest lot per photo gets the hash, later reuse stays NULL, so the migration cannot fail on old data.
+  - Uniqueness is per lot, not per scan: an unused photo can still be scanned again, and D31 saved answers still work. Illustrated samples (no hash) are unchanged.
+  - Upload checks the hash first and returns 409 "This exact photo already backs lot …" before any model call; `POST /api/lots` maps the index violation to 409.
+- **Why:** T16; decisions.md D32. Weakness review item 7: `image_sha256` was not unique, so one clean photo could back many lots via new scans.
+- **Tests:** TDD: `photo-reuse.test.js` failed first (2 of 5), then 5/5 pass (reuse via new scan → 409; other photo fine; DB refuses a second lot when the scan check is bypassed; unused photo re-scannable; samples reusable). Full backend suite 141/141. Migration applied to the demo DB; `demo:rehearse` PASSED (10 migrations). Backfill checked on a scratch DB at 009 with two lots sharing a hash: first keeps it, second NULL. Live API: a lot citing a manually inserted scan, then an upload of that exact image → 409 with the lot code (no model key needed, since the check runs first); demo reset afterwards.
+- **Claims affected:** Say "the same exact photo file cannot back two lots". Not "photos cannot be reused": a re-saved or re-taken photo has a new hash, and staged photos are not detected.
+- **Verifier:** Not run (hygiene, no phase completion).
+- **Reviewed by:** —
