@@ -232,3 +232,12 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Claims affected:** None. Must not be described as authentication or access control beyond a demo token.
 - **Verifier:** Not run (hygiene, no phase completion).
 - **Reviewed by:** —
+
+### L-021 · 2026-12-20 18:55 IST · T16 (c) npm advisories · claude/project-thread-cx8j2w
+- **Files:** `backend/package-lock.json`, `frontend/package-lock.json`
+- **What:** `npm audit fix` (no `--force`, no `package.json` changes). Backend: body-parser 2.3.0 → 2.4.0, qs 6.16.0 → 6.17.2 (both under express 5.2.1). Frontend: vite 8.3.2 → 8.4.4 with its rolldown bump; vite 8.4.4 adds a Windows-only optional dependency, `napi-windows-process-start-time` (published by a Vite maintainer).
+- **Why:** T16; decisions.md D32. Weakness review item 8: body-parser high, qs moderate, vite high/critical advisories.
+- **Tests:** `npm audit` reports 0 vulnerabilities in both. Backend suite 136/136 after the update. `npm run build` passes on vite 8.4.4; the Vite dev server starts and proxies `/api/health`; built dashboard served on :4000; a malformed gzip body to `/api/quote` gets a 400, not a crash.
+- **Claims affected:** None.
+- **Verifier:** Not run (dependency update).
+- **Reviewed by:** —
