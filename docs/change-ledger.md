@@ -253,3 +253,12 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Claims affected:** Say "the same exact photo file cannot back two lots". Not "photos cannot be reused": a re-saved or re-taken photo has a new hash, and staged photos are not detected.
 - **Verifier:** Not run (hygiene, no phase completion).
 - **Reviewed by:** —
+
+### L-023 · 2026-12-20 19:12 IST · T16 (e) fixed audit window · claude/project-thread-cx8j2w
+- **Files:** `backend/src/app.js`, `backend/test/audit-window.test.js`
+- **What:** `POST /api/audit/run` no longer takes `periodStart` / `periodEnd`: any non-null value is a 400 "the audit window is fixed at the latest 28 days (decisions.md D14)…", before the engine runs. `{}` (what the dashboard and rehearsal send) is unchanged. `runAudit()` still accepts a period for tests and offline analysis. The existing bad-date cases in `api.test.js` still get 400, now from the lock.
+- **Why:** T16; decisions.md D14 (rates hold for the default 28-day window only; a 5-day window flagged a clean ward) and D32. Weakness review item 13.
+- **Tests:** TDD: `audit-window.test.js` failed first, then passes (4 body shapes refused). Full backend suite 142/142; engine suite 158/158 (unchanged code, run for the baseline).
+- **Claims affected:** None new; the API now enforces what D14 already required of the demo.
+- **Verifier:** Not run (hygiene, no phase completion).
+- **Reviewed by:** —

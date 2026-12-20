@@ -4,14 +4,14 @@ import { pool } from './db.js';
 import { quoteLot, submitLot } from './lots.js';
 import { listCredits, runEscrowCycle, startInspection, confirmFlag, clearFlag } from './escrow.js';
 import { runAudit, latestAudit } from './auditRun.js';
-import { auditWindow, injectTamper } from './syntheticData.js';
+import { AUDIT_WINDOW_DAYS, auditWindow, injectTamper } from './syntheticData.js';
 import { resetDemo } from './demoReset.js';
 import { callEngine, EngineError } from './auditEngine.js';
 import { SOURCE_LABEL, THRESHOLDS } from './banding.js';
 import { QUALITY_FACTORS, CREDIT_UNIT, PRICING_VERSION } from './pricing.js';
 import { ESCROW_HOLD_DAYS } from './escrow.js';
 import { operatorGuard } from './operatorToken.js';
-import { NotFoundError, parseId, parseTimestamp, rejectNul } from './errors.js';
+import { NotFoundError, ValidationError, parseId, parseTimestamp, rejectNul } from './errors.js';
 import { STUB_RATE_INR_PER_CREDIT, STUB_LABEL, PREMIUM_SHARES, SPLIT_LABEL } from './payouts.js';
 import {
   DEMO_SAMPLES, METHOD_LABEL, SOURCE_LABELS, STREAMS, VisionUnavailableError, photoUploadEnabled, scanPhoto, scanSample,
@@ -135,9 +135,15 @@ export function createApp({ db = pool, staticDir = null, demoToken = process.env
     res.json(await runEscrowCycle(db, now));
   }));
 
+  // The window is fixed: the latest AUDIT_WINDOW_DAYS days (D14, D32). Detection rates were measured
+  // for that window only, and a custom 5-day window flagged a clean ward in verification, so the API
+  // takes no period. runAudit() itself still accepts one, for tests and offline analysis.
   app.post('/api/audit/run', operator, wrap(async (req, res) => {
-    const { periodStart = null, periodEnd = null } = req.body ?? {};
-    res.status(201).json(await runAudit(db, { periodStart, periodEnd }));
+    const { periodStart, periodEnd } = req.body ?? {};
+    if ((periodStart ?? null) !== null || (periodEnd ?? null) !== null) {
+      throw new ValidationError(`the audit window is fixed at the latest ${AUDIT_WINDOW_DAYS} days (decisions.md D14); send no periodStart or periodEnd`);
+    }
+    res.status(201).json(await runAudit(db));
   }));
 
   app.get('/api/audit/latest', wrap(async (_req, res) => {
