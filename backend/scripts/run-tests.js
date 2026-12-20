@@ -37,8 +37,9 @@ await admin.end();
 
 const env = { ...process.env, DATABASE_URL: testUrl.href };
 // Tests never reach a real vision model or the on-disk saved answers (D31): drop any keys and
-// provider settings that .env may hold, so stubs decide which provider runs.
-for (const k of ['GEMINI_API_KEY', 'ANTHROPIC_API_KEY', 'VISION_PROVIDER', 'GEMINI_BASE_URL', 'PHOTO_UPLOAD', 'VISION_TIMEOUT_MS']) delete env[k];
+// provider settings that .env may hold, so stubs decide which provider runs. DEMO_TOKEN is dropped
+// too: tests that need the operator token pass it to createApp themselves (D32).
+for (const k of ['GEMINI_API_KEY', 'ANTHROPIC_API_KEY', 'VISION_PROVIDER', 'GEMINI_BASE_URL', 'PHOTO_UPLOAD', 'VISION_TIMEOUT_MS', 'DEMO_TOKEN']) delete env[k];
 env.VISION_CACHE_DIR = 'off';
 const run = (args) => spawnSync(process.execPath, args, { cwd: backendDir, stdio: 'inherit', env });
 

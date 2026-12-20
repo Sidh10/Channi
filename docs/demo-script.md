@@ -19,7 +19,7 @@ Use three terminals, each from the repo root.
 | 3 | `cd backend && npm run demo:rehearse` | no: preflight (migrations, Python engine, offline mode), then both beats, the photo samples and the own-history step through an in-process copy of the API on the demo database, asserting every outcome, then a reset. It must print `REHEARSAL PASSED` and then `stage API on :4000 is up; dashboard served at http://localhost:4000` |
 
 Then, in the browser:Then, in the browser:
-1. Open http://localhost:4000 (or :5173 if you used the Vite dev server). The window must be at least ~1100 px wide so both columns show side by side.
+1. Open http://localhost:4000 (or :5173 if you used the Vite dev server). The window must be at least ~1100 px wide so both columns show side by side. If `.env` has `DEMO_TOKEN`, an **Operator token** box shows in the header: paste the token once and click Save (this browser remembers it). Without it, Reset, Inject, Run audit, the clock and flag buttons fail with "operator token required".
 2. Click **Reset demo** and accept the browser's confirmation dialog. It takes about a second; the activity log says "Demo reset (fast, …)". "full" means it rebuilt the data (about 15 s), which is also fine.
 3. Check the screen:
    - the clock reads **Sun, 2 Aug, 2026, 10:00 am IST**;
@@ -135,6 +135,7 @@ Point at the dark banner.
 - **"Why only three bands? Isn't computer vision good at this now?"** On industrial conveyor data it's much weaker than on lab datasets. A 2025 IEEE Access review (Thielmann et al.) reports Mask R-CNN at 87.2% mAP on a lab dataset (ReSORT-IT) versus 24.3% on industrial ZeroWaste data. In segmentation, DeepLabV3 scores 90.9% mIoU on TACO litter photos versus DeepLabV3+ at 52.1% on ZeroWaste. Newer detectors reach about 52 mAP on ZeroWaste (Abid et al., BMVC 2025): better, but still far from lab scores. So we only claim coarse bands (D2, D21).
 - **"Has anyone used Benford's Law like this before?"** Yes, to check the accuracy of self-reported US EPA Toxics Release Inventory lead emissions (Zahran et al. 2014). The authors validated it indirectly, by comparing emission categories where firms have more or less reporting discretion, not against confirmed fraud. So it's precedent, not proof that it catches fraud.
 - **"Why not blockchain?"** The mechanism (hold, mature, settle or claw back) is the point. It's a Postgres state machine whose rules are enforced in the database (D3, D9). Blockchain settlement stays on the roadmap.
+- **"Is this secure?"** It's a demo, not a hardened product. The API only listens on this laptop, a shared token guards the operator actions, and one photo file can back only one lot. There are no user accounts or roles, weights are typed in, and a staged or re-taken photo would pass (D32).
 - **"Is the payout real?"** No, it's a sandbox stub, and the database only accepts simulated stub payouts (D4, D20). It also isn't reversed when a credit is clawed back: reversals belong to a real payment rail, which is out of scope for this build.
 - **"Where does the 40 / 40 / 20 split come from?"** It's our placeholder design (D26), not a statutory, CPCB or EBWGR rate, and the flat part is simply the worst-band value. The real rates and who funds the premium are open questions for a pilot.
 
@@ -151,6 +152,7 @@ Point at the dark banner.
 | Nothing works | Show the `npm run demo:rehearse` output in a terminal: it runs both beats through the API code on the demo database and asserts each step's outcome |
 | Upload says "Gemini rate limit reached" | Free-tier quota used up (per minute or per day; the daily one resets at 13:30 IST). Click a sample, or re-upload a photo you scanned earlier (saved answer, no quota). Uploads pause by themselves for up to 5 min after a rate limit |
 | Photo upload spins or errors | Say "the live upload needs the network; here is a sample lot" and click **Unsorted bin bag**. Uploads give up after 20 s and say to use a sample. To switch uploads off, put `PHOTO_UPLOAD=off` in `.env` and restart terminal 2 |
+| "operator token required" in the activity log | The token isn't saved in this browser, or differs from `DEMO_TOKEN` in `.env`. Click **change** in the header and paste it again (D32) |
 | Reset demo button fails or the page is stuck | In a spare terminal: `cd backend && npm run demo:reset` (about 1 s; `-- --full` rebuilds everything in about 15 s), then reload the page |
 | Vite / port 5173 won't start | Not needed: `npm start` serves the built dashboard on http://localhost:4000 (run `cd frontend && npm run build` once) |
 | No internet at the venue | Nothing in the demo needs it except a live photo upload. Use the samples |

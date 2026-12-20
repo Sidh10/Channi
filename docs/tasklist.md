@@ -94,3 +94,4 @@ Plan: "Waste Chakra final: build plan" (2026-12-05). Every change gets a row in 
 - [ ] **T13** Final demo-verifier pass over app, rehearsal and deck. *Done when:* nothing blocking.
 - [ ] **T14** Full timed rehearsals on the stage laptop. *Done when:* two clean runs in a row.
 - [x] **T15** Email the hostel accommodation request (team, by 15 Dec). *Done when:* request sent. — Sidh confirmed the request was sent (2026-12-14).
+- [x] **T16** Hygiene (weakness review items 7, 8, 13): loopback bind, operator token, `npm audit fix`, one photo per lot, fixed audit window (D32). *Done when:* each has a test, full suites and `demo:rehearse` pass, app started and checked. — Done 2026-12-20 in the cloud container: 158 engine / 142 backend tests, rehearsal `--runs 3` passed, dashboard checked in a browser with and without a token. Not run on the stage laptop.

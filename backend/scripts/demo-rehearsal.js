@@ -45,10 +45,14 @@ const SAMPLES = [
 const server = createApp().listen(0);
 const base = `http://localhost:${server.address().port}`;
 
-async function raw(method, route, body) {
+// The operator token from .env, if set, goes on every request, as the dashboard sends it (D32).
+async function raw(method, route, body, { token = process.env.DEMO_TOKEN } = {}) {
+  const headers = {};
+  if (body !== undefined) headers['content-type'] = 'application/json';
+  if (token) headers['x-demo-token'] = token;
   const res = await fetch(base + route, {
     method,
-    headers: body === undefined ? undefined : { 'content-type': 'application/json' },
+    headers,
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   return { status: res.status, body: await res.json() };
@@ -201,6 +205,15 @@ async function preflight() {
     return `engine ${r.engine_version}`;
   });
   const meta = await call('GET', '/api/meta');
+  if (meta.operatorToken.required) {
+    await step('operator token: reset without the token is refused', async () => {
+      const r = await raw('POST', '/api/demo/reset', undefined, { token: '' });
+      assert.equal(r.status, 401);
+      return 'DEMO_TOKEN set; the dashboard needs it once per browser';
+    });
+  } else {
+    console.log('  INFO  no DEMO_TOKEN: operator routes are open to this machine only (API on 127.0.0.1, D32).');
+  }
   if (!meta.photoUpload.enabled) {
     await step('offline mode: photo upload is refused at once and points to the samples', async () => {
       const t = Date.now();

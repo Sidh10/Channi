@@ -4,6 +4,7 @@ import { fmtDemo, fmtDemoDate, fmtNum, fmtSystem } from './format.js';
 import LotScanner from './components/LotScanner.jsx';
 import EscrowLedger from './components/EscrowLedger.jsx';
 import WardIntegrity from './components/WardIntegrity.jsx';
+import OperatorToken from './components/OperatorToken.jsx';
 
 // Simulated demo clock: starts on the last day of the synthetic log window (2026-07-06..08-02), so
 // "today" matches the audit window and scanned lots fall inside the audited period. Real wall-clock
@@ -161,6 +162,7 @@ export default function App() {
           <span className="clock-label">Demo clock (simulated)</span>
           <span className="clock-value">{fmtDemo(demoNow)}</span>
         </div>
+        {meta?.operatorToken?.required && <OperatorToken log={log} />}
         <button onClick={reset} disabled={busy}>Reset demo</button>
       </header>
 

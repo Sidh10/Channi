@@ -18,7 +18,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Anthropic from '@anthropic-ai/sdk';
-import { HttpError, ValidationError } from './errors.js';
+import { ConflictError, HttpError, ValidationError } from './errors.js';
 
 export const CATEGORIES = Object.freeze(['plastic', 'paper', 'metal', 'glass', 'organic', 'textile', 'other']);
 // The streams a lot can be declared as (a subset of the categories above).
@@ -396,6 +396,12 @@ export async function scanPhoto(db, { imageBase64, mediaType, stream }) {
     throw new ValidationError(`image must be between 1 byte and ${MAX_IMAGE_BYTES / 1024 / 1024} MB`);
   }
   const imageSha256 = createHash('sha256').update(bytes).digest('hex');
+  // One photo backs at most one lot (D32): refuse before spending a model call. The unique index
+  // in migration 010 is what actually enforces it, including for two scans racing to one lot.
+  const used = await db.query('SELECT lot_code FROM lots WHERE photo_image_sha256 = $1', [imageSha256]);
+  if (used.rowCount > 0) {
+    throw new ConflictError(`This exact photo already backs lot ${used.rows[0].lot_code}; one photo can back only one lot.`);
+  }
   const provider = visionProvider();
   const file = cachePath(visionModel(provider), imageSha256);
 

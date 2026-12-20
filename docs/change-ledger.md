@@ -209,3 +209,65 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Claims affected:** None.
 - **Verifier:** as L-017.
 - **Reviewed by:** —
+
+### L-019 · 2026-12-20 18:47 IST · T16 (a) bind to loopback · claude/project-thread-cx8j2w
+- **Files:** `backend/src/listen.js`, `backend/src/server.js`, `backend/test/listen.test.js`, `frontend/vite.config.js`
+- **What:** The API listens on 127.0.0.1 by default (`HOST` overrides). Binding a non-loopback host without `DEMO_TOKEN` set refuses to start. A bad `PORT` is now an error instead of a silent 4000. The Vite dev proxy points at 127.0.0.1:4000.
+- **Why:** T16; decisions.md D32 (new). Weakness review item 8: `listen(port)` with no host exposed reset/inject/flag routes to the whole venue network.
+- **Tests:** TDD: `listen.test.js` failed first (module missing), then 4/4 pass. Manual: `npm start` logs `http://127.0.0.1:4000 (this machine only)`; health answers on 127.0.0.1 and `localhost` (curl and Node fetch), refused on the container's own network address; `HOST=0.0.0.0` without a token exits with the D32 message; Vite on :5173 proxies `/api/health` to the API.
+- **Claims affected:** None.
+- **Verifier:** Not run (hygiene, no phase completion).
+- **Reviewed by:** —
+
+### L-020 · 2026-12-20 18:55 IST · T16 (b) operator token · claude/project-thread-cx8j2w
+- **Files:** `backend/src/operatorToken.js`, `backend/src/app.js`, `backend/test/operator-token.test.js`, `backend/scripts/run-tests.js`, `backend/scripts/demo-rehearsal.js`, `frontend/src/api.js`, `frontend/src/App.jsx`, `frontend/src/components/OperatorToken.jsx`, `frontend/src/styles.css`, `.env.example`
+- **What:**
+  - With `DEMO_TOKEN` set (16+ characters, else start-up fails), the routes that change audit or escrow state need it in the `x-demo-token` header: `/api/demo/reset`, `/api/demo/inject`, `/api/flags/:id/{inspect,confirm,clear}`, `/api/escrow/cycle`, `/api/audit/run`. Missing or wrong → 401 before any data is touched. Compared as SHA-256 digests with `timingSafeEqual`.
+  - Read routes and the collector routes (quote, scans, lots) stay open. `/api/meta` reports `operatorToken.required`.
+  - Dashboard: an "Operator token" box in the header when required; saved in that browser's localStorage and sent on every request.
+  - Without `DEMO_TOKEN` the routes stay open, which is acceptable only because of L-019 (loopback bind).
+  - `npm test` drops `DEMO_TOKEN` from the environment; the rehearsal sends it and, when set, checks that a reset without it gets 401.
+- **Why:** T16; decisions.md D32 (new). Weakness review item 8: no auth on `/api/demo/reset` or flag routes.
+- **Tests:** TDD: `operator-token.test.js` failed first (3 of 6), then 6/6 pass. Full backend suite 136/136. `DEMO_TOKEN=… demo:rehearse` PASSED with the new 401 preflight step. Browser (Playwright, built dashboard on :4000 with a token): Reset without token logs "operator token required…", after saving the token Reset runs (fast, 0.5 s) and the token survives a reload; no page errors.
+- **Claims affected:** None. Must not be described as authentication or access control beyond a demo token.
+- **Verifier:** Not run (hygiene, no phase completion).
+- **Reviewed by:** —
+
+### L-021 · 2026-12-20 18:55 IST · T16 (c) npm advisories · claude/project-thread-cx8j2w
+- **Files:** `backend/package-lock.json`, `frontend/package-lock.json`
+- **What:** `npm audit fix` (no `--force`, no `package.json` changes). Backend: body-parser 2.3.0 → 2.4.0, qs 6.16.0 → 6.17.2 (both under express 5.2.1). Frontend: vite 8.3.2 → 8.4.4 with its rolldown bump; vite 8.4.4 adds a Windows-only optional dependency, `napi-windows-process-start-time` (published by a Vite maintainer).
+- **Why:** T16; decisions.md D32. Weakness review item 8: body-parser high, qs moderate, vite high/critical advisories.
+- **Tests:** `npm audit` reports 0 vulnerabilities in both. Backend suite 136/136 after the update. `npm run build` passes on vite 8.4.4; the Vite dev server starts and proxies `/api/health`; built dashboard served on :4000; a malformed gzip body to `/api/quote` gets a 400, not a crash.
+- **Claims affected:** None.
+- **Verifier:** Not run (dependency update).
+- **Reviewed by:** —
+
+### L-022 · 2026-12-20 19:05 IST · T16 (d) one photo, one lot · claude/project-thread-cx8j2w
+- **Files:** `backend/db/migrations/010_unique_lot_photo.sql`, `backend/src/lots.js`, `backend/src/photoScan.js`, `backend/test/photo-reuse.test.js`
+- **What:**
+  - Migration 010 (new; 001-009 untouched): `lots.photo_image_sha256`, filled by a trigger from the cited scan (never by the caller), with a partial unique index. Existing lots: the earliest lot per photo gets the hash, later reuse stays NULL, so the migration cannot fail on old data.
+  - Uniqueness is per lot, not per scan: an unused photo can still be scanned again, and D31 saved answers still work. Illustrated samples (no hash) are unchanged.
+  - Upload checks the hash first and returns 409 "This exact photo already backs lot …" before any model call; `POST /api/lots` maps the index violation to 409.
+- **Why:** T16; decisions.md D32. Weakness review item 7: `image_sha256` was not unique, so one clean photo could back many lots via new scans.
+- **Tests:** TDD: `photo-reuse.test.js` failed first (2 of 5), then 5/5 pass (reuse via new scan → 409; other photo fine; DB refuses a second lot when the scan check is bypassed; unused photo re-scannable; samples reusable). Full backend suite 141/141. Migration applied to the demo DB; `demo:rehearse` PASSED (10 migrations). Backfill checked on a scratch DB at 009 with two lots sharing a hash: first keeps it, second NULL. Live API: a lot citing a manually inserted scan, then an upload of that exact image → 409 with the lot code (no model key needed, since the check runs first); demo reset afterwards.
+- **Claims affected:** Say "the same exact photo file cannot back two lots". Not "photos cannot be reused": a re-saved or re-taken photo has a new hash, and staged photos are not detected.
+- **Verifier:** Not run (hygiene, no phase completion).
+- **Reviewed by:** —
+
+### L-023 · 2026-12-20 19:12 IST · T16 (e) fixed audit window · claude/project-thread-cx8j2w
+- **Files:** `backend/src/app.js`, `backend/test/audit-window.test.js`
+- **What:** `POST /api/audit/run` no longer takes `periodStart` / `periodEnd`: any non-null value is a 400 "the audit window is fixed at the latest 28 days (decisions.md D14)…", before the engine runs. `{}` (what the dashboard and rehearsal send) is unchanged. `runAudit()` still accepts a period for tests and offline analysis. The existing bad-date cases in `api.test.js` still get 400, now from the lock.
+- **Why:** T16; decisions.md D14 (rates hold for the default 28-day window only; a 5-day window flagged a clean ward) and D32. Weakness review item 13.
+- **Tests:** TDD: `audit-window.test.js` failed first, then passes (4 body shapes refused). Full backend suite 142/142; engine suite 158/158 (unchanged code, run for the baseline).
+- **Claims affected:** None new; the API now enforces what D14 already required of the demo.
+- **Verifier:** Not run (hygiene, no phase completion).
+- **Reviewed by:** —
+
+### L-024 · 2026-12-20 19:30 IST · T16 docs · claude/project-thread-cx8j2w
+- **Files:** `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`, `docs/demo-script.md`, `README.md`
+- **What:** D32 entry and index line; T16 in the Phase 9 list, marked done with what was run; run sheet: operator-token step at setup, a "operator token required" row in "if something goes wrong", an honest "Is this secure?" answer; README line on the loopback bind and token.
+- **Why:** T16; D32.
+- **Tests:** With all T16 code in place: engine 158/158, backend 142/142, `DEMO_TOKEN=… demo:rehearse -- --runs 3` PASSED (token preflight + both beats + own history, three times). Built dashboard on :4000 with a token, in Chromium (Playwright): token saved, Reset, scan lot, clean audit (none flagged), inject 144 rounded rows into SYN-W27, re-audit flags only SYN-W27 at q = 6.7 × 10⁻⁴⁶; no page errors. Rehearsal then reported the stage API up and the dashboard served.
+- **Claims affected:** Adds the "Is this secure?" answer, which states the limits (no accounts or roles, typed-in weights, staged or re-taken photos pass).
+- **Verifier:** Not run. Not run on the stage laptop (Windows).
+- **Reviewed by:** —

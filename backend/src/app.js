@@ -4,13 +4,14 @@ import { pool } from './db.js';
 import { quoteLot, submitLot } from './lots.js';
 import { listCredits, runEscrowCycle, startInspection, confirmFlag, clearFlag } from './escrow.js';
 import { runAudit, latestAudit } from './auditRun.js';
-import { auditWindow, injectTamper } from './syntheticData.js';
+import { AUDIT_WINDOW_DAYS, auditWindow, injectTamper } from './syntheticData.js';
 import { resetDemo } from './demoReset.js';
 import { callEngine, EngineError } from './auditEngine.js';
 import { SOURCE_LABEL, THRESHOLDS } from './banding.js';
 import { QUALITY_FACTORS, CREDIT_UNIT, PRICING_VERSION } from './pricing.js';
 import { ESCROW_HOLD_DAYS } from './escrow.js';
-import { NotFoundError, parseId, parseTimestamp, rejectNul } from './errors.js';
+import { operatorGuard } from './operatorToken.js';
+import { NotFoundError, ValidationError, parseId, parseTimestamp, rejectNul } from './errors.js';
 import { STUB_RATE_INR_PER_CREDIT, STUB_LABEL, PREMIUM_SHARES, SPLIT_LABEL } from './payouts.js';
 import {
   DEMO_SAMPLES, METHOD_LABEL, SOURCE_LABELS, STREAMS, VisionUnavailableError, photoUploadEnabled, scanPhoto, scanSample,
@@ -40,7 +41,9 @@ const flagId = (req) => parseId(req.params.id, 'flag id');
 
 // staticDir: a built dashboard (frontend/dist) to serve on the same port, so the stage machine
 // needs no Vite dev server (D30). API routes still take precedence.
-export function createApp({ db = pool, staticDir = null } = {}) {
+// demoToken: the operator token (DEMO_TOKEN) for routes that change audit or escrow state (D32).
+export function createApp({ db = pool, staticDir = null, demoToken = process.env.DEMO_TOKEN } = {}) {
+  const operator = operatorGuard(demoToken);
   const app = express();
   // Photo uploads carry a base64 image (up to 5 MB raw), so only that route gets a larger body limit.
   app.use('/api/scan/photo', express.json({ limit: '8mb' }));
@@ -67,6 +70,7 @@ export function createApp({ db = pool, staticDir = null } = {}) {
     const win = await auditWindow(db);
     res.json({
       dataNotice: DATA_NOTICE, placeholders: PLACEHOLDERS,
+      operatorToken: { required: Boolean(demoToken) },
       logWindow: { start: win.start, end: win.end },
       logRange: { start: win.logStart, end: win.end },
       // Offline stage mode (D30): the dashboard greys out upload and points to the samples.
@@ -126,14 +130,20 @@ export function createApp({ db = pool, staticDir = null } = {}) {
   }));
 
   // Escrow transitions driven by time; `now` lets the demo use a simulated clock (Phase 6).
-  app.post('/api/escrow/cycle', wrap(async (req, res) => {
+  app.post('/api/escrow/cycle', operator, wrap(async (req, res) => {
     const now = req.body?.now === undefined ? new Date() : parseTimestamp(req.body.now, 'now');
     res.json(await runEscrowCycle(db, now));
   }));
 
-  app.post('/api/audit/run', wrap(async (req, res) => {
-    const { periodStart = null, periodEnd = null } = req.body ?? {};
-    res.status(201).json(await runAudit(db, { periodStart, periodEnd }));
+  // The window is fixed: the latest AUDIT_WINDOW_DAYS days (D14, D32). Detection rates were measured
+  // for that window only, and a custom 5-day window flagged a clean ward in verification, so the API
+  // takes no period. runAudit() itself still accepts one, for tests and offline analysis.
+  app.post('/api/audit/run', operator, wrap(async (req, res) => {
+    const { periodStart, periodEnd } = req.body ?? {};
+    if ((periodStart ?? null) !== null || (periodEnd ?? null) !== null) {
+      throw new ValidationError(`the audit window is fixed at the latest ${AUDIT_WINDOW_DAYS} days (decisions.md D14); send no periodStart or periodEnd`);
+    }
+    res.status(201).json(await runAudit(db));
   }));
 
   app.get('/api/audit/latest', wrap(async (_req, res) => {
@@ -142,19 +152,19 @@ export function createApp({ db = pool, staticDir = null } = {}) {
     res.json({ dataNotice: DATA_NOTICE, ...latest });
   }));
 
-  app.post('/api/flags/:id/inspect', wrap(async (req, res) => res.json(await startInspection(db, flagId(req)))));
-  app.post('/api/flags/:id/confirm', wrap(async (req, res) => res.json(await confirmFlag(db, flagId(req)))));
-  app.post('/api/flags/:id/clear', wrap(async (req, res) => res.json(await clearFlag(db, flagId(req)))));
+  app.post('/api/flags/:id/inspect', operator, wrap(async (req, res) => res.json(await startInspection(db, flagId(req)))));
+  app.post('/api/flags/:id/confirm', operator, wrap(async (req, res) => res.json(await confirmFlag(db, flagId(req)))));
+  app.post('/api/flags/:id/clear', operator, wrap(async (req, res) => res.json(await clearFlag(db, flagId(req)))));
 
   // Beat 2: append engine-generated rounded/fabricated entries to one ward's log.
-  app.post('/api/demo/inject', wrap(async (req, res) => {
+  app.post('/api/demo/inject', operator, wrap(async (req, res) => {
     const { wardCode, kind, placement, fraction, seed } = req.body ?? {};
     res.status(201).json(await injectTamper(db, { wardCode, kind, placement, fraction, seed }));
   }));
 
   // Restart the demo from the clean seed-2026 synthetic dataset (D9 allows this). Fast path clears
   // demo activity and checks the seed's fingerprint; anything off falls back to a full reseed (D30).
-  app.post('/api/demo/reset', wrap(async (req, res) => {
+  app.post('/api/demo/reset', operator, wrap(async (req, res) => {
     const r = await resetDemo(db, { full: req.query.full === '1' });
     res.json(r);
   }));

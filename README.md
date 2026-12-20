@@ -21,7 +21,7 @@ Windows, Node 22.9+, Python 3.11+. First time: `copy .env.example .env`, `cd bac
 | 2 | `cd backend && npm run db:migrate && npm run db:seed && npm start` (API on :4000) |
 | 3 | `cd frontend && npm run dev` (dashboard on http://localhost:5173) |
 
-Or build the dashboard once (`cd frontend && npm run build`) and skip terminal 3: `npm start` then serves it on http://localhost:4000 too (decisions.md D30).
+Or build the dashboard once (`cd frontend && npm run build`) and skip terminal 3: `npm start` then serves it on http://localhost:4000 too (decisions.md D30). The API listens on this machine only (127.0.0.1). Optional `DEMO_TOKEN` in `.env` guards reset, inject, flag, escrow and audit routes; the dashboard asks for it once (decisions.md D32).
 
 To rehearse both demo beats with every outcome asserted, run `cd backend && npm run demo:rehearse`. `npm run demo:reset` restores the clean demo data in about a second without the API. For a stage with no network, set `PHOTO_UPLOAD=off` in `.env`. The presenter's run sheet is **`docs/demo-script.md`**.
 
