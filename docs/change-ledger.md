@@ -218,3 +218,17 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Claims affected:** None.
 - **Verifier:** Not run (hygiene, no phase completion).
 - **Reviewed by:** —
+
+### L-020 · 2026-12-20 18:55 IST · T16 (b) operator token · claude/project-thread-cx8j2w
+- **Files:** `backend/src/operatorToken.js`, `backend/src/app.js`, `backend/test/operator-token.test.js`, `backend/scripts/run-tests.js`, `backend/scripts/demo-rehearsal.js`, `frontend/src/api.js`, `frontend/src/App.jsx`, `frontend/src/components/OperatorToken.jsx`, `frontend/src/styles.css`, `.env.example`
+- **What:**
+  - With `DEMO_TOKEN` set (16+ characters, else start-up fails), the routes that change audit or escrow state need it in the `x-demo-token` header: `/api/demo/reset`, `/api/demo/inject`, `/api/flags/:id/{inspect,confirm,clear}`, `/api/escrow/cycle`, `/api/audit/run`. Missing or wrong → 401 before any data is touched. Compared as SHA-256 digests with `timingSafeEqual`.
+  - Read routes and the collector routes (quote, scans, lots) stay open. `/api/meta` reports `operatorToken.required`.
+  - Dashboard: an "Operator token" box in the header when required; saved in that browser's localStorage and sent on every request.
+  - Without `DEMO_TOKEN` the routes stay open, which is acceptable only because of L-019 (loopback bind).
+  - `npm test` drops `DEMO_TOKEN` from the environment; the rehearsal sends it and, when set, checks that a reset without it gets 401.
+- **Why:** T16; decisions.md D32 (new). Weakness review item 8: no auth on `/api/demo/reset` or flag routes.
+- **Tests:** TDD: `operator-token.test.js` failed first (3 of 6), then 6/6 pass. Full backend suite 136/136. `DEMO_TOKEN=… demo:rehearse` PASSED with the new 401 preflight step. Browser (Playwright, built dashboard on :4000 with a token): Reset without token logs "operator token required…", after saving the token Reset runs (fast, 0.5 s) and the token survives a reload; no page errors.
+- **Claims affected:** None. Must not be described as authentication or access control beyond a demo token.
+- **Verifier:** Not run (hygiene, no phase completion).
+- **Reviewed by:** —

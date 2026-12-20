@@ -1,8 +1,28 @@
 // Thin client for the backend API (backend/src/app.js). Errors carry the HTTP status.
+
+// Operator token (decisions.md D32): entered once per browser when the API has DEMO_TOKEN set, and
+// sent on every request. Kept in localStorage on the demo laptop only; not real authentication.
+const TOKEN_KEY = 'chhanni.operatorToken';
+export function getOperatorToken() {
+  try { return localStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; }
+}
+export function setOperatorToken(token) {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // private mode etc.: the token just won't survive a reload
+  }
+}
+
 async function request(method, path, body) {
+  const headers = {};
+  if (body !== undefined) headers['content-type'] = 'application/json';
+  const token = getOperatorToken();
+  if (token) headers['x-demo-token'] = token;
   const res = await fetch(path, {
     method,
-    headers: body === undefined ? undefined : { 'content-type': 'application/json' },
+    headers,
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({}));

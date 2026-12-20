@@ -84,6 +84,9 @@ h1 { margin: 0; font-size: 30px; letter-spacing: -0.01em; }
 }
 .clock-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
 .clock-value { font-weight: 700; font-variant-numeric: tabular-nums; }
+/* Operator token box (decisions.md D32): only shown when the API has DEMO_TOKEN set. */
+.operator { display: flex; flex-direction: column; gap: 2px; }
+.operator input { width: 200px; padding: 5px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 
 .banner {
   background: #1f2a24;
