@@ -262,3 +262,12 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Claims affected:** None new; the API now enforces what D14 already required of the demo.
 - **Verifier:** Not run (hygiene, no phase completion).
 - **Reviewed by:** —
+
+### L-024 · 2026-12-20 19:30 IST · T16 docs · claude/project-thread-cx8j2w
+- **Files:** `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`, `docs/demo-script.md`, `README.md`
+- **What:** D32 entry and index line; T16 in the Phase 9 list, marked done with what was run; run sheet: operator-token step at setup, a "operator token required" row in "if something goes wrong", an honest "Is this secure?" answer; README line on the loopback bind and token.
+- **Why:** T16; D32.
+- **Tests:** With all T16 code in place: engine 158/158, backend 142/142, `DEMO_TOKEN=… demo:rehearse -- --runs 3` PASSED (token preflight + both beats + own history, three times). Built dashboard on :4000 with a token, in Chromium (Playwright): token saved, Reset, scan lot, clean audit (none flagged), inject 144 rounded rows into SYN-W27, re-audit flags only SYN-W27 at q = 6.7 × 10⁻⁴⁶; no page errors. Rehearsal then reported the stage API up and the dashboard served.
+- **Claims affected:** Adds the "Is this secure?" answer, which states the limits (no accounts or roles, typed-in weights, staged or re-taken photos pass).
+- **Verifier:** Not run. Not run on the stage laptop (Windows).
+- **Reviewed by:** —
