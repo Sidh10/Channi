@@ -361,4 +361,4 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Claims affected:** None.
 - **Verifier:** Not run (CI config and docs only, no app change).
 - **Reviewed by:** —
-- **Note:** —
+- **Note:** PR 11 first run (head 05eaf5f): all four checks green. engine 158 passed (1 min), backend 164/164 on Postgres 17 (4.5 min incl. installs), dashboard build OK (7 s), ledger OK.
