@@ -18,6 +18,21 @@ async function toJpegBase64(file) {
   return { imageBase64: dataUrl.split(',')[1], mediaType: 'image/jpeg', previewUrl: dataUrl };
 }
 
+// Which vision model reads an upload (D31). Without GEMINI_API_KEY the backend falls back to Claude,
+// which also needs its own sign-in, so say that instead of naming a model that may not answer.
+function UploadHint({ upload }) {
+  const name = upload.provider === 'gemini' ? 'Gemini' : 'Claude';
+  if (upload.provider === 'gemini' || upload.keySet) {
+    return <p className="fine">Uploads are read by {name} ({upload.model}). If it is slow or unreachable you get a message within {upload.timeoutSeconds} s</p>;
+  }
+  return (
+    <p className="fine">
+      No GEMINI_API_KEY on this machine, so uploads go to Claude ({upload.model}) and need its sign-in. Without one you get a
+      message within {upload.timeoutSeconds} s. The samples always work
+    </p>
+  );
+}
+
 export default function PhotoScan({ meta, disabled, onResult, log }) {
   const [samples, setSamples] = useState([]);
   const [stream, setStream] = useState('plastic');
@@ -97,9 +112,7 @@ export default function PhotoScan({ meta, disabled, onResult, log }) {
         </label>
       </div>
       {uploadOff && <p className="fine">Offline mode: uploads need the network, so use a sample lot.</p>}
-      {!uploadOff && meta?.photoUpload?.provider && (
-        <p className="fine">Uploads are read by {meta.photoUpload.provider === 'gemini' ? 'Gemini' : 'Claude'} ({meta.photoUpload.model}); if it is slow or unreachable you get a message within {meta.photoUpload.timeoutSeconds} s.</p>
-      )}
+      {!uploadOff && meta?.photoUpload?.provider && <UploadHint upload={meta.photoUpload} />}
       {error && <p className="error" role="alert">{error}</p>}
       {result && (
         <div className="scan-result" aria-live="polite">
