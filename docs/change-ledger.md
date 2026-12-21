@@ -272,7 +272,15 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Verifier:** Not run. Not run on the stage laptop (Windows).
 - **Reviewed by:** —
 
-### L-025 · 2026-12-21 10:30 IST · T17 · claude/project-thread-jn0ufu
+### L-025 · 2026-12-20 19:55 IST · README refresh (weakness-review item 4) · claude/project-thread-56yog1
+- **Files:** `README.md`, `docs/change-ledger.md`
+- **What:** README brought up to date with main after PR 7: five audit checks (adds own history), fixed 28-day audit window, Gemini as the default vision provider with Claude optional, one photo file per lot, HOST/DEMO_TOKEN rule and "not authentication", Vite proxy to 127.0.0.1:4000, rehearsal flags (`--runs`, `--check-upload`), detection-report flags, Linux/macOS notes, test counts 142 backend / 158 engine (were 115 / 130).
+- **Why:** Stale README found in the 15 Dec handover audit; wording follows D14, D28, D29, D31, D32. No new figure.
+- **Tests:** Fresh Linux run on main 04ad2e4 (system Postgres 16): engine 158/158, backend 142/142; `db:seed` then `demo:rehearse` PASSED (beat 2 q = 6.7e-46, own history q = 3.5e-9); `frontend npm run build`, `npm start` serves the dashboard on :4000 and logs "listening on http://127.0.0.1:4000 (this machine only)", not reachable on the container's other address; audit run with a period → 400; photo upload with no key → 503 "Use a sample lot" in 0.06 s; `demo:reset` 0.7 s; `run_detection --quick --no-write` completes (18 s). Windows commands not run here.
+- **Claims affected:** None new.
+- **Verifier:** Not run (docs only, no phase completion).
+
+### L-026 · 2026-12-21 10:30 IST · T17 · claude/project-thread-jn0ufu
 - **Files:** `backend/db/migrations/011_mrf_receipts.sql`, `backend/src/mrfReceipts.js`, `backend/src/app.js`, `backend/src/escrow.js`, `backend/src/syntheticData.js`, `backend/test/mrf-receipt.test.js`, `backend/test/escrow.test.js`, `backend/test/api.test.js`, `backend/test/operator-token.test.js`
 - **What:** Simulated MRF receipt per lot: immutable `mrf_receipts` table (simulated/synthetic only), `POST /api/lots/:id/mrf-receipt` (operator token), placeholder 5% tolerance in `/api/meta`. A receipt more than 5% short opens a lot-level `mrf_receipt` flag (new `audit_flags.lot_id`, run optional, scope CHECK, integrity trigger re-created to freeze `lot_id`) that holds only that lot. Release to tradable now needs a receipt. `listCredits` returns the receipt and the holding flags' types. Reset clears receipts. Escrow test helper records a matching receipt by default.
 - **Why:** T17; weakness review items 1 and 12; D33 (amends D17).
@@ -281,7 +289,7 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Verifier:** Not run (see PR).
 - **Reviewed by:** —
 
-### L-026 · 2026-12-21 10:40 IST · T18 · claude/project-thread-jn0ufu
+### L-027 · 2026-12-21 10:40 IST · T18 · claude/project-thread-jn0ufu
 - **Files:** `backend/src/escrow.js`, `backend/src/app.js`, `backend/test/escrow.test.js`, `backend/test/api.test.js`
 - **What:** `confirmFlag(client, flagId, { creditIds })` and `POST /api/flags/:id/confirm { creditIds }`: claws back only the named credits, each pending/matured and held by this flag, else 400 and nothing changes; missing list is 400; the flag's other credits are released from it. Still one SQL statement.
 - **Why:** T18; weakness review items 5 and 11; D34 (amends D17).
@@ -290,7 +298,7 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Verifier:** Not run (see PR).
 - **Reviewed by:** —
 
-### L-027 · 2026-12-21 10:50 IST · T19 · claude/project-thread-jn0ufu
+### L-028 · 2026-12-21 10:50 IST · T19 · claude/project-thread-jn0ufu
 - **Files:** `backend/db/migrations/012_lot_log_entries.sql`, `backend/src/syntheticData.js`, `backend/src/escrow.js`, `backend/test/lot-log.test.js`, `backend/test/demo-reset.test.js`
 - **What:** A `BEFORE INSERT` trigger on `lots` writes one `ward_tonnage_logs` row per lot (ward, IST scan date, kg/1000 to 3 dp) and sets `lots.log_entry_id` (NOT NULL, unique; backfilled; caller can't set it; ward/weight/scan time/link fixed). `auditWindow` and the demo injection ignore lot rows. `listCredits` returns `log_entry_id`. Demo-reset test now scans before injecting and expects 145 removed rows (144 + the lot).
 - **Why:** T19; weakness review item 1; D35.
@@ -299,7 +307,7 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Verifier:** Not run (see PR).
 - **Reviewed by:** —
 
-### L-028 · 2026-12-21 11:00 IST · T17/T18 dashboard and rehearsal · claude/project-thread-jn0ufu
+### L-029 · 2026-12-21 11:00 IST · T17/T18 dashboard and rehearsal · claude/project-thread-jn0ufu
 - **Files:** `frontend/src/App.jsx`, `frontend/src/api.js`, `frontend/src/format.js`, `frontend/src/styles.css`, `frontend/src/components/EscrowLedger.jsx`, `frontend/src/components/LotScanner.jsx`, `frontend/src/components/WardIntegrity.jsx`, `backend/scripts/demo-rehearsal.js`
 - **What:** Scanner records a simulated MRF receipt after each scan (default matches; "20% less"; or later), with the placeholder labels from `/api/meta`. Ledger: MRF receipt column (record buttons, result, inspect/confirm/clear for a receipt flag), held reason names the flag type. Ward flag Confirm opens a picker of held credits (nothing pre-ticked) and settles escrow afterwards. Rehearsal: receipts after the scans, a second collector's lot in SYN-W27 held then released, a 20%-short receipt held and clawed back.
 - **Why:** T17, T18; D33, D34; D7 beats still the fixed target.
@@ -308,20 +316,29 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Verifier:** Not run (see PR).
 - **Reviewed by:** —
 
-### L-029 · 2026-12-21 11:05 IST · T17-T19 docs · claude/project-thread-jn0ufu
+### L-030 · 2026-12-21 11:05 IST · T17-T19 docs · claude/project-thread-jn0ufu
 - **Files:** `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`, `docs/demo-script.md`, `README.md`
-- **What:** D33, D34, D35 and index lines; notes on D12 and D17 pointing to them; T17-T19 in Phase 9; run sheet: receipt default, confirm picker wording, optional short-receipt step, two judge answers rewritten; README summary, placeholder list, test counts (158 engine; backend count updated in L-030).
+- **What:** D33, D34, D35 and index lines; notes on D12 and D17 pointing to them; T17-T19 in Phase 9; run sheet: receipt default, confirm picker wording, optional short-receipt step, two judge answers rewritten; README summary, placeholder list, test counts (158 engine; backend count updated in L-031).
 - **Why:** T17-T19; D33-D35.
-- **Tests:** Docs only; numbers quoted come from the runs in L-025..L-028.
+- **Tests:** Docs only; numbers quoted come from the runs in L-026..L-029.
 - **Claims affected:** Judge answers "How does a problem in the ward's log affect this lot's credit?" and new "What stops a collector lying about their own lot's weight?" state the simulated receipt, placeholder tolerance and collusion limit.
 - **Verifier:** Not run (see PR).
 - **Reviewed by:** —
 
-### L-030 · 2026-12-21 11:25 IST · T17-T19 verifier follow-ups · claude/project-thread-jn0ufu
+### L-031 · 2026-12-21 11:25 IST · T17-T19 verifier follow-ups · claude/project-thread-jn0ufu
 - **Files:** `backend/src/mrfReceipts.js`, `backend/test/mrf-receipt.test.js`, `docs/demo-script.md`, `docs/decisions-index.md`, `README.md`
 - **What:** demo-verifier's non-blocking points: a receipt on a lot whose credit is already tradable or clawed back is refused (409; it would open a flag that holds nothing); boundary-rounding comment corrected; run-sheet step 6 and README no longer say every lot is audited (only lots inside the audit window, and a few lots can't move a ward's statistics); judge answer quotes the tested case (300 t of lots in one small synthetic ward on one day) instead of "gross over-declaration shows as a spike"; index lines for D17 and D32 point to D33/D34; README backend test count 164.
 - **Why:** T17-T19; D33, D35; demo-verifier report on a721927.
 - **Tests:** `mrf-receipt.test.js` 11/11; full backend suite 164/164; `demo:rehearse` passed.
 - **Claims affected:** Narrowed two stage sentences (step 6, judge answer).
 - **Verifier:** demo-verifier on a721927: no blocking issues; non-blocking 1-4 and 6 fixed here, 5 (lot flag's ward_id not cross-checked; no effect on holds) left as is.
+- **Reviewed by:** —
+
+### L-032 · 2026-12-21 15:35 IST · merge main (PR 8) into T17-T19 · claude/project-thread-jn0ufu
+- **Files:** `README.md`, `docs/change-ledger.md`
+- **What:** Merged main 7827e8e (PR 8, README refresh, L-025). This branch's rows renumbered L-025..L-030 → L-026..L-031 (their cross-references too). README: kept PR 8's text and added this branch's D33-D35 summary, the MRF-receipt placeholder line, the MRF-receipt route in the token list, and the backend count 164.
+- **Why:** Merge order PR 8 → PR 9 → PR 10 (Sidh's go, 21 Dec); D25.
+- **Tests:** See the PR 9 merge report: engine, backend and `demo:rehearse` re-run after this merge.
+- **Claims affected:** None new.
+- **Verifier:** Not run.
 - **Reviewed by:** —
