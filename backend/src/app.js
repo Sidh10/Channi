@@ -164,7 +164,7 @@ export function createApp({ db = pool, staticDir = null, demoToken = process.env
 
   app.get('/api/audit/latest', wrap(async (_req, res) => {
     const latest = await latestAudit(db);
-    // 204 rather than 404: "no audit yet" is a normal state, and a 404 shows as a console error (T21).
+    // 204 rather than 404: "no audit yet" is a normal state, and a 404 shows as a console error (T22, D38).
     if (!latest) return res.status(204).end();
     res.json({ dataNotice: DATA_NOTICE, ...latest });
   }));

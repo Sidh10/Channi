@@ -2,7 +2,7 @@
    Direction (decisions.md D36): an inspector's ledger. Quiet graphite neutrals, one civic green accent,
    IBM Plex Sans for the interface and Plex Mono for every quantity, like figures on a weighbridge ticket.
    Spacing sits on a 4 px grid; weights stay at 400-600; labels are sentence case.
-   Layout (D37): the two demo beats side by side, then the escrow ledger and the activity log at full
+   Layout (D38): the two demo beats side by side, then the escrow ledger and the activity log at full
    width, so the ledger's nine columns fit without sideways scrolling from 1100 px up. */
 :root {
   color-scheme: light;
