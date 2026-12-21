@@ -15,7 +15,8 @@ const LOG_CHUNK = 20000;
 
 // Everything the demo writes on top of the seeded wards and trip rows. Reset clears all of it.
 export const ACTIVITY_TABLES =
-  'stub_payout_shares, stub_payouts, credit_events, credits, mrf_receipts, lots, photo_scans, audit_flags, ward_audit_scores, audit_runs';
+  'stub_payout_shares, stub_payouts, credit_events, credits, mrf_receipts, lots, photo_scans, audit_flags, ward_audit_scores, audit_runs, '
+  + 'cleanup_receipts, cleanup_credits, cleanup_lots';
 
 async function insertLogs(client, wardIds, logs, { tamper = false } = {}) {
   let inserted = 0;

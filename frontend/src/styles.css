@@ -341,3 +341,10 @@ button.link.danger { color: var(--clawed-ink); }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+/* Cleanup credits (D40): same quiet chrome as the scanner and ledger. */
+.cleanup-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr) auto; gap: 12px; align-items: end; margin: 12px 0 0; }
+.cleanup-form label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 500; color: var(--ink-2); }
+.cleanup-form + .receipt-choice { margin-bottom: 12px; }
+.cleanup-total { margin: 12px 0 0; font-size: 15px; }
+@media (max-width: 900px) { .cleanup-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }

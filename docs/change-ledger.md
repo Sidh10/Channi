@@ -352,3 +352,12 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Verifier:** Not run (CSS only).
 - **Reviewed by:** —
 - **Note:** Numbered L-031 when opened on PR 9's branch; renumbered L-033 after PRs 8 and 9 merged (main 64d9471). Branch re-verified on that main before merge.
+
+### L-040 · 2026-12-21 21:50 IST · T25 cleanup credits · claude/project-thread-zp7jls
+- **Files:** `backend/db/migrations/014_cleanup_credits.sql`, `backend/src/cleanupCredits.js`, `backend/src/app.js`, `backend/src/syntheticData.js`, `backend/test/cleanup-credits.test.js`, `backend/test/operator-token.test.js`, `frontend/src/components/CleanupCredits.jsx`, `frontend/src/App.jsx`, `frontend/src/api.js`, `frontend/src/styles.css`, `.env.example`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`
+- **What:** Cleanup-credit track for low-value waste. Migration 014: `cleanup_lots`, immutable simulated `cleanup_receipts`, `cleanup_credits` with a state trigger (awaiting_receipt → verified | held; held → verified | rejected). Credit = received kg × placeholder factor 1.0, only after a receipt; >5 % short (D33 placeholder) holds it. API `/api/cleanup`, `/api/cleanup/lots`, operator-only `/receipt` and `/resolve`; `/api/meta` `cleanupCredits`. Dashboard panel under ward integrity with its own total and honesty labels. Reset truncates the new tables. `CLEANUP_CREDITS=off` hides routes and panel.
+- **Why:** T25; D40 (keeps every D27 rule; D9, D32, D33 reused).
+- **Tests:** RED first (module missing), then 19 new tests in `cleanup-credits.test.js` + 2 routes added to the operator-token test: backend 183/183. `npm run build` OK. `demo:rehearse -- --runs 3` PASSED, beat 2 still flag #1 roundness, q = 6.7e-46, 144 rows. Built dashboard on :4000 in Chromium: record two lots, one matching and one 20 % short receipt, held → verify; only console error is the existing pre-audit 404 on `/api/audit/latest` (fixed in PR 12).
+- **Claims affected:** New wording only (D40 list). No new figures; nothing here may be quoted as a detection rate or a rupee value.
+- **Verifier:** Not run.
+- **Reviewed by:** —

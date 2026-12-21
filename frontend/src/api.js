@@ -56,6 +56,11 @@ export const api = {
   // Simulated MRF receipt (D33): the operator types the received weight.
   mrfReceipt: (lotId, body) => request('POST', `/api/lots/${lotId}/mrf-receipt`, body),
   clearFlag: (id) => request('POST', `/api/flags/${id}/clear`),
+  // Cleanup credits (D40): separate ledger; receipt and resolve are operator routes.
+  cleanup: () => request('GET', '/api/cleanup'),
+  cleanupLot: (body) => request('POST', '/api/cleanup/lots', body),
+  cleanupReceipt: (id, body) => request('POST', `/api/cleanup/lots/${id}/receipt`, body),
+  cleanupResolve: (id, outcome) => request('POST', `/api/cleanup/lots/${id}/resolve`, { outcome }),
   inject: (body) => request('POST', '/api/demo/inject', body),
   reset: () => request('POST', '/api/demo/reset'),
 };
