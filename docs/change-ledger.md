@@ -342,3 +342,13 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Claims affected:** None new.
 - **Verifier:** Not run.
 - **Reviewed by:** —
+
+### L-033 · 2026-12-21 12:10 IST · T20 dashboard polish · claude/project-thread-5lp1sj
+- **Files:** `frontend/src/styles.css`, `frontend/src/main.jsx`, `frontend/package.json`, `frontend/package-lock.json`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`
+- **What:** Restyled the dashboard without touching components: IBM Plex Sans/Mono bundled via @fontsource (latin 400-600), mono tabular figures for quantities, graphite neutrals with one green accent, single 6 px chip shape, 4 px spacing grid, sentence-case table headers and labels, weights 400-600, hover/press states, left rule on held/flagged/clawed rows, equal-width columns so the escrow ledger no longer clips, `prefers-reduced-motion` respected. D36, T20.
+- **Why:** T20; D36 (D19 one projector-first page, D30 offline stage: fonts are bundled, no CDN).
+- **Tests:** `npm run build` OK. Backend 164/164. `demo:rehearse` passed. Built dashboard on :4000 in Chromium (Playwright): reset, photo sample scan, scan into escrow, inject, audit (SYN-W27 flagged, q = 6.7 × 10⁻⁴⁶), reset; before/after screenshots at 1600 and 1280 px; synthetic banner, simulated clock and placeholder tags visible in both.
+- **Claims affected:** None (no wording changed).
+- **Verifier:** Not run (CSS only).
+- **Reviewed by:** —
+- **Note:** Numbered L-031 when opened on PR 9's branch; renumbered L-033 after PRs 8 and 9 merged (main 64d9471). Branch re-verified on that main before merge.
