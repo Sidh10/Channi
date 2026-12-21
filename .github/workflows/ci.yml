@@ -1,0 +1,91 @@
+name: ci
+# Test safety net (decisions.md D37): audit-engine tests, backend tests against a throwaway Postgres
+# 17, and the dashboard build, on every pull request and every push to main. Read-only: nothing here
+# changes app behaviour, and no secrets are used (the backend tests stub the vision model).
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  engine:
+    name: audit engine (pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: audit-engine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: audit-engine/requirements.txt
+      - run: python -m pip install -r requirements.txt
+      - run: python -m pytest -q
+
+  backend:
+    name: backend (node --test + Postgres)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        # Same local test credentials as docker-compose.yml and .env.example; not secrets.
+        env:
+          POSTGRES_USER: chhanni
+          POSTGRES_PASSWORD: chhanni_dev
+          POSTGRES_DB: chhanni
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U chhanni -d chhanni"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      DATABASE_URL: postgresql://chhanni:chhanni_dev@localhost:5432/chhanni
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: audit-engine/requirements.txt
+      # The API calls the engine as a subprocess (D18); point it at this interpreter instead of a venv.
+      - run: python -m pip install -r ../audit-engine/requirements.txt
+      - run: echo "AUDIT_ENGINE_PYTHON=$(which python)" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      # Runs against chhanni_test, dropped and re-migrated by scripts/run-tests.js.
+      - run: npm test
+
+  frontend:
+    name: dashboard build (vite)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build

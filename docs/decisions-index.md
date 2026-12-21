@@ -38,3 +38,4 @@ One line per entry in `docs/decisions.md`. CLAUDE.md loads this index instead of
 - D34: Confirm takes `creditIds`: claws back only the named held credits; the rest are released from that flag.
 - D35: Every lot writes one trip row to its ward log (migration 012); audit window and demo injection ignore lot rows; beat-2 q unchanged.
 - D36: Dashboard polish is CSS + bundled IBM Plex fonts only (no CDN, offline-safe); no behaviour or wording change; honesty labels stay visible.
+- D37: CI (`ci.yml`) runs engine pytest, backend tests on a Postgres 17 service, and the dashboard build on every PR and push to main; rehearsal not in CI.

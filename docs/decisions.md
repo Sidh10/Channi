@@ -355,3 +355,11 @@ D27 is the cleanup-credits entry on a parallel branch (PR 3); the number is rese
 - The two columns are now equal width (was 1 : 1.15) so the escrow ledger fits all nine columns at 1600 px.
 **Why:** Judges read the screen from a projector; one type family with mono figures and calmer chrome makes the credit figure, the flag and the q value the things that stand out. Bundled fonts keep the no-network stage promise.
 
+## D37 — CI runs the test suites and the dashboard build
+**Context:** Sidh's item 4 before the freeze: CI ran only the ledger check (D25), so a pull request could break the engine, the backend or the dashboard build and still show green.
+**Decision:**
+- New workflow `.github/workflows/ci.yml`, on every pull request and every push to `main`, three parallel jobs: audit-engine `pytest`; backend `npm test` against a `postgres:17-alpine` service container (the local `docker-compose.yml` credentials, not secrets; tests still run on the separate `chhanni_test` database), with Python 3.13 and `audit-engine/requirements.txt` installed and `AUDIT_ENGINE_PYTHON` pointed at it because the API calls the engine as a subprocess (D18); and the frontend `npm run build`.
+- No secrets and no network models: `scripts/run-tests.js` already drops vision keys, `DEMO_TOKEN` and the saved-answer cache (D31, D32). Read-only permissions; a newer push cancels the older run on the same ref; job time limits 15 / 20 / 10 minutes.
+- Not in CI: `demo:rehearse` (needs a full seed of ~880k rows and the ~11 s reset, D29/D30; it stays a stage-laptop and pre-merge step) and the multi-seed detection report (minutes, writes files). Python 3.13 and Node 22 are pinned in CI; the stage laptop's versions are not checked here.
+- No app code, schema, route or wording changes.
+**Why:** A red check on the pull request is cheaper than finding a broken suite on the stage laptop. The rehearsal is left out because a slow, data-heavy step that flakes would train everyone to ignore a red CI.
