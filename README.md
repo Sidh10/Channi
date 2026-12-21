@@ -2,12 +2,12 @@
 
 Quality-weighted recycling credits with a statistical audit layer, built for WasteChakra 2026 Round 2 (Team TREX).
 
-A lot is banded by contamination (clean / mixed / heavily contaminated) and priced into credits. Credits wait in escrow while a statistical audit checks the ward's reported tonnage log: Benford first-digit test, round-number excess, socio-economic baseline and single-day spikes. A flag holds the credit. An inspector confirms the flag (which claws the credit back) or clears it (which releases it).
+A lot is banded by contamination (clean / mixed / heavily contaminated) and priced into credits. Credits wait in escrow while a statistical audit checks the ward's reported tonnage log: Benford first-digit test, round-number excess, socio-economic baseline and single-day spikes. A flag holds the credit. An inspector confirms the flag and names which held credits to claw back (the rest are released), or clears it (which releases them; D34). Every lot is also a trip entry in its ward's log, so the audit checks it (D35), and a credit needs a simulated MRF receipt before it can trade: one more than 5% (placeholder) under the declared weight holds that lot alone (D33).
 
 **Honesty notes:**
 - All ward, log and lot data is **synthetic**. It is calibrated to one verified figure, the CRDT/IIT Delhi 11,862 TPD (`docs/data-sources.md`).
 - The contamination "scan" is a rule-based placeholder, not a trained model. A photo scan (illustrated sample lots, or an uploaded photo read by a general-purpose vision model) can set the contamination estimate, by item count rather than weight; its accuracy on real lots is unmeasured (`docs/decisions.md` D24). Uploads use Gemini when `GEMINI_API_KEY` is set (free key from Google AI Studio), otherwise Claude (`ANTHROPIC_API_KEY` or `ant auth login`); any failure falls back to a "use a sample" message within 20 s, and the samples work offline (D31).
-- Quality factors, band cut-offs, the 28-day hold and the payout rate are labelled placeholders.
+- Quality factors, band cut-offs, the 28-day hold, the payout rate and the 5% MRF-receipt tolerance are labelled placeholders. The MRF receipt weight is typed in for the demo, not read from a weighbridge.
 - Payouts are a sandbox stub: no money moves. The flat / purity-premium split (40 / 40 / 20 picker / generator / platform) is a placeholder design (decisions.md D26).
 - What the audit does and doesn't catch is in `docs/decisions.md` D14. In short, it does **not** reliably catch moderate over-reporting.
 
@@ -26,8 +26,8 @@ Or build the dashboard once (`cd frontend && npm run build`) and skip terminal 3
 To rehearse both demo beats with every outcome asserted, run `cd backend && npm run demo:rehearse`. `npm run demo:reset` restores the clean demo data in about a second without the API. For a stage with no network, set `PHOTO_UPLOAD=off` in `.env`. The presenter's run sheet is **`docs/demo-script.md`**.
 
 Tests:
-- `cd backend && npm test` (115 tests, on a separate `chhanni_test` database);
-- `cd audit-engine && .venv\Scripts\python.exe -m pytest` (130 tests).
+- `cd backend && npm test` (163 tests, on a separate `chhanni_test` database);
+- `cd audit-engine && .venv\Scripts\python.exe -m pytest` (158 tests).
 
 Reproducible detection report: `cd audit-engine && .venv\Scripts\python.exe -m chhanni_audit.run_detection`.
 

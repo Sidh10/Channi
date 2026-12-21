@@ -51,7 +51,10 @@ export const api = {
   runAudit: () => request('POST', '/api/audit/run', {}),
   escrowCycle: (now) => request('POST', '/api/escrow/cycle', { now }),
   inspectFlag: (id) => request('POST', `/api/flags/${id}/inspect`),
-  confirmFlag: (id) => request('POST', `/api/flags/${id}/confirm`),
+  // creditIds: the held credits to claw back; the rest are released from this flag (D34).
+  confirmFlag: (id, creditIds) => request('POST', `/api/flags/${id}/confirm`, { creditIds }),
+  // Simulated MRF receipt (D33): the operator types the received weight.
+  mrfReceipt: (lotId, body) => request('POST', `/api/lots/${lotId}/mrf-receipt`, body),
   clearFlag: (id) => request('POST', `/api/flags/${id}/clear`),
   inject: (body) => request('POST', '/api/demo/inject', body),
   reset: () => request('POST', '/api/demo/reset'),

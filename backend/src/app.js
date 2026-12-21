@@ -11,6 +11,8 @@ import { SOURCE_LABEL, THRESHOLDS } from './banding.js';
 import { QUALITY_FACTORS, CREDIT_UNIT, PRICING_VERSION } from './pricing.js';
 import { ESCROW_HOLD_DAYS } from './escrow.js';
 import { operatorGuard } from './operatorToken.js';
+import { recordMrfReceipt, MRF_TOLERANCE_PCT, MRF_TOLERANCE_LABEL, MRF_RECEIPT_LABEL } from './mrfReceipts.js';
+import { withTransaction } from './db.js';
 import { NotFoundError, ValidationError, parseId, parseTimestamp, rejectNul } from './errors.js';
 import { STUB_RATE_INR_PER_CREDIT, STUB_LABEL, PREMIUM_SHARES, SPLIT_LABEL } from './payouts.js';
 import {
@@ -33,6 +35,7 @@ export const PLACEHOLDERS = {
   photoScan: { method: METHOD_LABEL, sources: SOURCE_LABELS, streams: STREAMS },
   stubPayoutRate: { value: STUB_RATE_INR_PER_CREDIT, unit: 'INR per credit', label: `${STUB_LABEL}; not a market price or subsidy rate` },
   payoutSplit: { premiumSharesPct: PREMIUM_SHARES, label: SPLIT_LABEL },
+  mrfReceipt: { tolerancePct: MRF_TOLERANCE_PCT, toleranceLabel: MRF_TOLERANCE_LABEL, label: MRF_RECEIPT_LABEL },
 };
 
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
@@ -113,6 +116,16 @@ export function createApp({ db = pool, staticDir = null, demoToken = process.env
     res.status(201).json(await submitLot(db, { wardCode, weightKg, contaminationPct, scannedAt, collectorRef, photoScanId }));
   }));
 
+  // Simulated MRF receipt for a lot (D33): the operator types the received weight. A receipt short of
+  // the declared weight by more than the placeholder tolerance opens a lot-level flag that holds the
+  // credit. Operator-only because it changes what escrow may release (D32).
+  app.post('/api/lots/:id/mrf-receipt', operator, wrap(async (req, res) => {
+    const lotId = parseId(req.params.id, 'lot id');
+    const { receivedKg, receivedAt } = req.body ?? {};
+    const r = await withTransaction((client) => recordMrfReceipt(client, { lotId, receivedKg, receivedAt }), db);
+    res.status(201).json({ ...r, label: MRF_RECEIPT_LABEL });
+  }));
+
   app.get('/api/credits', wrap(async (_req, res) => {
     res.json({ dataNotice: DATA_NOTICE, credits: await listCredits(db) });
   }));
@@ -153,7 +166,9 @@ export function createApp({ db = pool, staticDir = null, demoToken = process.env
   }));
 
   app.post('/api/flags/:id/inspect', operator, wrap(async (req, res) => res.json(await startInspection(db, flagId(req)))));
-  app.post('/api/flags/:id/confirm', operator, wrap(async (req, res) => res.json(await confirmFlag(db, flagId(req)))));
+  // Body { creditIds: [...] }: the held credits to claw back; the rest are released from this flag (D34).
+  app.post('/api/flags/:id/confirm', operator, wrap(async (req, res) =>
+    res.json(await confirmFlag(db, flagId(req), { creditIds: req.body?.creditIds }))));
   app.post('/api/flags/:id/clear', operator, wrap(async (req, res) => res.json(await clearFlag(db, flagId(req)))));
 
   // Beat 2: append engine-generated rounded/fabricated entries to one ward's log.

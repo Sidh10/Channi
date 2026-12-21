@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
-import { BAND_LABEL, fmtNum } from '../format.js';
+import { BAND_LABEL, fmtNum, receiptLog } from '../format.js';
 import PhotoScan from './PhotoScan.jsx';
+
+// Simulated MRF receipt to record right after the scan (D33). 'short' = the demo's 20%-short case.
+const RECEIPT_OPTIONS = {
+  match: 'MRF receives the declared weight',
+  short: 'MRF receives 20% less (over-declared lot)',
+  later: 'Record the receipt later (from the ledger)',
+};
+const SHORT_FACTOR = 0.8; // demo choice for the "short" case, not a measured figure
 
 // Rupee amount of one share of a scan's simulated payout (D26).
 const shareInr = (scan, role) => (scan.payout.shares.find((x) => x.role === role)?.amount_inr ?? 0).toFixed(2);
@@ -17,6 +25,7 @@ export default function LotScanner({ wards, meta, demoNow, defaultWard, onScanne
   const [lastScan, setLastScan] = useState(null);
   // A stored photo scan backing the current estimate (D24). Moving the slider makes it a manual estimate.
   const [photoScan, setPhotoScan] = useState(null);
+  const [receipt, setReceipt] = useState('match');
 
   function applyPhotoScan(r) {
     setPhotoScan(r);
@@ -52,6 +61,14 @@ export default function LotScanner({ wards, meta, demoNow, defaultWard, onScanne
       log(`Lot ${r.lot.lot_code} scanned in ${wardCode}: ${BAND_LABEL[r.lot.band]} (${how}), ${fmtNum(r.credit.credit_value)} credits → credit #${r.credit.id} pending in escrow. `
         + `Simulated UPI payout ₹${r.payout.amount_inr.toFixed(2)} to ${r.payout.collector_ref} (sandbox stub, no money moved).`);
       setLastScan(r);
+      if (receipt !== 'later') {
+        const kg = receipt === 'short' ? Math.round(r.lot.weight_kg * SHORT_FACTOR * 100) / 100 : r.lot.weight_kg;
+        try {
+          log(...receiptLog(r.lot.lot_code, await api.mrfReceipt(r.lot.id, { receivedKg: kg, receivedAt: demoNow })));
+        } catch (e) {
+          log(`Lot scanned, but the simulated MRF receipt was not recorded: ${e.message}. Record it from the ledger.`, 'error');
+        }
+      }
       onScanned();
     } catch (e) {
       setError(e.message);
@@ -119,6 +136,15 @@ export default function LotScanner({ wards, meta, demoNow, defaultWard, onScanne
           </>
         ) : <p className="muted">{error ?? 'Pricing…'}</p>}
       </div>
+
+      <label className="receipt-choice">
+        Simulated MRF receipt:{' '}
+        <select value={receipt} onChange={(e) => setReceipt(e.target.value)}>
+          {Object.entries(RECEIPT_OPTIONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+        <span className="fine receipt-note">{meta?.placeholders.mrfReceipt?.label}. A receipt more than {meta?.placeholders.mrfReceipt?.tolerancePct}% short
+          ({meta?.placeholders.mrfReceipt?.toleranceLabel}) holds the lot's credit; a credit needs its receipt to become tradable.</span>
+      </label>
 
       <div className="actions">
         <button className="primary" onClick={scan} disabled={busy || appBusy || !quote || !wardCode}>

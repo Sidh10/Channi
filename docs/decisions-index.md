@@ -34,3 +34,6 @@ One line per entry in `docs/decisions.md`. CLAUDE.md loads this index instead of
 - D30: Stage hardening: checked fast reset (falls back to full reseed), `PHOTO_UPLOAD=off` offline mode, 20 s no-retry vision timeout, dashboard served on :4000, wider rehearsal.
 - D31: Gemini (`GEMINI_API_KEY`, default `gemini-3.5-flash-lite`) is the upload vision model, Claude optional; every failure a fast 503 to the samples; 429 pauses calls; saved answers per exact photo; free-tier data may train Google models.
 - D32: Hygiene: API on 127.0.0.1; DEMO_TOKEN guards reset/inject/flag/escrow/audit routes (not auth); npm audit fixed; one photo file per lot (migration 010); audit API fixed to the 28-day window.
+- D33: Simulated MRF receipt per lot (migration 011): >5% short (placeholder) opens a lot-level flag holding only that lot; tradable needs the receipt; receipt typed in, not a weighbridge.
+- D34: Confirm takes `creditIds`: claws back only the named held credits; the rest are released from that flag.
+- D35: Every lot writes one trip row to its ward log (migration 012); audit window and demo injection ignore lot rows; beat-2 q unchanged.

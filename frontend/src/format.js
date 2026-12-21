@@ -17,6 +17,7 @@ export const CHECK_LABEL = {
   baseline: 'Above socio-economic baseline',
   baseline_daily: 'Single-day spike vs baseline',
   history: 'Jump vs its own past months',
+  mrf_receipt: 'MRF receipt short of declared weight (simulated)',
 };
 
 export const FLAG_STATUS_LABEL = {
@@ -59,4 +60,15 @@ export function fmtDemoDate(iso) {
 // Real wall-clock times (event logs) are labelled as system time so they aren't confused with the demo clock.
 export function fmtSystem(ts) {
   return new Date(ts).toLocaleTimeString('en-IN', { ...IST, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+// Activity-log line for a simulated MRF receipt (D33): [text, tone].
+export function receiptLog(lotCode, r) {
+  const rc = r.receipt;
+  const lot = `lot …${lotCode.split('-').at(-1)}`;
+  if (r.flag) {
+    return [`Simulated MRF receipt for ${lot}: received ${fmtNum(rc.received_kg)} of ${fmtNum(rc.declared_kg)} kg declared `
+      + `(${fmtNum(rc.shortfall_pct)}% short, over the ${fmtNum(rc.tolerance_pct)}% placeholder tolerance) → flag #${r.flag.id} holds this lot only.`, 'warn'];
+  }
+  return [`Simulated MRF receipt for ${lot}: received ${fmtNum(rc.received_kg)} of ${fmtNum(rc.declared_kg)} kg declared, within the placeholder tolerance.`, 'info'];
 }

@@ -36,19 +36,22 @@ describe('fast demo reset', () => {
   let firstInjection;
 
   it('restores the clean dataset after a full demo run, in seconds, without regenerating', async () => {
-    await submitLot(pool, { wardCode: 'SYN-W27', weightKg: 250, contaminationPct: 12, scannedAt: DEMO_START });
+    // The lot adds its own trip row to SYN-W27's log (D35), which the reset must remove too; the
+    // injection leaves lot rows out, so it draws the same rows as after the reset (compared by value).
+    const lot = await submitLot(pool, { wardCode: 'SYN-W27', weightKg: 250, contaminationPct: 12, scannedAt: DEMO_START });
+    assert.ok(lot.lot.log_entry_id > 147206 + 883865);
     const inj = await injectTamper(pool, { wardCode: 'SYN-W27', kind: 'round', placement: 'spread' });
     firstInjection = (await pool.query(
-      'SELECT id, tonnage::text FROM ward_tonnage_logs WHERE is_injected_tamper ORDER BY id')).rows;
+      'SELECT entry_date::text, tonnage::text FROM ward_tonnage_logs WHERE is_injected_tamper ORDER BY id')).rows;
     assert.equal(inj.inserted, 144);
     await runAudit(pool, {});
 
     const r = await resetDemo(pool);
     assert.equal(r.mode, 'fast');
     assert.ok(r.seconds < 5, `fast reset took ${r.seconds} s`);
-    assert.deepEqual([r.wards, r.logs, r.historyLogs, r.seed, r.removedRows], [40, 147206, 883865, 2026, 144]);
+    assert.deepEqual([r.wards, r.logs, r.historyLogs, r.seed, r.removedRows], [40, 147206, 883865, 2026, 145]); // 144 injected + 1 lot row
     assert.match(r.dataNotice, /SYNTHETIC/);
-    for (const t of ['lots', 'credits', 'credit_events', 'stub_payouts', 'stub_payout_shares', 'photo_scans',
+    for (const t of ['lots', 'credits', 'credit_events', 'stub_payouts', 'stub_payout_shares', 'photo_scans', 'mrf_receipts',
       'audit_runs', 'audit_flags', 'ward_audit_scores']) {
       assert.equal(await count(t), 0, `${t} not empty`);
     }
@@ -60,7 +63,7 @@ describe('fast demo reset', () => {
     assert.deepEqual(await scores(), clean);
     await injectTamper(pool, { wardCode: 'SYN-W27', kind: 'round', placement: 'spread' });
     const again = (await pool.query(
-      'SELECT id, tonnage::text FROM ward_tonnage_logs WHERE is_injected_tamper ORDER BY id')).rows;
+      'SELECT entry_date::text, tonnage::text FROM ward_tonnage_logs WHERE is_injected_tamper ORDER BY id')).rows;
     assert.deepEqual(again, firstInjection);
     await runAudit(pool, {});
     const { rows } = await pool.query('SELECT min(id)::int AS first FROM audit_flags');

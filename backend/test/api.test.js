@@ -101,6 +101,26 @@ describe('demo flow through the API', () => {
     assert.equal((await call('POST', '/api/lots', { wardCode: 'NOPE', weightKg: 1, contaminationPct: 1 })).status, 400);
   });
 
+  it('records simulated MRF receipts that match the declared weights (D33)', async () => {
+    const credits = (await call('GET', '/api/credits')).body.credits;
+    for (const id of [state.creditA, state.creditB, state.creditW]) {
+      const c = credits.find((x) => x.id === id);
+      assert.equal(c.mrf_receipt, null);
+      const r = await call('POST', `/api/lots/${c.lot_id}/mrf-receipt`, { receivedKg: c.weight_kg, receivedAt: SCAN });
+      assert.equal(r.status, 201);
+      assert.equal(r.body.receipt.within_tolerance, true);
+      assert.equal(r.body.flag, null);
+      assert.match(r.body.label, /Simulated/);
+    }
+    const lotA = credits.find((x) => x.id === state.creditA).lot_id;
+    assert.equal((await call('POST', `/api/lots/${lotA}/mrf-receipt`, { receivedKg: 1, receivedAt: SCAN })).status, 409);
+    assert.equal((await call('POST', `/api/lots/${lotA}/mrf-receipt`, { receivedKg: 'x' })).status, 400);
+    assert.equal((await call('POST', '/api/lots/999999/mrf-receipt', { receivedKg: 1 })).status, 404);
+    const meta = (await call('GET', '/api/meta')).body;
+    assert.match(meta.placeholders.mrfReceipt.toleranceLabel, /placeholder/);
+    assert.equal(meta.placeholders.mrfReceipt.tolerancePct, 5);
+  });
+
   it('a clean audit scores every ward and flags none', async () => {
     const { status, body } = await call('POST', '/api/audit/run', {});
     assert.equal(status, 201);
@@ -149,11 +169,14 @@ describe('demo flow through the API', () => {
   it('inspector confirms: the held credit is clawed back, citing the flag', async () => {
     const [first, ...rest] = state.flagIds;
     assert.equal((await call('POST', `/api/flags/${first}/inspect`)).body.status, 'under_inspection');
-    const confirm = await call('POST', `/api/flags/${first}/confirm`);
+    assert.equal((await call('POST', `/api/flags/${first}/confirm`)).status, 400, 'creditIds is required');
+    assert.equal((await call('POST', `/api/flags/${first}/confirm`, { creditIds: [state.creditB] })).status, 400,
+      'a credit the flag does not hold');
+    const confirm = await call('POST', `/api/flags/${first}/confirm`, { creditIds: [state.creditA] });
     assert.deepEqual(confirm.body.clawedBack, [state.creditA]);
-    for (const id of rest) await call('POST', `/api/flags/${id}/confirm`);
-    assert.equal((await call('POST', `/api/flags/${first}/confirm`)).status, 409);
-    assert.equal((await call('POST', '/api/flags/999999/confirm')).status, 404);
+    for (const id of rest) assert.equal((await call('POST', `/api/flags/${id}/confirm`, { creditIds: [] })).status, 200);
+    assert.equal((await call('POST', `/api/flags/${first}/confirm`, { creditIds: [] })).status, 409);
+    assert.equal((await call('POST', '/api/flags/999999/confirm', { creditIds: [] })).status, 404);
 
     const events = (await call('GET', `/api/credits/${state.creditA}/events`)).body.events;
     assert.deepEqual(events.map((e) => e.to_state), ['pending', 'clawed_back']);

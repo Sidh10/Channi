@@ -6,6 +6,7 @@ import {
   issueCredit, matureDueCredits, releaseAuditedCredits, runEscrowCycle,
   startInspection, clearFlag, confirmFlag, listCredits, ESCROW_HOLD_DAYS,
 } from '../src/escrow.js';
+import { recordMrfReceipt } from '../src/mrfReceipts.js';
 
 after(() => pool.end());
 
@@ -36,14 +37,18 @@ async function ward(c) {
   return rows[0].id;
 }
 
-async function lotWithCredit(c, wardId, { band = 'clean', weightKg = 100, scannedAt = SCAN } = {}) {
+// By default the lot also gets a matching (simulated) MRF receipt, which release needs (D33);
+// receipt behaviour itself is tested in mrf-receipt.test.js.
+async function lotWithCredit(c, wardId, { band = 'clean', weightKg = 100, scannedAt = SCAN, receipt = true } = {}) {
   const pct = { clean: 5, mixed: 20, heavily_contaminated: 50 }[band];
   const { rows } = await c.query(
     `INSERT INTO lots (lot_code, ward_id, weight_kg, band, band_source, contamination_pct, scanned_at)
      VALUES ($1, $2, $3, $4, 'mock_rule_based', $5, $6) RETURNING id`,
     [`TEST-EL${++seq}`, wardId, weightKg, band, pct, scannedAt]
   );
-  return issueCredit(c, rows[0].id);
+  const credit = await issueCredit(c, rows[0].id);
+  if (receipt) await recordMrfReceipt(c, { lotId: rows[0].id, receivedKg: weightKg, receivedAt: scannedAt });
+  return credit;
 }
 
 async function auditRun(c, { finished = true, period = PERIOD } = {}) {
@@ -158,7 +163,7 @@ test('confirming a flag claws back pending and matured credits it covers, citing
 
     const run = await auditRun(c, { period: { start: '2026-06-29', end: '2026-08-02' } });
     const flagId = await flag(c, run, w, { start: '2026-06-29', end: '2026-08-02' });
-    const { clawedBack } = await confirmFlag(c, flagId);
+    const { clawedBack } = await confirmFlag(c, flagId, { creditIds: [pending.id, matured.id] });
 
     assert.deepEqual(clawedBack.sort(), [pending.id, matured.id].sort());
     for (const id of [pending.id, matured.id]) {
@@ -183,7 +188,8 @@ test('confirming a flag leaves already-tradable credits alone (tradable is termi
     await releaseAuditedCredits(c);
     const later = await auditRun(c);
     const flagId = await flag(c, later, w);
-    assert.deepEqual((await confirmFlag(c, flagId)).clawedBack, []);
+    assert.deepEqual((await confirmFlag(c, flagId, { creditIds: [] })).clawedBack, []);
+    await assert.rejects(confirmFlag(c, await flag(c, later, w), { creditIds: [credit.id] }), /not held by flag/);
     assert.equal((await stateOf(c, credit.id)).state, 'tradable');
   }));
 
@@ -212,9 +218,9 @@ test('flag status moves only forward', () =>
     const run = await auditRun(c);
     const f = await flag(c, run, w);
     await clearFlag(c, f);
-    await assert.rejects(confirmFlag(c, f), /is cleared; cannot move it to confirmed/);
+    await assert.rejects(confirmFlag(c, f, { creditIds: [] }), /is cleared; cannot move it to confirmed/);
     await assert.rejects(startInspection(c, f), /is cleared; cannot move it to under_inspection/);
-    await assert.rejects(confirmFlag(c, 999999), /not found/);
+    await assert.rejects(confirmFlag(c, 999999, { creditIds: [] }), /not found/);
   }));
 
 test('demo beat 2 end to end: tampered ward held then clawed back, clean ward released', () =>
@@ -235,7 +241,7 @@ test('demo beat 2 end to end: tampered ward held then clawed back, clean ward re
     assert.equal((await stateOf(c, a.id)).state, 'pending', 'tampered ward credit is held in escrow');
 
     await startInspection(c, flagId);
-    await confirmFlag(c, flagId);
+    await confirmFlag(c, flagId, { creditIds: [a.id] });
     assert.deepEqual(await stateOf(c, a.id), { state: 'clawed_back', clawback_flag_id: flagId });
     assert.equal((await stateOf(c, b.id)).state, 'tradable');
   }));
@@ -243,11 +249,11 @@ test('demo beat 2 end to end: tampered ward held then clawed back, clean ward re
 test('confirmFlag is one atomic statement: no escrow cycle can slip between confirm and clawback', () =>
   withTx(async (c) => {
     const w = await ward(c);
-    await lotWithCredit(c, w);
+    const credit = await lotWithCredit(c, w);
     const flagId = await flag(c, await auditRun(c), w);
     let writes = 0;
     const counting = { query: (...args) => { writes += 1; return c.query(...args); } };
-    const { clawedBack } = await confirmFlag(counting, flagId);
+    const { clawedBack } = await confirmFlag(counting, flagId, { creditIds: [credit.id] });
     assert.equal(clawedBack.length, 1);
     assert.equal(writes, 1, 'confirm + clawback must be a single SQL statement');
   }));
@@ -311,7 +317,8 @@ test('flag periods are inclusive IST calendar dates, whatever the session time z
       [held[startIn.id], held[startOut.id], held[endIn.id], held[endOut.id]],
       [true, false, true, false]
     );
-    const { clawedBack } = await confirmFlag(c, f);
+    await assert.rejects(confirmFlag(c, f, { creditIds: [startIn.id, startOut.id] }), /not held by flag/);
+    const { clawedBack } = await confirmFlag(c, f, { creditIds: [startIn.id, endIn.id] });
     assert.deepEqual(clawedBack.sort(), [startIn.id, endIn.id].sort());
   }));
 
@@ -320,6 +327,71 @@ test('a confirmed flag cannot be cleared', () =>
     const w = await ward(c);
     const run = await auditRun(c);
     const f1 = await flag(c, run, w);
-    await confirmFlag(c, f1);
+    await confirmFlag(c, f1, { creditIds: [] });
     await assert.rejects(clearFlag(c, f1), /is confirmed; cannot move it to cleared/);
+  }));
+
+// Weakness review item 11 (D34): one fraud must not wipe every honest credit in the ward-period.
+test('confirm claws back only the credits the inspector names; the rest are released from this flag', () =>
+  withTx(async (c) => {
+    const w = await ward(c);
+    const cheat = await lotWithCredit(c, w);
+    const honest = await lotWithCredit(c, w);
+    const run = await auditRun(c);
+    await score(c, run, w, true);
+    const f = await flag(c, run, w);
+    const { clawedBack } = await confirmFlag(c, f, { creditIds: [cheat.id] });
+    assert.deepEqual(clawedBack, [cheat.id]);
+    assert.deepEqual(await stateOf(c, cheat.id), { state: 'clawed_back', clawback_flag_id: f });
+    assert.equal((await stateOf(c, honest.id)).state, 'pending');
+    const row = (await listCredits(c)).find((r) => r.id === honest.id);
+    assert.equal(row.held, false, 'a confirmed flag no longer holds the credits it did not claw back');
+    assert.deepEqual(await runEscrowCycle(c, AFTER_HOLD), { matured: [honest.id], released: [honest.id] });
+  }));
+
+test('confirm with no credits named confirms the flag and claws back nothing', () =>
+  withTx(async (c) => {
+    const w = await ward(c);
+    const credit = await lotWithCredit(c, w);
+    const f = await flag(c, await auditRun(c), w);
+    const r = await confirmFlag(c, f, { creditIds: [] });
+    assert.equal(r.flag.status, 'confirmed');
+    assert.deepEqual(r.clawedBack, []);
+    assert.equal((await stateOf(c, credit.id)).state, 'pending');
+  }));
+
+test('confirm refuses credits the flag does not hold, and changes nothing', () =>
+  withTx(async (c) => {
+    const w = await ward(c);
+    const held = await lotWithCredit(c, w);
+    const otherWard = await lotWithCredit(c, await ward(c));
+    const f = await flag(c, await auditRun(c), w);
+    await assert.rejects(confirmFlag(c, f, { creditIds: [held.id, otherWard.id] }),
+      (e) => e.status === 400 && new RegExp(`credit ${otherWard.id}.*not held by flag ${f}`).test(e.message));
+    await assert.rejects(confirmFlag(c, f, { creditIds: [999999] }), /not held by flag/);
+    assert.equal((await c.query('SELECT status FROM audit_flags WHERE id = $1', [f])).rows[0].status, 'open');
+    assert.equal((await stateOf(c, held.id)).state, 'pending');
+  }));
+
+test('confirm needs an explicit list of credit ids', () =>
+  withTx(async (c) => {
+    const w = await ward(c);
+    const credit = await lotWithCredit(c, w);
+    const f = await flag(c, await auditRun(c), w);
+    for (const bad of [undefined, null, 'all', [credit.id, credit.id], [0], ['1'], [1.5]]) {
+      await assert.rejects(confirmFlag(c, f, { creditIds: bad }), (e) => e.status === 400, JSON.stringify(bad));
+    }
+    await assert.rejects(confirmFlag(c, f), (e) => e.status === 400);
+  }));
+
+test('a lot-level MRF receipt flag claws back only its own lot', () =>
+  withTx(async (c) => {
+    const w = await ward(c);
+    const short = await lotWithCredit(c, w, { receipt: false });
+    const sameDay = await lotWithCredit(c, w);
+    const lotId = (await c.query('SELECT lot_id FROM credits WHERE id = $1', [short.id])).rows[0].lot_id;
+    const { flag: f } = await recordMrfReceipt(c, { lotId, receivedKg: 50, receivedAt: SCAN });
+    await assert.rejects(confirmFlag(c, f.id, { creditIds: [sameDay.id] }), /not held by flag/);
+    assert.deepEqual((await confirmFlag(c, f.id, { creditIds: [short.id] })).clawedBack, [short.id]);
+    assert.equal((await stateOf(c, sameDay.id)).state, 'pending');
   }));

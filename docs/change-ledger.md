@@ -271,3 +271,48 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Claims affected:** Adds the "Is this secure?" answer, which states the limits (no accounts or roles, typed-in weights, staged or re-taken photos pass).
 - **Verifier:** Not run. Not run on the stage laptop (Windows).
 - **Reviewed by:** —
+
+### L-025 · 2026-12-21 10:30 IST · T17 · claude/project-thread-jn0ufu
+- **Files:** `backend/db/migrations/011_mrf_receipts.sql`, `backend/src/mrfReceipts.js`, `backend/src/app.js`, `backend/src/escrow.js`, `backend/src/syntheticData.js`, `backend/test/mrf-receipt.test.js`, `backend/test/escrow.test.js`, `backend/test/api.test.js`, `backend/test/operator-token.test.js`
+- **What:** Simulated MRF receipt per lot: immutable `mrf_receipts` table (simulated/synthetic only), `POST /api/lots/:id/mrf-receipt` (operator token), placeholder 5% tolerance in `/api/meta`. A receipt more than 5% short opens a lot-level `mrf_receipt` flag (new `audit_flags.lot_id`, run optional, scope CHECK, integrity trigger re-created to freeze `lot_id`) that holds only that lot. Release to tradable now needs a receipt. `listCredits` returns the receipt and the holding flags' types. Reset clears receipts. Escrow test helper records a matching receipt by default.
+- **Why:** T17; weakness review items 1 and 12; D33 (amends D17).
+- **Tests:** RED first: new file failed (module missing). Then `mrf-receipt.test.js` 10/10, `escrow.test.js` 16/16, `api.test.js` + `operator-token.test.js` 42/42.
+- **Claims affected:** New: "a lot whose MRF receipt is more than 5% under the declared weight is held on its own". Receipt simulated, 5% placeholder; no weighbridge, no collusion check.
+- **Verifier:** Not run (see PR).
+- **Reviewed by:** —
+
+### L-026 · 2026-12-21 10:40 IST · T18 · claude/project-thread-jn0ufu
+- **Files:** `backend/src/escrow.js`, `backend/src/app.js`, `backend/test/escrow.test.js`, `backend/test/api.test.js`
+- **What:** `confirmFlag(client, flagId, { creditIds })` and `POST /api/flags/:id/confirm { creditIds }`: claws back only the named credits, each pending/matured and held by this flag, else 400 and nothing changes; missing list is 400; the flag's other credits are released from it. Still one SQL statement.
+- **Why:** T18; weakness review items 5 and 11; D34 (amends D17).
+- **Tests:** RED first: 5 new escrow tests failed (7 failures incl. updated callers). Then `escrow.test.js` 21/21 (incl. honest credit released, refusals change nothing, lot-level flag claws back only its lot, one-statement check still 1 write); `api.test.js` covers 400 without list / with an unheld credit.
+- **Claims affected:** "One fraud claws back every credit in the ward" (weakness review item 11) is no longer true; stage answer in `docs/demo-script.md` updated.
+- **Verifier:** Not run (see PR).
+- **Reviewed by:** —
+
+### L-027 · 2026-12-21 10:50 IST · T19 · claude/project-thread-jn0ufu
+- **Files:** `backend/db/migrations/012_lot_log_entries.sql`, `backend/src/syntheticData.js`, `backend/src/escrow.js`, `backend/test/lot-log.test.js`, `backend/test/demo-reset.test.js`
+- **What:** A `BEFORE INSERT` trigger on `lots` writes one `ward_tonnage_logs` row per lot (ward, IST scan date, kg/1000 to 3 dp) and sets `lots.log_entry_id` (NOT NULL, unique; backfilled; caller can't set it; ward/weight/scan time/link fixed). `auditWindow` and the demo injection ignore lot rows. `listCredits` returns `log_entry_id`. Demo-reset test now scans before injecting and expects 145 removed rows (144 + the lot).
+- **Why:** T19; weakness review item 1; D35.
+- **Tests:** RED first: 3 of 5 in `lot-log.test.js` failed. Then 5/5, incl. 30 × 10 t lots on one day getting a small synthetic ward flagged and their credits held. Injection exclusion: with it removed, `demo-reset.test.js` fails (different draw); with it, 5/5. Beat-2 check script: q = 6.71128 × 10⁻⁴⁶, 79 hints, with and without the beat-1 lot (without the exclusion: 1.0 × 10⁻³⁵, 67 hints).
+- **Claims affected:** "The audit checks the lot that earns the credit" is now true in the sense of D35 (lot rows are in the audited log), not as a per-collector audit.
+- **Verifier:** Not run (see PR).
+- **Reviewed by:** —
+
+### L-028 · 2026-12-21 11:00 IST · T17/T18 dashboard and rehearsal · claude/project-thread-jn0ufu
+- **Files:** `frontend/src/App.jsx`, `frontend/src/api.js`, `frontend/src/format.js`, `frontend/src/styles.css`, `frontend/src/components/EscrowLedger.jsx`, `frontend/src/components/LotScanner.jsx`, `frontend/src/components/WardIntegrity.jsx`, `backend/scripts/demo-rehearsal.js`
+- **What:** Scanner records a simulated MRF receipt after each scan (default matches; "20% less"; or later), with the placeholder labels from `/api/meta`. Ledger: MRF receipt column (record buttons, result, inspect/confirm/clear for a receipt flag), held reason names the flag type. Ward flag Confirm opens a picker of held credits (nothing pre-ticked) and settles escrow afterwards. Rehearsal: receipts after the scans, a second collector's lot in SYN-W27 held then released, a 20%-short receipt held and clawed back.
+- **Why:** T17, T18; D33, D34; D7 beats still the fixed target.
+- **Tests:** `npm run build` OK. Built dashboard on :4000 in Chromium (Playwright): reset, scan (matching receipt), scan (20% short → flag #1 on that lot), clean audit, inject, re-audit (SYN-W27 q = 6.7 × 10⁻⁴⁶), confirm picker ticking one credit claws back only it; no page errors. `demo:rehearse` passed.
+- **Claims affected:** Run sheet beat 2 step 5 wording; new optional step 6.
+- **Verifier:** Not run (see PR).
+- **Reviewed by:** —
+
+### L-029 · 2026-12-21 11:05 IST · T17-T19 docs · claude/project-thread-jn0ufu
+- **Files:** `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`, `docs/demo-script.md`, `README.md`
+- **What:** D33, D34, D35 and index lines; notes on D12 and D17 pointing to them; T17-T19 in Phase 9; run sheet: receipt default, confirm picker wording, optional short-receipt step, two judge answers rewritten; README summary, placeholder list, test counts (163 backend, 158 engine).
+- **Why:** T17-T19; D33-D35.
+- **Tests:** Docs only; numbers quoted come from the runs in L-025..L-028.
+- **Claims affected:** Judge answers "How does a problem in the ward's log affect this lot's credit?" and new "What stops a collector lying about their own lot's weight?" state the simulated receipt, placeholder tolerance and collusion limit.
+- **Verifier:** Not run (see PR).
+- **Reviewed by:** —

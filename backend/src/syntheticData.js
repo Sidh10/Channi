@@ -15,7 +15,7 @@ const LOG_CHUNK = 20000;
 
 // Everything the demo writes on top of the seeded wards and trip rows. Reset clears all of it.
 export const ACTIVITY_TABLES =
-  'stub_payout_shares, stub_payouts, credit_events, credits, lots, photo_scans, audit_flags, ward_audit_scores, audit_runs';
+  'stub_payout_shares, stub_payouts, credit_events, credits, mrf_receipts, lots, photo_scans, audit_flags, ward_audit_scores, audit_runs';
 
 async function insertLogs(client, wardIds, logs, { tamper = false } = {}) {
   let inserted = 0;
@@ -161,12 +161,15 @@ export async function injectTamper(db, { wardCode, kind, placement = 'spread', f
   const ward = await db.query('SELECT id FROM wards WHERE ward_code = $1', [wardCode]);
   if (ward.rowCount === 0) throw new ValidationError(`unknown ward ${wardCode}`);
   // Only the current audit window: phantom entries land on its days and are sized from its rows,
-  // never from the seeded past windows.
+  // never from the seeded past windows. Lot rows (D35) are left out, so the demo injection is sized
+  // from and drawn like the ward's own trips whatever lots were scanned first (same 144 rows, D14).
   const win = await auditWindow(db);
   const logs = await db.query(
     `SELECT id AS entry_id, $2::text AS ward_code, to_char(entry_date, 'YYYY-MM-DD') AS entry_date,
             tonnage::float8 AS tonnage
-     FROM ward_tonnage_logs WHERE ward_id = $1 AND entry_date BETWEEN $3::date AND $4::date ORDER BY id`,
+     FROM ward_tonnage_logs t WHERE ward_id = $1 AND entry_date BETWEEN $3::date AND $4::date
+       AND NOT EXISTS (SELECT 1 FROM lots l WHERE l.log_entry_id = t.id)
+     ORDER BY id`,
     [ward.rows[0].id, wardCode, win.start, win.end]
   );
   if (logs.rowCount === 0) throw new ValidationError(`ward ${wardCode} has no entries in the audit window`);
@@ -181,12 +184,15 @@ export async function injectTamper(db, { wardCode, kind, placement = 'spread', f
 }
 
 // The latest AUDIT_WINDOW_DAYS days of the log (by entry date), plus the whole log's range.
+// Rows written by lots (D35) don't set the range: a lot scanned after the ward log ends must not
+// drag the window onto days that have only that lot. Lots inside the window are audited with it.
 export async function auditWindow(db) {
   const { rows } = await db.query(
     `SELECT to_char(max(entry_date) - ($1::int - 1), 'YYYY-MM-DD') AS start,
             to_char(max(entry_date), 'YYYY-MM-DD') AS end,
             to_char(min(entry_date), 'YYYY-MM-DD') AS log_start
-     FROM ward_tonnage_logs`,
+     FROM ward_tonnage_logs t
+     WHERE NOT EXISTS (SELECT 1 FROM lots l WHERE l.log_entry_id = t.id)`,
     [AUDIT_WINDOW_DAYS]
   );
   const r = rows[0];

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CHECK_LABEL, FLAG_STATUS_LABEL, fmtDemoDate, fmtQ } from '../format.js';
+import { CHECK_LABEL, FLAG_STATUS_LABEL, fmtDemoDate, fmtNum, fmtQ } from '../format.js';
 
 const KIND_LABEL = {
   round: 'Rounded phantom entries',
@@ -35,8 +35,41 @@ function HistoryNote({ metrics }) {
   );
 }
 
-function FlagRow({ flag, metrics, onAction, busy }) {
+// Confirm claws back only the credits the inspector ticks (D34); the others this flag holds are
+// released from it. Nothing is ticked by default: the ward-level evidence doesn't say which lot cheated.
+function ConfirmPicker({ flag, held, onAction, onCancel, busy }) {
+  const [chosen, setChosen] = useState([]);
+  const toggle = (id) => setChosen((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
+  return (
+    <div className="confirm-picker">
+      <div className="fine">Tick the credits to claw back. The other credits this flag holds are released from it (another open flag may still hold them).</div>
+      {held.length === 0 ? <div className="muted">This flag holds no credits.</div> : (
+        <ul className="pick-list">
+          {held.map((c) => (
+            <li key={c.id}>
+              <label className="check">
+                <input type="checkbox" checked={chosen.includes(c.id)} onChange={() => toggle(c.id)} />
+                {' '}credit #{c.id} · lot …{c.lot_code.split('-').at(-1)} · {fmtNum(c.credit_value)} credits
+                {c.mrf_receipt ? (c.mrf_receipt.within_tolerance ? ' · MRF receipt matches' : ` · MRF receipt ${fmtNum(c.mrf_receipt.shortfall_pct)}% short`) : ' · no MRF receipt yet'}
+              </label>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flag-actions">
+        <button className="danger" onClick={() => onAction('confirm', flag, chosen)} disabled={busy}>
+          Confirm flag · claw back {chosen.length} credit{chosen.length === 1 ? '' : 's'}
+        </button>
+        <button onClick={onCancel} disabled={busy}>Cancel</button>
+      </div>
+    </div>
+  );
+}
+
+function FlagRow({ flag, metrics, credits, onAction, busy }) {
   const active = flag.status === 'open' || flag.status === 'under_inspection';
+  const [picking, setPicking] = useState(false);
+  const held = credits.filter((c) => c.held && c.holding_flag_ids.includes(flag.id));
   return (
     <div className={`flag flag-${flag.status}`}>
       <div className="flag-line">
@@ -46,18 +79,19 @@ function FlagRow({ flag, metrics, onAction, busy }) {
       </div>
       <Hints hints={flag.hints} />
       {flag.check_type === 'history' && <HistoryNote metrics={metrics} />}
-      {active && (
+      {active && !picking && (
         <div className="flag-actions">
           {flag.status === 'open' && <button onClick={() => onAction('inspect', flag)} disabled={busy}>Start inspection</button>}
-          <button className="danger" onClick={() => onAction('confirm', flag)} disabled={busy}>Confirm → claw back credits</button>
+          <button className="danger" onClick={() => setPicking(true)} disabled={busy}>Confirm → choose credits to claw back ({held.length} held)</button>
           <button onClick={() => onAction('clear', flag)} disabled={busy}>Clear (data genuine)</button>
         </div>
       )}
+      {active && picking && <ConfirmPicker flag={flag} held={held} onAction={onAction} onCancel={() => setPicking(false)} busy={busy} />}
     </div>
   );
 }
 
-export default function WardIntegrity({ audit, wards, defaultWard, busy, onRunAudit, onInject, onFlagAction }) {
+export default function WardIntegrity({ audit, wards, credits = [], defaultWard, busy, onRunAudit, onInject, onFlagAction }) {
   const [wardCode, setWardCode] = useState(defaultWard);
   const [kind, setKind] = useState('round');
   const [placement, setPlacement] = useState('spread');
@@ -118,7 +152,7 @@ export default function WardIntegrity({ audit, wards, defaultWard, busy, onRunAu
                     <td>
                       {w.flagged ? (
                         <div className="flags">
-                          {w.flags.map((f) => <FlagRow key={f.id} flag={f} metrics={w.metrics} onAction={onFlagAction} busy={busy} />)}
+                          {w.flags.map((f) => <FlagRow key={f.id} flag={f} metrics={w.metrics} credits={credits} onAction={onFlagAction} busy={busy} />)}
                         </div>
                       ) : <span className="ok">No anomaly at q ≤ 0.01</span>}
                     </td>
