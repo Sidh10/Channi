@@ -29,6 +29,8 @@ Tests:
 - `cd backend && npm test` (164 tests, on a separate `chhanni_test` database; needs the database server up);
 - `cd audit-engine && .venv\Scripts\python.exe -m pytest` (158 tests).
 
+GitHub Actions (`.github/workflows/ci.yml`, D37) runs both suites and the dashboard build on every pull request and every push to `main`; `change-ledger.yml` checks the ledger (D25).
+
 Reproducible detection report: `cd audit-engine && .venv\Scripts\python.exe -m chhanni_audit.run_detection` (several minutes; `--quick` for a smoke test, `--no-write` to print only).
 
 ## Layout
