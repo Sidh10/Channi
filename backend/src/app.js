@@ -17,7 +17,7 @@ import { NotFoundError, ValidationError, parseId, parseTimestamp, rejectNul } fr
 import { STUB_RATE_INR_PER_CREDIT, STUB_LABEL, PREMIUM_SHARES, SPLIT_LABEL } from './payouts.js';
 import {
   DEMO_SAMPLES, METHOD_LABEL, SOURCE_LABELS, STREAMS, VisionUnavailableError, photoUploadEnabled, scanPhoto, scanSample,
-  visionModel, visionProvider, visionTimeoutMs,
+  visionKeySet, visionModel, visionProvider, visionTimeoutMs,
 } from './photoScan.js';
 
 // Shown with any synthetic data the API returns (decisions.md D5).
@@ -80,6 +80,9 @@ export function createApp({ db = pool, staticDir = null, demoToken = process.env
       photoUpload: {
         enabled: photoUploadEnabled(), timeoutSeconds: Math.round(visionTimeoutMs() / 1000),
         provider: visionProvider(), model: visionModel(),
+        // Whether the chosen provider's API key is in the environment, so the hint names the right
+        // model (D31). Claude can also work through `ant auth login`, which this cannot see.
+        keySet: visionKeySet(),
       },
     });
   }));
@@ -161,7 +164,8 @@ export function createApp({ db = pool, staticDir = null, demoToken = process.env
 
   app.get('/api/audit/latest', wrap(async (_req, res) => {
     const latest = await latestAudit(db);
-    if (!latest) return res.status(404).json({ error: 'no finished audit run yet' });
+    // 204 rather than 404: "no audit yet" is a normal state, and a 404 shows as a console error (T22, D38).
+    if (!latest) return res.status(204).end();
     res.json({ dataNotice: DATA_NOTICE, ...latest });
   }));
 

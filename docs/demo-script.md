@@ -19,7 +19,7 @@ Use three terminals, each from the repo root.
 | 3 | `cd backend && npm run demo:rehearse` | no: preflight (migrations, Python engine, offline mode), then both beats, the photo samples and the own-history step through an in-process copy of the API on the demo database, asserting every outcome, then a reset. It must print `REHEARSAL PASSED` and then `stage API on :4000 is up; dashboard served at http://localhost:4000` |
 
 Then, in the browser:Then, in the browser:
-1. Open http://localhost:4000 (or :5173 if you used the Vite dev server). The window must be at least ~1100 px wide so both columns show side by side. If `.env` has `DEMO_TOKEN`, an **Operator token** box shows in the header: paste the token once and click Save (this browser remembers it). Without it, Reset, Inject, Run audit, the clock and flag buttons fail with "operator token required".
+1. Open http://localhost:4000 (or :5173 if you used the Vite dev server). The window must be at least ~1100 px wide so Scan a lot and Audit the ward logs show side by side; the escrow ledger and the activity log run full width below them. If `.env` has `DEMO_TOKEN`, an **Operator token** box shows in the header: paste the token once and click Save (this browser remembers it). Without it, Reset, Inject, Run audit, the clock and flag buttons fail with "operator token required".
 2. Click **Reset demo** and accept the browser's confirmation dialog. It takes about a second; the activity log says "Demo reset (fast, …)". "full" means it rebuilt the data (about 15 s), which is also fine.
 3. Check the screen:
    - the clock reads **Sun, 2 Aug, 2026, 10:00 am IST**;

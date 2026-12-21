@@ -217,6 +217,8 @@ export function visionProvider() {
   if (forced === 'gemini' || forced === 'claude') return forced;
   return process.env.GEMINI_API_KEY ? 'gemini' : 'claude';
 }
+export const visionKeySet = (provider = visionProvider()) =>
+  Boolean(provider === 'gemini' ? process.env.GEMINI_API_KEY : process.env.ANTHROPIC_API_KEY);
 export const visionModel = (provider = visionProvider()) => (provider === 'gemini' ? GEMINI_MODEL : VISION_MODEL);
 
 const useSample = 'Use a sample lot instead.';
