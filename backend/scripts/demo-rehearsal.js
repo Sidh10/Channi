@@ -121,7 +121,18 @@ async function rehearse(run) {
     assert.deepEqual([a.payout.status, a.payout.amount_inr, b.payout.amount_inr], ['simulated', 125, 80]);
     s.a = a.credit.id;
     s.b = b.credit.id;
-    return `${TARGET} mixed 125, ${CONTRAST} clean 80`;
+    s.lotA = a.lot.id;
+    s.lotB = b.lot.id;
+    // D35: each lot is also a trip row in its ward's log, so the audit checks it.
+    assert.ok(a.lot.log_entry_id && b.lot.log_entry_id, 'every lot enters the ward log');
+    return `${TARGET} mixed 125, ${CONTRAST} clean 80; ward log entries #${a.lot.log_entry_id}, #${b.lot.log_entry_id}`;
+  });
+
+  await step('simulated MRF receipts match the declared weights: no flag', async () => {
+    for (const [lotId, kg] of [[s.lotA, 250], [s.lotB, 80]]) {
+      const r = await call('POST', `/api/lots/${lotId}/mrf-receipt`, { receivedKg: kg, receivedAt: DEMO_START });
+      assert.deepEqual([r.receipt.within_tolerance, r.flag, r.receipt.source], [true, null, 'simulated']);
+    }
   });
 
   await step('clean audit flags no ward', async () => {
@@ -165,14 +176,39 @@ async function rehearse(run) {
     assert.equal(creditFor(credits, TARGET).held, true);
   });
 
-  await step('inspector confirms: held credit is clawed back, citing the flag', async () => {
+  await step(`another collector's lot in ${TARGET} is held by the same ward flag`, async () => {
+    const h = await call('POST', '/api/lots', { wardCode: TARGET, weightKg: 100, contaminationPct: 4, scannedAt: DEMO_START, collectorRef: 'SYN-COLLECTOR-02' });
+    await call('POST', `/api/lots/${h.lot.id}/mrf-receipt`, { receivedKg: 100, receivedAt: DEMO_START });
+    s.h = h.credit.id;
+    const { credits } = await call('GET', '/api/credits');
+    assert.deepEqual(credits.find((c) => c.id === s.h).holding_flag_ids, s.flags);
+  });
+
+  await step('inspector confirms and claws back only the named credit; the other collector is released', async () => {
     await call('POST', `/api/flags/${s.flags[0]}/inspect`);
-    const r = await call('POST', `/api/flags/${s.flags[0]}/confirm`);
+    const r = await call('POST', `/api/flags/${s.flags[0]}/confirm`, { creditIds: [s.a] });
     assert.deepEqual(r.clawedBack, [s.a]);
-    for (const id of s.flags.slice(1)) await call('POST', `/api/flags/${id}/confirm`);
+    for (const id of s.flags.slice(1)) await call('POST', `/api/flags/${id}/confirm`, { creditIds: [] });
     const { events } = await call('GET', `/api/credits/${s.a}/events`);
     assert.deepEqual(events.map((e) => e.to_state), ['pending', 'clawed_back']);
     assert.equal(events.at(-1).audit_flag_id, s.flags[0]);
+    const cycle = await call('POST', '/api/escrow/cycle', { now: AFTER_HOLD });
+    assert.deepEqual([cycle.matured, cycle.released], [[s.h], [s.h]]);
+    return `credit #${s.a} clawed back; credit #${s.h} (SYN-COLLECTOR-02) became tradable`;
+  });
+
+  await step(`a simulated MRF receipt 20% short holds only that lot; inspector claws it back`, async () => {
+    const c = await call('POST', '/api/lots', { wardCode: CONTRAST, weightKg: 200, contaminationPct: 4, scannedAt: DEMO_START });
+    const r = await call('POST', `/api/lots/${c.lot.id}/mrf-receipt`, { receivedKg: 160, receivedAt: DEMO_START });
+    assert.deepEqual([r.receipt.within_tolerance, r.receipt.shortfall_pct, r.flag.check_type], [false, 20, 'mrf_receipt']);
+    const cycle = await call('POST', '/api/escrow/cycle', { now: AFTER_HOLD });
+    assert.deepEqual([cycle.matured, cycle.released], [[], []]);
+    const { credits } = await call('GET', '/api/credits');
+    assert.deepEqual(credits.find((x) => x.id === c.credit.id).holding_flag_ids, [r.flag.id]);
+    assert.equal(credits.find((x) => x.id === s.b).state, 'tradable', 'the same ward-day lot with a matching receipt is untouched');
+    const done = await call('POST', `/api/flags/${r.flag.id}/confirm`, { creditIds: [c.credit.id] });
+    assert.deepEqual(done.clawedBack, [c.credit.id]);
+    return `flag #${r.flag.id} on lot ${c.lot.lot_code}: declared 200 kg, received 160 kg (simulated)`;
   });
 
   await step(`own history: phantom trips copied from ${HISTORY_TARGET}'s own loads (+50%) are caught by the history check alone`, async () => {

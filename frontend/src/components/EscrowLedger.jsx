@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from 'react';
 import { api } from '../api.js';
-import { BAND_LABEL, STATE_LABEL, fmtDemoDate, fmtNum, fmtSystem } from '../format.js';
+import { BAND_LABEL, CHECK_LABEL, STATE_LABEL, fmtDemoDate, fmtNum, fmtSystem } from '../format.js';
 
 function Timeline({ credit }) {
   const [events, setEvents] = useState(null);
@@ -20,7 +20,7 @@ function Timeline({ credit }) {
         <Fragment key={e.id}>
         {e.to_state === 'clawed_back' && e.audit_flag_id && (
           <li className="tl tl-held">
-            <strong>Held</strong> — audit flag #{e.audit_flag_id} was raised on this ward and date, so the credit could not mature or trade while it was inspected
+            <strong>Held</strong> — audit flag #{e.audit_flag_id} covered this lot, so the credit could not mature or trade while it was inspected
           </li>
         )}
         <li className={`tl tl-${e.to_state}`}>
@@ -32,7 +32,8 @@ function Timeline({ credit }) {
       ))}
       {credit.held && (
         <li className="tl tl-held">
-          <strong>Held</strong> — audit flag{credit.holding_flag_ids.length > 1 ? 's' : ''} #{credit.holding_flag_ids.join(', #')} open or under inspection on this ward and date; can't mature or trade until resolved
+          <strong>Held</strong> — {credit.holding_flags.map((f) => `#${f.id} ${CHECK_LABEL[f.check_type] ?? f.check_type}${f.lot_level ? ' (this lot only)' : ' (ward and date)'}`).join('; ')}
+          {' '}open or under inspection; can't mature or trade until resolved
           <span className="fine"> (since {fmtSystem(credit.held_since)} system time)</span>
         </li>
       )}
@@ -40,7 +41,40 @@ function Timeline({ credit }) {
   );
 }
 
-export default function EscrowLedger({ credits, meta, demoNow, onCycle, busy }) {
+// Simulated MRF receipt (D33): its result, or buttons to record one; a short receipt's own
+// lot-level flag gets its inspect / confirm / clear actions here (it is not in the ward table).
+function ReceiptCell({ credit: c, busy, onReceipt, onFlagAction }) {
+  const r = c.mrf_receipt;
+  const terminal = c.state === 'tradable' || c.state === 'clawed_back';
+  if (!r) {
+    if (terminal) return <span className="muted">none</span>;
+    return (
+      <div className="receipt-actions">
+        <span className="muted">Awaiting</span>
+        <button className="link" onClick={() => onReceipt(c, c.weight_kg)} disabled={busy}>matches</button>
+        <button className="link" onClick={() => onReceipt(c, Math.round(c.weight_kg * 80) / 100)} disabled={busy}>20% short</button>
+      </div>
+    );
+  }
+  const lotFlag = c.holding_flags.find((f) => f.lot_level && f.id === r.flag_id);
+  return (
+    <div>
+      {r.within_tolerance
+        ? <span className="ok" title="Simulated receipt">✓ {fmtNum(r.received_kg)} kg</span>
+        : <span className="error" title="Simulated receipt">{fmtNum(r.received_kg)} kg · {fmtNum(r.shortfall_pct)}% short</span>}
+      <div className="fine">simulated · flag {r.flag_id ? `#${r.flag_id}` : 'none'}</div>
+      {lotFlag && c.held && (
+        <div className="flag-actions">
+          {lotFlag.status === 'open' && <button className="link" onClick={() => onFlagAction('inspect', lotFlag)} disabled={busy}>Inspect</button>}
+          <button className="link danger" onClick={() => onFlagAction('confirm', lotFlag, [c.id])} disabled={busy}>Confirm → claw back</button>
+          <button className="link" onClick={() => onFlagAction('clear', lotFlag)} disabled={busy}>Clear</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function EscrowLedger({ credits, meta, demoNow, onCycle, busy, onReceipt, onFlagAction }) {
   // Moving time with nothing in escrow does nothing useful, and the app rewinds the clock on a
   // fresh dataset, so keep the time buttons off until a credit exists.
   const timeOff = busy || credits.length === 0;
@@ -59,7 +93,9 @@ export default function EscrowLedger({ credits, meta, demoNow, onCycle, busy }) 
       </header>
       <p className="fine">
         Credits wait in escrow for {hold?.value} days ({hold?.label}) before maturing, and become tradable only after an
-        audit covering the lot's ward and date has run. An open or under-inspection audit flag puts them on hold (badge "Held").
+        audit covering the lot's ward and date has run and the lot has its MRF receipt (simulated; one more than{' '}
+        {meta?.placeholders.mrfReceipt?.tolerancePct}% short opens a flag on that lot alone). An open or under-inspection audit flag
+        puts them on hold (badge "Held").
         Time buttons move the <em>simulated</em> demo clock and run the escrow cycle.
       </p>
 
@@ -69,7 +105,7 @@ export default function EscrowLedger({ credits, meta, demoNow, onCycle, busy }) 
         <div className="table-scroll">
           <table>
             <thead>
-              <tr><th>#</th><th>Lot</th><th>Ward</th><th title={meta?.placeholders.bandingSource}>Band (placeholder rule)</th><th className="num">Credits</th><th>State</th><th>Matures</th><th><span className="sr-only">Details</span></th></tr>
+              <tr><th>#</th><th>Lot</th><th>Ward</th><th title={meta?.placeholders.bandingSource}>Band (placeholder rule)</th><th className="num">Credits</th><th>State</th><th title="Simulated MRF receipt (D33)">MRF receipt</th><th>Matures</th><th><span className="sr-only">Details</span></th></tr>
             </thead>
             <tbody>
               {[...credits].reverse().map((c) => (
@@ -84,9 +120,10 @@ export default function EscrowLedger({ credits, meta, demoNow, onCycle, busy }) 
                     <td className="num">{fmtNum(c.credit_value)}</td>
                     <td>
                       <span className={`state state-${c.state}`}>{STATE_LABEL[c.state]}</span>
-                      {c.held && <span className="state state-held" title="An open or under-inspection audit flag covers this lot's ward and date">Held · flag #{c.holding_flag_ids.join(', #')}</span>}
+                      {c.held && <span className="state state-held" title="An open or under-inspection audit flag covers this lot">Held · flag #{c.holding_flag_ids.join(', #')}</span>}
                       {c.state === 'clawed_back' && <span className="fine"> flag #{c.clawback_flag_id}</span>}
                     </td>
+                    <td><ReceiptCell credit={c} busy={busy} onReceipt={onReceipt} onFlagAction={onFlagAction} /></td>
                     <td className={new Date(c.matures_at) <= new Date(demoNow) ? '' : 'muted'}>{fmtDemoDate(c.matures_at)}</td>
                     <td>
                       <button className="link" onClick={() => setOpen(open === c.id ? null : c.id)} aria-expanded={open === c.id}>
@@ -95,7 +132,7 @@ export default function EscrowLedger({ credits, meta, demoNow, onCycle, busy }) 
                     </td>
                   </tr>
                   {open === c.id && (
-                    <tr className="row-detail"><td colSpan={8}><Timeline key={`${c.id}-${c.state}-${c.held}`} credit={c} /></td></tr>
+                    <tr className="row-detail"><td colSpan={9}><Timeline key={`${c.id}-${c.state}-${c.held}`} credit={c} /></td></tr>
                   )}
                 </Fragment>
               ))}

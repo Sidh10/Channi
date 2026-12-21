@@ -18,7 +18,7 @@ One line per entry in `docs/decisions.md`. CLAUDE.md loads this index instead of
 - D14: What the audit catches and what may be claimed; moderate over-reporting NOT reliably caught.
 - D15: Banding is a rule-based placeholder (10% / 30% cut-offs are design parameters), labelled.
 - D16: Credits in clean-equivalent kg × placeholder quality factors (1.0 / 0.5 / 0.1).
-- D17: 28-day hold; flags hold, confirmed flags claw back; flag integrity in migration 005.
+- D17: 28-day hold; flags hold, confirmed flags claw back (only named credits since D34; receipt needed since D33); flag integrity in migration 005.
 - D18: Node ↔ Python via subprocess JSON; default demo injection sizes; hints are not "the tampered entries".
 - D19: One projector-first dashboard page; simulated demo clock; evidence shown as q.
 - D20: Earn-as-you-Sort stub (₹1/credit placeholder, schema-limited) and `npm run demo:rehearse`.
@@ -33,4 +33,7 @@ One line per entry in `docs/decisions.md`. CLAUDE.md loads this index instead of
 - D29: Own-history check live: 6 past windows seeded, audit = latest 28 days, past sent as daily totals; `pad` demo injection caught by history only; rehearsal step on SYN-W16.
 - D30: Stage hardening: checked fast reset (falls back to full reseed), `PHOTO_UPLOAD=off` offline mode, 20 s no-retry vision timeout, dashboard served on :4000, wider rehearsal.
 - D31: Gemini (`GEMINI_API_KEY`, default `gemini-3.5-flash-lite`) is the upload vision model, Claude optional; every failure a fast 503 to the samples; 429 pauses calls; saved answers per exact photo; free-tier data may train Google models.
-- D32: Hygiene: API on 127.0.0.1; DEMO_TOKEN guards reset/inject/flag/escrow/audit routes (not auth); npm audit fixed; one photo file per lot (migration 010); audit API fixed to the 28-day window.
+- D32: Hygiene: API on 127.0.0.1; DEMO_TOKEN guards reset/inject/flag/escrow/audit routes, and the MRF-receipt route since D33 (not auth); npm audit fixed; one photo file per lot (migration 010); audit API fixed to the 28-day window.
+- D33: Simulated MRF receipt per lot (migration 011): >5% short (placeholder) opens a lot-level flag holding only that lot; tradable needs the receipt; receipt typed in, not a weighbridge.
+- D34: Confirm takes `creditIds`: claws back only the named held credits; the rest are released from that flag.
+- D35: Every lot writes one trip row to its ward log (migration 012); audit window and demo injection ignore lot rows; beat-2 q unchanged.

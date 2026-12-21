@@ -45,7 +45,7 @@ Point at the dark banner.
 2. Drag the slider slowly from 5% to 20%, then to 45%. The value goes 250 → 125 → 25.
    *Optional (adds ~15 s):* click the **Unsorted bin bag** sample under *Scan by photo* instead of dragging to 45%. Say: "**This sample is an illustration with fixed counts:** 9 of its 20 items aren't plastic, so 45%." Then carry on from step 3, which moves the slider and turns it back into a manual estimate. Use the samples on stage unless the live upload passed `--check-upload` that day; uploads need `GEMINI_API_KEY` and the network (D24, D31).
    > "Same weight, different quality, different credit. The credit is weight times a quality factor. **The factors and the band cut-offs are placeholders we chose, not market prices or a standard.** The screen labels them."
-3. Set the slider to **12%** (Mixed) and click **Scan lot into escrow**.
+3. Set the slider to **12%** (Mixed). Leave **Simulated MRF receipt** on **MRF receives the declared weight** (the default; a short receipt before the audit would take flag #1) and click **Scan lot into escrow**.
 4. Switch the ward to **SYN-W01**, set **80 kg** and **4%**, and scan again.
    > "Each scan issues a credit into escrow. Earn-as-you-Sort fires a payout to the collector. **That payout is a sandbox stub: no money moves, and the rate is a placeholder.** The part above what a heavily contaminated lot would earn is the purity premium, shared 40% picker, 40% generator, 20% platform. That split is our placeholder design, not a statutory rate."
 
@@ -73,15 +73,25 @@ Point at the dark banner.
    - A light-orange note appears in the scanner saying the clock is past the end of the synthetic log. That is expected; ignore it.
 
    > "**The clock is simulated**, so we can jump past the 28-day escrow hold, which is also a placeholder. The clean ward's credit is released to tradable. The flagged ward's credit is still held."
-5. On SYN-W27's flag, click **Start inspection**, then **Confirm → claw back credits**.
+5. On SYN-W27's flag, click **Start inspection**, then **Confirm → choose credits to claw back**. Tick SYN-W27's credit and click **Confirm flag · claw back 1 credit**.
 
    **On screen:**
    - SYN-W27's credit shows **Clawed back** with flag #1 beside it;
    - its **History** shows pending → held → clawed back.
 
-   > "A statistical flag only holds the credit. **An inspector confirms before anything is clawed back**, so one false alarm can't destroy a legitimate credit. That's the escrow: hold, then mature, then settle, or claw back."
+   > "A statistical flag only holds the credit. **An inspector confirms before anything is clawed back**, so one false alarm can't destroy a legitimate credit. The inspector names which credits to claw back; any other collector's credit in that ward is released, not wiped. That's the escrow: hold, then mature, then settle, or claw back."
 
-6. *Optional (adds ~30 s): own history.* In **Demo tampering**, pick **SYN-W16 · Phantom trips copied from its own loads (+50%)** and click **Inject into log**, then **Run audit**.
+   The rehearsal also checks this with a second collector's lot in SYN-W27: it is held by flag #1, not ticked, and becomes tradable (D34).
+
+6. *Optional (adds ~30 s): the lot itself is checked.* Set ward **SYN-W01**, **200 kg**, **4%**, pick **Simulated MRF receipt: MRF receives 20% less**, and click **Scan lot into escrow**.
+
+   **On screen:** the new credit shows **Held** and, under **MRF receipt**, "160 kg · 20% short", with its own flag; SYN-W01's first credit is untouched.
+
+   > "Every lot is also an entry in its ward's log, so lots dated inside the audit window are checked with the rest of the ward's data, though a few lots can't move a ward's statistics on their own. And when the recycling facility weighs it in, a lot that arrives well under the declared weight is held on its own, without touching anyone else's credit. **The facility's received weight is simulated here, and the 5% tolerance is a placeholder.**"
+
+   Click **Confirm → claw back** in its **MRF receipt** cell to finish, or leave it held.
+
+7. *Optional (adds ~30 s): own history.* In **Demo tampering**, pick **SYN-W16 · Phantom trips copied from its own loads (+50%)** and click **Inject into log**, then **Run audit**.
 
    **On screen:**
    - SYN-W16 flagged by **Jump vs its own past months** only, "Reported 1.63× its own forecast";
@@ -130,7 +140,8 @@ Point at the dark banner.
 - **"Is this real data?"** No. The ward data is synthetic and scaled to the verified 11,862 TPD total from the CRDT/IIT Delhi MCD proposal. We also ran the Benford check on CPCB's published state-wise figures, and found no red flags. That test is weak (36 states) and isn't evidence about ward logs.
 - **"Why would real trip weights follow Benford's Law?"** That's an assumption we can't test without real trip logs. Our synthetic loads follow it by construction. If real loads only roughly follow it, the plain Benford test would false-alarm, so for real data we'd switch to comparing each ward with its peers (D12).
 - **"What doesn't it catch?"** Moderate inflation (10–50%), and fabricated entries spread over the month unless they're roughly 30% of a ward's entries. Rounding is caught from about 1.5% of a ward's entries. All of this is from synthetic tests (D14).
-- **"How does a problem in the ward's log affect this lot's credit?"** The audit checks the ward's trip log, not the lot itself. A credit is held when a flag covers its ward and scan date. The lot may be fine, but the reported tonnage it rests on is in question, so it waits for inspection (D17).
+- **"How does a problem in the ward's log affect this lot's credit?"** Each lot is also a trip entry in its ward's log, so the audit checks it with everything else (D35). A ward flag holds every credit in that ward and date range; the inspector then names which ones to claw back and the rest are released (D34). At demo scale a few lots among thousands of trips can't move a ward's statistics on their own, so this is not a per-collector audit.
+- **"What stops a collector lying about their own lot's weight?"** Two things, both shown on simulated data. The lot's weight goes into the ward log the audit checks (in a synthetic test, 300 t of lots declared into one small ward on one day was flagged; a single inflated lot would not be), and each credit needs a receipt from the recycling facility before it can trade: a receipt more than 5% under the declared weight holds that lot (D33). **The receipt is simulated (typed in), the 5% is a placeholder, and it can't catch a collector and facility who agree on a false weight.**
 - **"What does the scanner actually do?"** Two ways in. The operator can set a contamination estimate with the slider, or use a photo scan: it lists the visible items and takes the share that don't belong to the lot's declared stream, **by item count, not weight**. The four sample lots are illustrations with fixed counts; an uploaded photo is read by a general-purpose vision model whose accuracy on real lots we haven't measured. Either way, a transparent rule maps the estimate to one of three bands (D15, D24).
 - **"Why only three bands? Isn't computer vision good at this now?"** On industrial conveyor data it's much weaker than on lab datasets. A 2025 IEEE Access review (Thielmann et al.) reports Mask R-CNN at 87.2% mAP on a lab dataset (ReSORT-IT) versus 24.3% on industrial ZeroWaste data. In segmentation, DeepLabV3 scores 90.9% mIoU on TACO litter photos versus DeepLabV3+ at 52.1% on ZeroWaste. Newer detectors reach about 52 mAP on ZeroWaste (Abid et al., BMVC 2025): better, but still far from lab scores. So we only claim coarse bands (D2, D21).
 - **"Has anyone used Benford's Law like this before?"** Yes, to check the accuracy of self-reported US EPA Toxics Release Inventory lead emissions (Zahran et al. 2014). The authors validated it indirectly, by comparing emission categories where firms have more or less reporting discretion, not against confirmed fraud. So it's precedent, not proof that it catches fraud.

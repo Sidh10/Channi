@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './api.js';
-import { fmtDemo, fmtDemoDate, fmtNum, fmtSystem } from './format.js';
+import { fmtDemo, fmtDemoDate, fmtNum, fmtSystem, receiptLog } from './format.js';
 import LotScanner from './components/LotScanner.jsx';
 import EscrowLedger from './components/EscrowLedger.jsx';
 import WardIntegrity from './components/WardIntegrity.jsx';
@@ -124,18 +124,27 @@ export default function App() {
       + `(${fmtNum(s.fraction * 100, 1)}% of its ${fmtNum(s.target_ward_entries, 0)} entries, ${s.fraction_source} size). Run the audit next.`, 'warn');
   });
 
-  const flagAction = (action, flag) => act(async () => {
+  // creditIds (confirm only): the held credits the inspector chose to claw back (D34).
+  const flagAction = (action, flag, creditIds = []) => act(async () => {
     if (action === 'inspect') {
       await api.inspectFlag(flag.id);
       log(`Flag #${flag.id}: inspection started. Covered credits stay held.`);
     } else if (action === 'confirm') {
-      const r = await api.confirmFlag(flag.id);
-      log(`Flag #${flag.id} confirmed on inspection: ${r.clawedBack.length} credit${r.clawedBack.length === 1 ? '' : 's'} clawed back${r.clawedBack.length ? ` (#${r.clawedBack.join(', #')})` : ''}.`, 'error');
+      const r = await api.confirmFlag(flag.id, creditIds);
+      log(`Flag #${flag.id} confirmed on inspection: ${r.clawedBack.length} credit${r.clawedBack.length === 1 ? '' : 's'} clawed back${r.clawedBack.length ? ` (#${r.clawedBack.join(', #')})` : ''}; `
+        + 'any other credits it held are released from this flag.', 'error');
+      await settle();
     } else {
       await api.clearFlag(flag.id);
       log(`Flag #${flag.id} cleared: data found genuine, hold lifted unless another flag covers it.`);
       await settle();
     }
+  });
+
+  // Simulated MRF receipt (D33) for a lot already in escrow.
+  const recordReceipt = (credit, receivedKg) => act(async () => {
+    const r = await api.mrfReceipt(credit.lot_id, { receivedKg, receivedAt: demoNow });
+    log(...receiptLog(credit.lot_code, r));
   });
 
   const reset = () => {
@@ -176,7 +185,8 @@ export default function App() {
         <div className="col">
           <LotScanner key={`scanner-${resetKey}`} wards={wards} meta={meta} demoNow={demoNow} defaultWard={defaultWard} onScanned={reload} log={log}
             appBusy={busy} outsideWindow={outsideWindow} />
-          <EscrowLedger key={`ledger-${resetKey}`} credits={credits} meta={meta} demoNow={demoNow} onCycle={advance} busy={busy} />
+          <EscrowLedger key={`ledger-${resetKey}`} credits={credits} meta={meta} demoNow={demoNow} onCycle={advance} busy={busy}
+            onReceipt={recordReceipt} onFlagAction={flagAction} />
           <section className="card" aria-live="polite">
             <header className="card-head"><h2>Activity</h2></header>
             {activity.length === 0 ? <p className="muted">Actions you take appear here.</p> : (
@@ -191,7 +201,7 @@ export default function App() {
           </section>
         </div>
         <div className="col">
-          <WardIntegrity key={`wards-${resetKey}`} audit={audit} wards={wards} defaultWard={defaultWard} busy={busy}
+          <WardIntegrity key={`wards-${resetKey}`} audit={audit} wards={wards} credits={credits} defaultWard={defaultWard} busy={busy}
             onRunAudit={runAudit} onInject={inject} onFlagAction={flagAction} />
         </div>
       </main>
