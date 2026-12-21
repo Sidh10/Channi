@@ -310,9 +310,18 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 
 ### L-029 · 2026-12-21 11:05 IST · T17-T19 docs · claude/project-thread-jn0ufu
 - **Files:** `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`, `docs/demo-script.md`, `README.md`
-- **What:** D33, D34, D35 and index lines; notes on D12 and D17 pointing to them; T17-T19 in Phase 9; run sheet: receipt default, confirm picker wording, optional short-receipt step, two judge answers rewritten; README summary, placeholder list, test counts (163 backend, 158 engine).
+- **What:** D33, D34, D35 and index lines; notes on D12 and D17 pointing to them; T17-T19 in Phase 9; run sheet: receipt default, confirm picker wording, optional short-receipt step, two judge answers rewritten; README summary, placeholder list, test counts (158 engine; backend count updated in L-030).
 - **Why:** T17-T19; D33-D35.
 - **Tests:** Docs only; numbers quoted come from the runs in L-025..L-028.
 - **Claims affected:** Judge answers "How does a problem in the ward's log affect this lot's credit?" and new "What stops a collector lying about their own lot's weight?" state the simulated receipt, placeholder tolerance and collusion limit.
 - **Verifier:** Not run (see PR).
+- **Reviewed by:** —
+
+### L-030 · 2026-12-21 11:25 IST · T17-T19 verifier follow-ups · claude/project-thread-jn0ufu
+- **Files:** `backend/src/mrfReceipts.js`, `backend/test/mrf-receipt.test.js`, `docs/demo-script.md`, `docs/decisions-index.md`, `README.md`
+- **What:** demo-verifier's non-blocking points: a receipt on a lot whose credit is already tradable or clawed back is refused (409; it would open a flag that holds nothing); boundary-rounding comment corrected; run-sheet step 6 and README no longer say every lot is audited (only lots inside the audit window, and a few lots can't move a ward's statistics); judge answer quotes the tested case (300 t of lots in one small synthetic ward on one day) instead of "gross over-declaration shows as a spike"; index lines for D17 and D32 point to D33/D34; README backend test count 164.
+- **Why:** T17-T19; D33, D35; demo-verifier report on a721927.
+- **Tests:** `mrf-receipt.test.js` 11/11; full backend suite 164/164; `demo:rehearse` passed.
+- **Claims affected:** Narrowed two stage sentences (step 6, judge answer).
+- **Verifier:** demo-verifier on a721927: no blocking issues; non-blocking 1-4 and 6 fixed here, 5 (lot flag's ward_id not cross-checked; no effect on holds) left as is.
 - **Reviewed by:** —

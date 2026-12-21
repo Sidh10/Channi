@@ -155,6 +155,16 @@ test('bad receipts are refused', () =>
     await assert.rejects(recordMrfReceipt(c, { lotId, receivedKg: 100, receivedAt: RECEIVED }), (e) => e.status === 409);
   }));
 
+test('no receipt once the credit is settled (tradable or clawed back)', () =>
+  withTx(async (c) => {
+    const w = await ward(c);
+    const { lotId, credit } = await lotWithCredit(c, w);
+    await c.query(`INSERT INTO audit_runs (engine_version, period_start, period_end, finished_at) VALUES ('t', $1, $2, now())`, [PERIOD.start, PERIOD.end]);
+    await c.query(`UPDATE credits SET state = 'matured' WHERE id = $1`, [credit.id]);
+    await c.query(`UPDATE credits SET state = 'tradable' WHERE id = $1`, [credit.id]);
+    await assert.rejects(recordMrfReceipt(c, { lotId, receivedKg: 10, receivedAt: RECEIVED }), (e) => e.status === 409 && /already tradable/.test(e.message));
+  }));
+
 test('receipts are immutable and only simulated', () =>
   withTx(async (c) => {
     const { lotId } = await lotWithCredit(c, await ward(c));

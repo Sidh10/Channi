@@ -38,17 +38,23 @@ export async function recordMrfReceipt(client, { lotId, receivedKg, receivedAt }
   const lot = await client.query(
     `SELECT l.id, l.ward_id, l.weight_kg, l.scanned_at, l.lot_code,
             (l.scanned_at AT TIME ZONE $2)::date::text AS scan_day,
-            EXISTS (SELECT 1 FROM mrf_receipts r WHERE r.lot_id = l.id) AS has_receipt
+            EXISTS (SELECT 1 FROM mrf_receipts r WHERE r.lot_id = l.id) AS has_receipt,
+            (SELECT c.state FROM credits c WHERE c.lot_id = l.id) AS credit_state
      FROM lots l WHERE l.id = $1 FOR UPDATE OF l`,
     [id, LOCAL_TZ]
   );
   if (lot.rowCount === 0) throw new NotFoundError(`lot ${id} not found`);
   const l = lot.rows[0];
   if (l.has_receipt) throw new ConflictError(`lot ${id} already has an MRF receipt; receipts are immutable`);
+  // A settled credit can't be held any more, so a receipt now would open a flag that holds nothing.
+  if (l.credit_state === 'tradable' || l.credit_state === 'clawed_back') {
+    throw new ConflictError(`lot ${id}'s credit is already ${l.credit_state}; a receipt can no longer change it`);
+  }
   if (at < l.scanned_at) throw new ValidationError(`receivedAt ${at.toISOString()} is before the lot was scanned`);
 
   const declared = Number(l.weight_kg);
-  // Cents, as integers, so the tolerance comparison is exact at the boundary (e.g. 95.00 of 100.00 = 5%).
+  // Rounded to 2 dp first, and the rounded value is what is stored and compared (the DB CHECK uses it
+  // too), so 95.00 of 100.00 is exactly 5% and passes; a true shortfall just under 5.005% also passes.
   const shortfallPct = Math.round(((declared - kg) / declared) * 10000) / 100;
   const within = shortfallPct <= MRF_TOLERANCE_PCT;
 

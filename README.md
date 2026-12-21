@@ -2,7 +2,7 @@
 
 Quality-weighted recycling credits with a statistical audit layer, built for WasteChakra 2026 Round 2 (Team TREX).
 
-A lot is banded by contamination (clean / mixed / heavily contaminated) and priced into credits. Credits wait in escrow while a statistical audit checks the ward's reported tonnage log: Benford first-digit test, round-number excess, socio-economic baseline and single-day spikes. A flag holds the credit. An inspector confirms the flag and names which held credits to claw back (the rest are released), or clears it (which releases them; D34). Every lot is also a trip entry in its ward's log, so the audit checks it (D35), and a credit needs a simulated MRF receipt before it can trade: one more than 5% (placeholder) under the declared weight holds that lot alone (D33).
+A lot is banded by contamination (clean / mixed / heavily contaminated) and priced into credits. Credits wait in escrow while a statistical audit checks the ward's reported tonnage log: Benford first-digit test, round-number excess, socio-economic baseline and single-day spikes. A flag holds the credit. An inspector confirms the flag and names which held credits to claw back (the rest are released), or clears it (which releases them; D34). Every lot is also a trip entry in its ward's log, so lots dated inside the audit window are audited with it, though a few lots can't move a ward's statistics (D35), and a credit needs a simulated MRF receipt before it can trade: one more than 5% (placeholder) under the declared weight holds that lot alone (D33).
 
 **Honesty notes:**
 - All ward, log and lot data is **synthetic**. It is calibrated to one verified figure, the CRDT/IIT Delhi 11,862 TPD (`docs/data-sources.md`).
@@ -26,7 +26,7 @@ Or build the dashboard once (`cd frontend && npm run build`) and skip terminal 3
 To rehearse both demo beats with every outcome asserted, run `cd backend && npm run demo:rehearse`. `npm run demo:reset` restores the clean demo data in about a second without the API. For a stage with no network, set `PHOTO_UPLOAD=off` in `.env`. The presenter's run sheet is **`docs/demo-script.md`**.
 
 Tests:
-- `cd backend && npm test` (163 tests, on a separate `chhanni_test` database);
+- `cd backend && npm test` (164 tests, on a separate `chhanni_test` database);
 - `cd audit-engine && .venv\Scripts\python.exe -m pytest` (158 tests).
 
 Reproducible detection report: `cd audit-engine && .venv\Scripts\python.exe -m chhanni_audit.run_detection`.
