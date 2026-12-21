@@ -353,6 +353,26 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Reviewed by:** —
 - **Note:** Numbered L-031 when opened on PR 9's branch; renumbered L-033 after PRs 8 and 9 merged (main 64d9471). Branch re-verified on that main before merge.
 
+### L-034 · 2026-12-21 16:05 IST · T21 CI safety net · claude/project-thread-bn7pxn
+- **Files:** `.github/workflows/ci.yml`, `README.md`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`
+- **What:** New GitHub Actions workflow `ci` with three parallel jobs on every pull request and push to `main`: audit-engine `pytest` (Python 3.13), backend `npm test` against a `postgres:17-alpine` service with the engine's requirements installed and `AUDIT_ENGINE_PYTHON` set, and the frontend `npm run build`. README names it; D37 and T21 added.
+- **Why:** T21; D37 (D25 ledger check stays as it is; D18 engine subprocess; D29/D30 why the rehearsal is not in CI).
+- **Tests:** Local, cloud container, same commands as the jobs: engine 158/158 (Python 3.13), backend 164/164 (Postgres 16 locally, 17 in CI), `npm run build` OK. CI result on the pull request: see Note.
+- **Claims affected:** None.
+- **Verifier:** Not run (CI config and docs only, no app change).
+- **Reviewed by:** —
+- **Note:** PR 11 first run (head 05eaf5f): all four checks green. engine 158 passed (1 min), backend 164/164 on Postgres 17 (4.5 min incl. installs), dashboard build OK (7 s), ledger OK.
+
+### L-035 · 2026-12-21 17:45 IST · T22 unslop UI pass and feature-check fixes · claude/project-thread-k5g0i3
+- **Files:** `frontend/src/App.jsx`, `frontend/src/styles.css`, `frontend/src/api.js`, `frontend/src/components/EscrowLedger.jsx`, `frontend/src/components/WardIntegrity.jsx`, `frontend/src/components/PhotoScan.jsx`, `backend/src/app.js`, `backend/src/photoScan.js`, `backend/test/api.test.js`, `backend/test/history.test.js`, `backend/test/gemini.test.js`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`, `docs/demo-script.md`, `docs/change-ledger.md`
+- **What:** Layout: scan and audit side by side (1 : 1.08), escrow ledger and activity full width below, so all nine ledger columns fit at 1100 and 1440 px (scrollWidth = clientWidth, measured); flag cards move to a full-width row under their ward, Result reads "Flagged · N check(s) below"; header clock and Reset share a height; tampering controls on their own row; ledger Ward and Matures no longer wrap; table cell padding 8 px; activity log as a time column plus text. Wording: activity log names each injection kind (pad = "phantom trips copied from the ward's own loads", no longer "fabricated"); upload hint names Gemini when it is the provider and otherwise says no GEMINI_API_KEY is set and Claude needs its own sign-in (`/api/meta` adds `photoUpload.keySet`). `GET /api/audit/latest` returns 204 instead of 404 before the first audit (no console error); test helpers accept an empty 204 body.
+- **Why:** T22; D38 (D36 look kept; D31 provider; D29 pad injection; D19 one projector-first page). Feature check screenshots `feature-check/ledger-cut-off-*.png` and `activity-pad-says-fabricated.png`.
+- **Tests:** Backend 165/165 (new `visionKeySet` test, reset test expects 204). `npm run build` OK. `demo:rehearse` passed. Built dashboard on :4000 in headless Chromium: reset, three scans (match / 20% short / later), rounded inject into SYN-W27, audit (q = 6.7 × 10⁻⁴⁶), then a pad inject on SYN-W16 with the confirm picker and History row open; no console errors or 4xx; before/after screenshots at 1440 and 1100 px; synthetic banner, simulated clock and placeholder tags visible.
+- **Claims affected:** None. Upload hint wording only; no number changed.
+- **Verifier:** Not run (UI layout and wording; no audit or claim change).
+- **Reviewed by:** —
+- **Note:** Numbered T22 / D38 / L-035 because open PR 11 (CI safety net) holds T21 / D37 / L-034; D37 is missing on main until PR 11 merges.
+
 ### L-036 · 2026-12-21 21:25 IST · T7/T8 backend · claude/project-thread-mj8398
 - **Files:** `backend/db/migrations/013_lot_stream_picker.sql`, `backend/src/lots.js`, `backend/src/escrow.js`, `backend/src/app.js`, `backend/test/lot-label.test.js`
 - **What:** Migration 013: `lots.swm_stream` (wet / dry / sanitary / special_care, default dry) and optional `lots.picker_id` (3-32 of A-Z, 0-9, hyphen), both CHECKed; trigger fixes lot_code, stream and picker ID at creation. `submitLot` takes `swmStream`, `pickerId` (trimmed, upper-cased, 400 if bad); the picker ID gets the simulated payout when no `collectorRef` is named. New read-only `GET /api/lots/by-code/:code` (case-insensitive; 400 on a non-code, 404 if unknown) returns the lot's credit, holds and receipt via `listCredits({ lotCode })`; `listCredits` rows now carry stream, picker ID and collector. `/api/meta` lists the streams and the picker-ID and label notes.

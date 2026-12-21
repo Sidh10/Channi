@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { CHECK_LABEL, FLAG_STATUS_LABEL, fmtDemoDate, fmtNum, fmtQ } from '../format.js';
 
 const KIND_LABEL = {
@@ -109,11 +109,12 @@ export default function WardIntegrity({ audit, wards, credits = [], defaultWard,
       </header>
 
       <div className="inject">
-        <span className="inject-title">Demo tampering:</span>
+        <span className="inject-title">Demo tampering</span>
+        <div className="inject-controls">
         <select value={target ?? ''} onChange={(e) => setWardCode(e.target.value)} aria-label="Ward to tamper">
           {wards.map((w) => <option key={w.ward_code} value={w.ward_code}>{w.ward_code}</option>)}
         </select>
-        <select value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Tamper kind">
+        <select className="inject-kind" value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Tamper kind">
           {Object.entries(KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
         <select value={kind === 'pad' ? 'spread' : placement} onChange={(e) => setPlacement(e.target.value)}
@@ -122,6 +123,7 @@ export default function WardIntegrity({ audit, wards, credits = [], defaultWard,
         </select>
         <button onClick={() => onInject({ wardCode: target, kind, placement: kind === 'pad' ? 'spread' : placement })}
           disabled={busy || !target}>Inject into log</button>
+        </div>
       </div>
       <p className="fine">
         Injection appends synthetic phantom entries to the ward's trip log in the current 28-day window, at the default size
@@ -135,7 +137,7 @@ export default function WardIntegrity({ audit, wards, credits = [], defaultWard,
           <div className="audit-summary">
             <span>Audit run #{audit.run.id} · window {fmtDemoDate(audit.run.periodStart)} – {fmtDemoDate(audit.run.periodEnd)}</span>
             <span className={nFlagged ? 'flag-count hot' : 'flag-count'}>{nFlagged} of {audit.wards.length} wards flagged</span>
-            <label className="check"><input type="checkbox" checked={flaggedOnly} onChange={(e) => setFlaggedOnly(e.target.checked)} /> flagged only</label>
+            <label className="check push-end"><input type="checkbox" checked={flaggedOnly} onChange={(e) => setFlaggedOnly(e.target.checked)} /> flagged only</label>
           </div>
           <div className="table-scroll tall">
             <table>
@@ -144,19 +146,29 @@ export default function WardIntegrity({ audit, wards, credits = [], defaultWard,
               </thead>
               <tbody>
                 {rows.map((w) => (
-                  <tr key={w.ward_code} className={w.flagged ? 'row-flagged' : ''}>
-                    <td>{audit.wards.indexOf(w) + 1}</td>
-                    <td className="nowrap" title={w.name}><strong>{w.ward_code}</strong></td>
-                    <td className="nowrap">{w.zone}</td>
-                    <td className="num mono">{fmtQ(wardQ(w))}</td>
-                    <td>
-                      {w.flagged ? (
-                        <div className="flags">
-                          {w.flags.map((f) => <FlagRow key={f.id} flag={f} metrics={w.metrics} credits={credits} onAction={onFlagAction} busy={busy} />)}
-                        </div>
-                      ) : <span className="ok">No anomaly at q ≤ 0.01</span>}
-                    </td>
-                  </tr>
+                  <Fragment key={w.ward_code}>
+                    <tr className={w.flagged ? 'row-flagged' : ''}>
+                      <td>{audit.wards.indexOf(w) + 1}</td>
+                      <td className="nowrap" title={w.name}><strong>{w.ward_code}</strong></td>
+                      <td className="nowrap">{w.zone}</td>
+                      <td className="num mono">{fmtQ(wardQ(w))}</td>
+                      <td>
+                        {w.flagged
+                          ? <span className="flagged-note">Flagged · {w.flags.length} check{w.flags.length === 1 ? '' : 's'} below</span>
+                          : <span className="ok">No anomaly at q ≤ 0.01</span>}
+                      </td>
+                    </tr>
+                    {/* Flag details get the full table width, so the evidence and actions never squeeze. */}
+                    {w.flagged && (
+                      <tr className="row-flagged row-flag-detail">
+                        <td colSpan={5}>
+                          <div className="flags">
+                            {w.flags.map((f) => <FlagRow key={f.id} flag={f} metrics={w.metrics} credits={credits} onAction={onFlagAction} busy={busy} />)}
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
                 ))}
               </tbody>
             </table>

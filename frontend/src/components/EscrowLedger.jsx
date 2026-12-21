@@ -91,7 +91,7 @@ export default function EscrowLedger({ credits, meta, demoNow, onCycle, busy, on
           <button onClick={() => onCycle(30)} disabled={timeOff}>+30 days</button>
         </div>
       </header>
-      <p className="fine">
+      <p className="fine measure">
         Credits wait in escrow for {hold?.value} days ({hold?.label}) before maturing, and become tradable only after an
         audit covering the lot's ward and date has run and the lot has its MRF receipt (simulated; one more than{' '}
         {meta?.placeholders.mrfReceipt?.tolerancePct}% short opens a flag on that lot alone). An open or under-inspection audit flag
@@ -119,7 +119,7 @@ export default function EscrowLedger({ credits, meta, demoNow, onCycle, busy, on
                         <div className="fine">{[c.swm_stream !== 'dry' && `${c.swm_stream.replace('_', ' ')} stream`, c.picker_id].filter(Boolean).join(' · ')}</div>
                       )}
                     </td>
-                    <td>{c.ward_code}</td>
+                    <td className="nowrap">{c.ward_code}</td>
                     <td><span className={`band band-${c.band}`} title={c.band_source === 'mock_rule_based' ? meta?.placeholders.bandingSource : c.band_source}>{BAND_LABEL[c.band]}</span>
                       <div className="fine">{c.photo_scan_source === 'vision_llm' ? `photo scan #${c.photo_scan_id} (vision model)`
                         : c.photo_scan_source === 'demo_sample' ? `photo scan #${c.photo_scan_id} (illustrated sample)` : 'slider estimate'}</div></td>
@@ -130,7 +130,7 @@ export default function EscrowLedger({ credits, meta, demoNow, onCycle, busy, on
                       {c.state === 'clawed_back' && <span className="fine"> flag #{c.clawback_flag_id}</span>}
                     </td>
                     <td><ReceiptCell credit={c} busy={busy} onReceipt={onReceipt} onFlagAction={onFlagAction} /></td>
-                    <td className={new Date(c.matures_at) <= new Date(demoNow) ? '' : 'muted'}>{fmtDemoDate(c.matures_at)}</td>
+                    <td className={`nowrap ${new Date(c.matures_at) <= new Date(demoNow) ? '' : 'muted'}`}>{fmtDemoDate(c.matures_at)}</td>
                     <td>
                       <button className="link" onClick={() => setOpen(open === c.id ? null : c.id)} aria-expanded={open === c.id}>
                         {open === c.id ? 'Hide' : 'History'}

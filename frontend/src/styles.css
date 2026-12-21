@@ -1,7 +1,9 @@
 /* Projector-first light theme: high contrast, large numerals, status always carried by text + colour.
    Direction (decisions.md D36): an inspector's ledger. Quiet graphite neutrals, one civic green accent,
    IBM Plex Sans for the interface and Plex Mono for every quantity, like figures on a weighbridge ticket.
-   Spacing sits on a 4 px grid; weights stay at 400-600; labels are sentence case. */
+   Spacing sits on a 4 px grid; weights stay at 400-600; labels are sentence case.
+   Layout (D38): the two demo beats side by side, then the escrow ledger and the activity log at full
+   width, so the ledger's nine columns fit without sideways scrolling from 1100 px up. */
 :root {
   color-scheme: light;
   --bg: #f4f5f3;
@@ -103,6 +105,8 @@ input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px;
   margin-bottom: 16px;
 }
 .top > div:first-child { flex: 1 1 320px; }
+.top-tools { display: flex; align-items: stretch; gap: 12px; flex-wrap: wrap; }
+.top-tools > button { padding: 8px 16px; }
 h1 { margin: 0; font-size: 32px; font-weight: 600; line-height: 1.15; letter-spacing: -0.01em; }
 .subtitle { margin: 4px 0 0; color: var(--muted); }
 
@@ -132,11 +136,26 @@ h1 { margin: 0; font-size: 32px; font-weight: 600; line-height: 1.15; letter-spa
 }
 .banner-error { background: var(--clawed-ink); }
 
-.grid { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 1100px) {
-  .grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+.grid {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "scan" "audit" "ledger" "activity";
 }
-.col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.area-scan { grid-area: scan; min-width: 0; }
+.area-audit { grid-area: audit; min-width: 0; }
+.area-ledger { grid-area: ledger; min-width: 0; }
+.area-activity { grid-area: activity; }
+.grid > div > .card { height: 100%; }
+@media (min-width: 1100px) {
+  .grid {
+    /* The audit table needs a little more room than the scanner for its five columns. */
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+    grid-template-areas: "scan audit" "ledger ledger" "activity activity";
+  }
+}
+/* Long explanatory lines stay readable inside full-width cards. */
+.measure { max-width: 112ch; }
 
 /* Cards */
 .card {
@@ -235,7 +254,7 @@ h1 { margin: 0; font-size: 32px; font-weight: 600; line-height: 1.15; letter-spa
 .table-scroll { overflow-x: auto; max-height: 360px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--r-control); }
 .table-scroll.tall { max-height: 640px; }
 table { width: 100%; border-collapse: collapse; font-size: 15px; }
-th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th, td { padding: 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 tbody tr:last-child td { border-bottom: none; }
 th {
   position: sticky; top: 0; z-index: 1;
@@ -252,6 +271,9 @@ tr.row-flagged td { background: #fdf6ee; }
 tr.row-flagged td:first-child, tr.row-held td:first-child { box-shadow: inset 3px 0 0 var(--held-ink); }
 tr.row-clawed td:first-child { box-shadow: inset 3px 0 0 var(--clawed-ink); }
 tr.row-detail td { background: var(--surface-2); }
+tr.row-flagged:not(.row-flag-detail) td { border-bottom: none; }
+tr.row-flag-detail td { padding: 0 12px 12px; }
+.flagged-note { color: var(--held-ink); font-weight: 500; white-space: nowrap; }
 
 .state { padding: 2px 8px; font-size: 13px; margin: 2px 4px 2px 0; }
 .state-pending { background: var(--pending-bg); color: var(--pending-ink); }
@@ -269,16 +291,18 @@ tr.row-detail td { background: var(--surface-2); }
 /* Ward integrity */
 .inject {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 8px;
-  align-items: center;
-  padding: 12px;
+  padding: 12px 16px;
   border: 1px dashed var(--held-line);
   background: #fefaf5;
   border-radius: var(--r-control);
 }
-.inject-title { font-weight: 600; color: var(--held-ink); margin-right: 4px; }
-.audit-summary { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 16px 0 8px; font-weight: 500; }
+.inject-title { font-size: 14px; font-weight: 600; color: var(--held-ink); }
+.inject-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.inject-kind { flex: 1 1 240px; }
+.push-end { margin-left: auto; }
+.audit-summary { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 16px 0 12px; font-weight: 500; }
 .flag-count { padding: 2px 8px; border-radius: var(--r-chip); background: var(--sunken); }
 .flag-count.hot { background: var(--held-bg); color: var(--held-ink); }
 .check { display: flex; gap: 8px; align-items: center; font-weight: 400; }
@@ -296,9 +320,10 @@ tr.row-detail td { background: var(--surface-2); }
 
 /* Activity */
 .activity { list-style: none; margin: 0; padding: 0; max-height: 240px; overflow-y: auto; }
+.act { display: grid; grid-template-columns: 112px minmax(0, 112ch); gap: 12px; align-items: baseline; }
 .act { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .act:last-child { border-bottom: none; }
-.act .fine { font-family: var(--mono); font-size: 12px; margin: 0 8px 0 0; }
+.act .fine { font-family: var(--mono); font-size: 12px; margin: 0; white-space: nowrap; }
 .act-warn { color: var(--held-ink); }
 .act-error { color: var(--clawed-ink); font-weight: 500; }
 
