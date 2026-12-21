@@ -325,3 +325,13 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Claims affected:** Narrowed two stage sentences (step 6, judge answer).
 - **Verifier:** demo-verifier on a721927: no blocking issues; non-blocking 1-4 and 6 fixed here, 5 (lot flag's ward_id not cross-checked; no effect on holds) left as is.
 - **Reviewed by:** —
+
+### L-031 · 2026-12-21 12:10 IST · T20 dashboard polish · claude/project-thread-5lp1sj
+- **Files:** `frontend/src/styles.css`, `frontend/src/main.jsx`, `frontend/package.json`, `frontend/package-lock.json`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`
+- **What:** Restyled the dashboard without touching components: IBM Plex Sans/Mono bundled via @fontsource (latin 400-600), mono tabular figures for quantities, graphite neutrals with one green accent, single 6 px chip shape, 4 px spacing grid, sentence-case table headers and labels, weights 400-600, hover/press states, left rule on held/flagged/clawed rows, equal-width columns so the escrow ledger no longer clips, `prefers-reduced-motion` respected. D36, T20.
+- **Why:** T20; D36 (D19 one projector-first page, D30 offline stage: fonts are bundled, no CDN).
+- **Tests:** `npm run build` OK. Backend 164/164. `demo:rehearse` passed. Built dashboard on :4000 in Chromium (Playwright): reset, photo sample scan, scan into escrow, inject, audit (SYN-W27 flagged, q = 6.7 × 10⁻⁴⁶), reset; before/after screenshots at 1600 and 1280 px; synthetic banner, simulated clock and placeholder tags visible in both.
+- **Claims affected:** None (no wording changed).
+- **Verifier:** Not run (CSS only).
+- **Reviewed by:** —
+

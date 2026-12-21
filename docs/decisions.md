@@ -345,3 +345,13 @@ D27 is the cleanup-credits entry on a parallel branch (PR 3); the number is rese
 - **Demo injection leaves lot rows out** of its sizing and draw, so beat 2 injects the same 144 rows whatever lots were scanned first. Checked: with the SYN-W27 beat-1 lot in the window, beat 2 still gives q ≈ 6.7 × 10⁻⁴⁶ and 79 hints, identical to before. Without this exclusion the lot row changed the draw and q became about 1.0 × 10⁻³⁵.
 - A test scans 30 lots of 10 t into one small synthetic ward on one day; the audit flags that ward and holds those credits.
 **Why:** It makes "the audit checks the data behind each credit" true at the lot level. What it doesn't do: at demo scale a few lots among thousands of trips can't move a ward's statistics, so a collector's moderate over-declaration is caught only by the MRF receipt (D33), not by the ward audit. Typed lot weights are usually round numbers, so many real lots would raise the round-number test; a real deployment would audit lots per collector instead (post-final).
+
+## D36 — Dashboard look: an inspector's ledger, bundled fonts
+**Context:** Sidh asked for a UI polish pass before the feature freeze (T20). The dashboard worked but read as a default template: system font, uppercase tracked labels, 700-800 weights, a mix of pill shapes, off-grid spacing, and the ledger table clipped its last columns at projector widths.
+**Decision:**
+- CSS and fonts only. No component, wording, route or behaviour changes, so the run sheet and rehearsal are untouched; every honesty label (synthetic banner, simulated clock, placeholder tags, simulated receipt/payout) keeps its place and stays visible.
+- IBM Plex Sans for the interface and IBM Plex Mono for quantities (credit figure, q values, clock, weights, timestamps), via `@fontsource/ibm-plex-sans` and `@fontsource/ibm-plex-mono` (OFL). They are bundled into `frontend/dist` by Vite, not loaded from a CDN, so the offline stage mode (D30) still renders them.
+- Quiet graphite neutrals, the existing green as the only accent, status colours unchanged in meaning; one chip shape (6 px) for band, state and flag labels; 4 px spacing grid; weights 400-600; sentence-case headers; `em` shown as weight, not italics; a left rule marks held, flagged and clawed-back rows in addition to their tint and text.
+- The two columns are now equal width (was 1 : 1.15) so the escrow ledger fits all nine columns at 1600 px.
+**Why:** Judges read the screen from a projector; one type family with mono figures and calmer chrome makes the credit figure, the flag and the q value the things that stand out. Bundled fonts keep the no-network stage promise.
+
