@@ -404,3 +404,5 @@ button.link.danger { color: var(--clawed-ink); }
 a { color: var(--accent); text-underline-offset: 2px; }
 a:hover { color: var(--accent-hover); text-decoration-thickness: 2px; }
 .lot-label dd.mono { font-size: inherit; }
+.lot-meta { white-space: normal; margin: 0; }
+.lot-picker { white-space: nowrap; }

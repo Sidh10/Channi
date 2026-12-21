@@ -113,7 +113,7 @@ export default function LotScanner({ wards, meta, demoNow, defaultWard, onScanne
       </div>
       <p className="fine scanner-fields-note">
         Stream: {meta?.placeholders.swmStreams?.label ?? 'recorded only'}. Picker ID: {meta?.placeholders.pickerId?.label ?? 'synthetic'};
-        the simulated payout goes to it.
+        the simulated payout goes to it when filled in.
       </p>
 
       <PhotoScan meta={meta} disabled={busy || appBusy} onResult={applyPhotoScan} log={log} />

@@ -224,7 +224,7 @@ The 24.3% is ZeroWaste's original baseline. The review's best ZeroWaste-f detect
 **Decision:**
 - The payout total is unchanged from D20 (credits × ₹1.00 placeholder), so beat 1 and the rehearsal are unaffected.
 - **Flat part** = the share of the payout that the lot would earn in the worst band (weight × the heavily contaminated factor, D16), paid to the collector. It doesn't depend on sorting quality.
-- **Purity premium** = everything above the flat part, split 40% picker (the collector), 40% generator (`SYN-GENERATOR-01` until lots record a generator, T7/T9), 20% platform. Rounded to the paisa, with the platform taking the remainder, so the parts always sum to the payout exactly. A heavily contaminated lot earns no premium.
+- **Purity premium** = everything above the flat part, split 40% picker (the collector), 40% generator (`SYN-GENERATOR-01` until lots record a generator, T9), 20% platform. Rounded to the paisa, with the platform taking the remainder, so the parts always sum to the payout exactly. A heavily contaminated lot earns no premium.
 - Stored in `stub_payout_shares` (migration 008): four rows per payout, `status = 'simulated'` only, immutable, and a deferred constraint trigger rejects a commit where a split payout's shares don't add up. Payouts recorded before 008 have no shares.
 - The dashboard and narration label it "placeholder split … not a statutory or agreed rate". Never call the flat part a statutory, EBWGR or CPCB value.
 **Why:** It shows who earns from better sorting without inventing a market price. Using the worst-band value as the floor reuses an existing placeholder instead of adding a new number. When the credit spec is confirmed, only the constants in `backend/src/payouts.js` change.
@@ -372,6 +372,7 @@ D27 is the cleanup-credits entry on a parallel branch (PR 3); the number is rese
 - `GET /api/audit/latest` returns 204 (no body) instead of 404 when no audit has finished, so a normal state no longer logs a console error. Clients map 204 to "no audit yet".
 - Everything else from D36 stands: no new colours or fonts, honesty labels (synthetic banner, simulated clock, placeholder tags, simulated receipt and payout) keep their wording and stay visible, demo flow and rehearsal unchanged.
 **Why:** The ledger is where beat 2 lands (Held, clawed back, tradable), so it must be readable in full at projector widths without scrolling; wording on screen must match what the code does (CLAUDE.md honesty rules).
+
 
 ## D39 — SWM stream, picker ID and a printable QR label per lot (pointer, not custody)
 **Context:** Tasklist T7 (S2) and T8 (S1): lots should record the SWM Rules 2026 source stream and the waste picker who brought them, and each lot should get a printable QR label. SPEC lists a "QR-tagged physical custody trail" and portal linkage as out of scope, so this must stay a label.

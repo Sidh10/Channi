@@ -116,7 +116,11 @@ export default function EscrowLedger({ credits, meta, demoNow, onCycle, busy, on
                       <a className="mono" href={`/lot/${c.lot_code}`} target="_blank" rel="noreferrer"
                         title={`${c.lot_code}: open the lot record and its printable QR label`}>…{c.lot_code.split('-').at(-1)}</a>
                       {(c.picker_id || c.swm_stream !== 'dry') && (
-                        <div className="fine">{[c.swm_stream !== 'dry' && `${c.swm_stream.replace('_', ' ')} stream`, c.picker_id].filter(Boolean).join(' · ')}</div>
+                        <div className="fine lot-meta">
+                          {c.swm_stream !== 'dry' && `${c.swm_stream.replace('_', ' ')} stream`}
+                          {c.swm_stream !== 'dry' && c.picker_id && ' · '}
+                          {c.picker_id && <span className="lot-picker">{c.picker_id}</span>}
+                        </div>
                       )}
                     </td>
                     <td className="nowrap">{c.ward_code}</td>
