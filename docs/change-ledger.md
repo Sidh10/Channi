@@ -271,3 +271,12 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Claims affected:** Adds the "Is this secure?" answer, which states the limits (no accounts or roles, typed-in weights, staged or re-taken photos pass).
 - **Verifier:** Not run. Not run on the stage laptop (Windows).
 - **Reviewed by:** —
+
+### L-025 · 2026-12-20 19:55 IST · README refresh (weakness-review item 4) · claude/project-thread-56yog1
+- **Files:** `README.md`, `docs/change-ledger.md`
+- **What:** README brought up to date with main after PR 7: five audit checks (adds own history), fixed 28-day audit window, Gemini as the default vision provider with Claude optional, one photo file per lot, HOST/DEMO_TOKEN rule and "not authentication", Vite proxy to 127.0.0.1:4000, rehearsal flags (`--runs`, `--check-upload`), detection-report flags, Linux/macOS notes, test counts 142 backend / 158 engine (were 115 / 130).
+- **Why:** Stale README found in the 15 Dec handover audit; wording follows D14, D28, D29, D31, D32. No new figure.
+- **Tests:** Fresh Linux run on main 04ad2e4 (system Postgres 16): engine 158/158, backend 142/142; `db:seed` then `demo:rehearse` PASSED (beat 2 q = 6.7e-46, own history q = 3.5e-9); `frontend npm run build`, `npm start` serves the dashboard on :4000 and logs "listening on http://127.0.0.1:4000 (this machine only)", not reachable on the container's other address; audit run with a period → 400; photo upload with no key → 503 "Use a sample lot" in 0.06 s; `demo:reset` 0.7 s; `run_detection --quick --no-write` completes (18 s). Windows commands not run here.
+- **Claims affected:** None new.
+- **Verifier:** Not run (docs only, no phase completion).
+- **Reviewed by:** —
