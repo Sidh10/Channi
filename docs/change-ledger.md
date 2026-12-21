@@ -353,6 +353,16 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Reviewed by:** —
 - **Note:** Numbered L-031 when opened on PR 9's branch; renumbered L-033 after PRs 8 and 9 merged (main 64d9471). Branch re-verified on that main before merge.
 
+### L-034 · 2026-12-21 16:05 IST · T21 CI safety net · claude/project-thread-bn7pxn
+- **Files:** `.github/workflows/ci.yml`, `README.md`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`
+- **What:** New GitHub Actions workflow `ci` with three parallel jobs on every pull request and push to `main`: audit-engine `pytest` (Python 3.13), backend `npm test` against a `postgres:17-alpine` service with the engine's requirements installed and `AUDIT_ENGINE_PYTHON` set, and the frontend `npm run build`. README names it; D37 and T21 added.
+- **Why:** T21; D37 (D25 ledger check stays as it is; D18 engine subprocess; D29/D30 why the rehearsal is not in CI).
+- **Tests:** Local, cloud container, same commands as the jobs: engine 158/158 (Python 3.13), backend 164/164 (Postgres 16 locally, 17 in CI), `npm run build` OK. CI result on the pull request: see Note.
+- **Claims affected:** None.
+- **Verifier:** Not run (CI config and docs only, no app change).
+- **Reviewed by:** —
+- **Note:** PR 11 first run (head 05eaf5f): all four checks green. engine 158 passed (1 min), backend 164/164 on Postgres 17 (4.5 min incl. installs), dashboard build OK (7 s), ledger OK.
+
 ### L-035 · 2026-12-21 17:45 IST · T22 unslop UI pass and feature-check fixes · claude/project-thread-k5g0i3
 - **Files:** `frontend/src/App.jsx`, `frontend/src/styles.css`, `frontend/src/api.js`, `frontend/src/components/EscrowLedger.jsx`, `frontend/src/components/WardIntegrity.jsx`, `frontend/src/components/PhotoScan.jsx`, `backend/src/app.js`, `backend/src/photoScan.js`, `backend/test/api.test.js`, `backend/test/history.test.js`, `backend/test/gemini.test.js`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`, `docs/demo-script.md`, `docs/change-ledger.md`
 - **What:** Layout: scan and audit side by side (1 : 1.08), escrow ledger and activity full width below, so all nine ledger columns fit at 1100 and 1440 px (scrollWidth = clientWidth, measured); flag cards move to a full-width row under their ward, Result reads "Flagged · N check(s) below"; header clock and Reset share a height; tampering controls on their own row; ledger Ward and Matures no longer wrap; table cell padding 8 px; activity log as a time column plus text. Wording: activity log names each injection kind (pad = "phantom trips copied from the ward's own loads", no longer "fabricated"); upload hint names Gemini when it is the provider and otherwise says no GEMINI_API_KEY is set and Claude needs its own sign-in (`/api/meta` adds `photoUpload.keySet`). `GET /api/audit/latest` returns 204 instead of 404 before the first audit (no console error); test helpers accept an empty 204 body.
