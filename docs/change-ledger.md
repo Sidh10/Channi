@@ -352,3 +352,39 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Verifier:** Not run (CSS only).
 - **Reviewed by:** —
 - **Note:** Numbered L-031 when opened on PR 9's branch; renumbered L-033 after PRs 8 and 9 merged (main 64d9471). Branch re-verified on that main before merge.
+
+### L-036 · 2026-12-21 21:25 IST · T7/T8 backend · claude/project-thread-mj8398
+- **Files:** `backend/db/migrations/013_lot_stream_picker.sql`, `backend/src/lots.js`, `backend/src/escrow.js`, `backend/src/app.js`, `backend/test/lot-label.test.js`
+- **What:** Migration 013: `lots.swm_stream` (wet / dry / sanitary / special_care, default dry) and optional `lots.picker_id` (3-32 of A-Z, 0-9, hyphen), both CHECKed; trigger fixes lot_code, stream and picker ID at creation. `submitLot` takes `swmStream`, `pickerId` (trimmed, upper-cased, 400 if bad); the picker ID gets the simulated payout when no `collectorRef` is named. New read-only `GET /api/lots/by-code/:code` (case-insensitive; 400 on a non-code, 404 if unknown) returns the lot's credit, holds and receipt via `listCredits({ lotCode })`; `listCredits` rows now carry stream, picker ID and collector. `/api/meta` lists the streams and the picker-ID and label notes.
+- **Why:** T7, T8; D39 (D26 picker = collector; D9 row-level guard; SPEC "Out of scope": no custody trail, no portal linkage).
+- **Tests:** RED first: `lot-label.test.js` failed on the missing export. Then 7/7. Full backend suite 171/171 (was 164).
+- **Claims affected:** New D39 wording only: label is a pointer, not custody; picker ID synthetic and unverified.
+- **Verifier:** Not run (see PR).
+- **Reviewed by:** —
+
+### L-037 · 2026-12-21 21:25 IST · T7/T8 dashboard · claude/project-thread-mj8398
+- **Files:** `frontend/src/components/LotPage.jsx`, `frontend/src/components/LotScanner.jsx`, `frontend/src/components/EscrowLedger.jsx`, `frontend/src/main.jsx`, `frontend/src/api.js`, `frontend/src/styles.css`, `frontend/package.json`, `frontend/package-lock.json`
+- **What:** Scanner: SWM 2026 stream select (default Dry) and Picker ID field (default SYN-WP-0001) with their honesty notes; "Print QR label" link after a scan. Ledger: lot code links to its label page; picker ID (and a non-dry stream) under the code. New `/lot/<code>` page: printable label (QR of the page URL drawn locally with `qrcode` 1.5.4, MIT, bundled; lot code, ward, stream, picker, kg, band, demo-clock date, the "not a custody trail" note) and the lot's current record; lookup by code or pasted URL; Print label prints only the label. Links now use the accent colour (were browser default blue).
+- **Why:** T7, T8; D39; D30 (works offline, no CDN); D36 look (same tokens, no new colours).
+- **Tests:** `npm run build` OK. Built dashboard on :4000 in Chromium (Playwright, 1440 px): scan, open label from the link, lookup by lower-case pasted URL, unknown code shows the 404 message; no page errors besides the known pre-audit 404 and the deliberate unknown-code 404. QR screenshot decoded with jsQR back to `http://127.0.0.1:4000/lot/LOT-SYN-W27-…`. Print media screenshot and PDF show the label alone.
+- **Claims affected:** Payout line now names SYN-WP-0001 by default instead of SYN-COLLECTOR-01 (the API default is unchanged).
+- **Verifier:** Not run (see PR).
+- **Reviewed by:** —
+
+### L-038 · 2026-12-21 21:25 IST · T8 rehearsal · claude/project-thread-mj8398
+- **Files:** `backend/scripts/demo-rehearsal.js`
+- **What:** The beat-1 SYN-W27 lot is scanned with stream dry and picker SYN-WP-0001 (as the dashboard sends) and must pay SYN-WP-0001; new step after the targeted clawback: the lot's code resolves via `/api/lots/by-code` to credit #1, clawed back, with its picker and stream and the label note.
+- **Why:** T8; D39; D7 beats unchanged (q 6.7 × 10⁻⁴⁶, 144 rows).
+- **Tests:** `demo:rehearse -- --runs 3` passed (29 s).
+- **Claims affected:** None.
+- **Verifier:** Not run.
+- **Reviewed by:** —
+
+### L-039 · 2026-12-21 21:25 IST · T7/T8 docs · claude/project-thread-mj8398
+- **Files:** `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`, `docs/data-sources.md`, `docs/demo-script.md`, `README.md`, `docs/change-ledger.md`
+- **What:** D39 and its index line; T7, T8 marked done; data-sources row for the PIB SWM Rules 2026 release (stream names only, Verified 2026-12-21; notes it says nothing on picker registration); run sheet optional step 8 (open the clawed-back lot's label) and judge answer "Is the QR label a custody or tracking system?"; README honesty line and backend count 171.
+- **Why:** T7, T8; D39; D25.
+- **Tests:** Docs only; figures quoted come from L-036..L-038 runs.
+- **Claims affected:** New allowed claim and its limits in D39 "What may be claimed".
+- **Verifier:** Not run.
+- **Reviewed by:** —

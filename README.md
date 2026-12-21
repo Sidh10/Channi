@@ -9,6 +9,7 @@ A lot is banded by contamination (clean / mixed / heavily contaminated) and pric
 - The contamination "scan" is a rule-based placeholder, not a trained model. A photo scan (illustrated sample lots, or an uploaded photo read by a general-purpose vision model) can set the contamination estimate, by item count rather than weight; its accuracy on real lots is unmeasured (`docs/decisions.md` D24). Uploads use Gemini when `GEMINI_API_KEY` is set (free key from Google AI Studio; default model `gemini-3.5-flash-lite`). Claude (`ANTHROPIC_API_KEY` or `ant auth login`) is an optional alternative, and `VISION_PROVIDER` forces one. With no key an upload returns a "use a sample" message at once; any other failure does so within 20 s, and the samples work offline (D31). The same photo file cannot back two lots (D32).
 - Quality factors, band cut-offs, the 28-day hold, the payout rate and the 5% MRF-receipt tolerance are labelled placeholders. The MRF receipt weight is typed in for the demo, not read from a weighbridge.
 - Payouts are a sandbox stub: no money moves. The flat / purity-premium split (40 / 40 / 20 picker / generator / platform) is a placeholder design (decisions.md D26).
+- Each lot records its SWM Rules 2026 source stream (not used in pricing) and an optional **synthetic** picker ID, not checked against any registry or portal. Its printable QR label (`/lot/<lot code>`) is a pointer to the lot's record, not a custody trail (decisions.md D39).
 - What the audit does and doesn't catch is in `docs/decisions.md` D14. In short, it does **not** reliably catch moderate over-reporting.
 
 ## Run it
@@ -26,7 +27,7 @@ Or build the dashboard once (`cd frontend && npm run build`) and skip terminal 3
 To rehearse both demo beats with every outcome asserted, run `cd backend && npm run demo:rehearse`. `-- --runs 3` repeats it; `-- --check-upload` makes one real vision call. `npm run demo:reset` restores the clean demo data in about a second without the API. For a stage with no network, set `PHOTO_UPLOAD=off` in `.env`. The presenter's run sheet is **`docs/demo-script.md`**.
 
 Tests:
-- `cd backend && npm test` (164 tests, on a separate `chhanni_test` database; needs the database server up);
+- `cd backend && npm test` (171 tests, on a separate `chhanni_test` database; needs the database server up);
 - `cd audit-engine && .venv\Scripts\python.exe -m pytest` (158 tests).
 
 Reproducible detection report: `cd audit-engine && .venv\Scripts\python.exe -m chhanni_audit.run_detection` (several minutes; `--quick` for a smoke test, `--no-write` to print only).

@@ -4,10 +4,39 @@
 import { randomUUID } from 'node:crypto';
 import { classifyContamination } from './banding.js';
 import { priceLot } from './pricing.js';
-import { issueCredit } from './escrow.js';
+import { issueCredit, listCredits } from './escrow.js';
 import { withTransaction } from './db.js';
-import { ConflictError, ValidationError, parseId, parseTimestamp } from './errors.js';
+import { ConflictError, NotFoundError, ValidationError, parseId, parseTimestamp } from './errors.js';
 import { recordStubPayout, DEFAULT_COLLECTOR } from './payouts.js';
+
+// The four source-segregation streams of the SWM Rules 2026 (PIB PRID 2246814; docs/data-sources.md).
+// Recorded and shown on the lot and its label; banding and pricing don't use them (D39).
+export const SWM_STREAMS = {
+  wet: 'Wet waste', dry: 'Dry waste', sanitary: 'Sanitary waste', special_care: 'Special care waste',
+};
+export const SWM_STREAM_LABEL = 'SWM Rules 2026 source stream, as declared at scan; not used in banding or pricing';
+export const PICKER_ID_LABEL = 'synthetic picker ID typed at scan; not checked against any registry or portal';
+export const LOT_LABEL_NOTE =
+  'QR label: a pointer to this lot\'s record in the demo database, not a custody trail, seal or certificate (SPEC "Out of scope")';
+const PICKER_ID_RE = /^[A-Z0-9][A-Z0-9-]{2,31}$/;
+const LOT_CODE_RE = /^LOT-[A-Z0-9-]{1,60}$/;
+
+export function parseSwmStream(value) {
+  if (value === undefined || value === null) return 'dry';
+  if (typeof value !== 'string' || !Object.hasOwn(SWM_STREAMS, value)) {
+    throw new ValidationError(`swmStream must be one of ${Object.keys(SWM_STREAMS).join(', ')}`);
+  }
+  return value;
+}
+
+export function parsePickerId(value) {
+  if (value === undefined || value === null || value === '') return null;
+  const id = typeof value === 'string' ? value.trim().toUpperCase() : null;
+  if (id === null || !PICKER_ID_RE.test(id)) {
+    throw new ValidationError('pickerId must be 3-32 letters, digits or hyphens, starting with a letter or digit');
+  }
+  return id;
+}
 
 // No database access: what a lot would earn. Drives the live slider (demo beat 1).
 export function quoteLot({ weightKg, contaminationPct }) {
@@ -18,7 +47,11 @@ export function quoteLot({ weightKg, contaminationPct }) {
 
 // With photoScanId, the contamination estimate comes from the stored photo scan (D24), not from the
 // caller; a contaminationPct sent alongside it must match the scan's.
-export async function submitLot(db, { wardCode, weightKg, contaminationPct, scannedAt, collectorRef = DEFAULT_COLLECTOR, photoScanId }) {
+export async function submitLot(db, { wardCode, weightKg, contaminationPct, scannedAt, collectorRef, photoScanId, swmStream, pickerId }) {
+  const stream = parseSwmStream(swmStream);
+  const picker = parsePickerId(pickerId);
+  // The picker is paid when no other collector is named (D26: picker share goes to the collector; D39).
+  const collector = collectorRef || picker || DEFAULT_COLLECTOR;
   const scanId = photoScanId === undefined || photoScanId === null ? null : parseId(photoScanId, 'photoScanId');
   const scanned = scannedAt === undefined ? new Date() : parseTimestamp(scannedAt, 'scannedAt');
 
@@ -42,10 +75,10 @@ export async function submitLot(db, { wardCode, weightKg, contaminationPct, scan
     const lotCode = `LOT-${wardCode}-${randomUUID().slice(0, 8).toUpperCase()}`;
     const lot = await client.query(
       `INSERT INTO lots (lot_code, ward_id, weight_kg, band, band_source, contamination_pct,
-                         collector_ref, data_origin, scanned_at, photo_scan_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, 'synthetic', $8, $9) RETURNING *`,
+                         collector_ref, data_origin, scanned_at, photo_scan_id, swm_stream, picker_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, 'synthetic', $8, $9, $10, $11) RETURNING *`,
       [lotCode, ward.rows[0].id, price.weightKg, classification.band, classification.source,
-       classification.contaminationPct, collectorRef, scanned, scanId]
+       classification.contaminationPct, collector, scanned, scanId, stream, picker]
     ).catch((err) => {
       // Two lots citing the same scan at once: the UNIQUE constraint wins the race (D24).
       if (err.code === '23505' && /photo_scan_id/.test(err.constraint ?? '')) {
@@ -68,4 +101,15 @@ export async function submitLot(db, { wardCode, weightKg, contaminationPct, scan
     });
     return { lot: lot.rows[0], credit, classification, price, payout, photoScan: scan };
   }, db);
+}
+
+// Resolve a lot code (what the QR label encodes) to the lot with its credit, escrow and receipt
+// state. Read-only, so no operator token (D32). Codes are matched case-insensitively.
+export async function getLotByCode(db, code) {
+  const c = typeof code === 'string' ? code.trim().toUpperCase() : '';
+  if (!LOT_CODE_RE.test(c)) throw new ValidationError('not a lot code (expected LOT-...)');
+  const rows = await listCredits(db, { lotCode: c });
+  if (rows.length === 0) throw new NotFoundError(`no lot ${c} in this demo database`);
+  const { id: creditId, ...rest } = rows[0];
+  return { ...rest, credit_id: creditId };
 }

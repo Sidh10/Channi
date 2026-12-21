@@ -1,7 +1,7 @@
 import path from 'node:path';
 import express from 'express';
 import { pool } from './db.js';
-import { quoteLot, submitLot } from './lots.js';
+import { quoteLot, submitLot, getLotByCode, SWM_STREAMS, SWM_STREAM_LABEL, PICKER_ID_LABEL, LOT_LABEL_NOTE } from './lots.js';
 import { listCredits, runEscrowCycle, startInspection, confirmFlag, clearFlag } from './escrow.js';
 import { runAudit, latestAudit } from './auditRun.js';
 import { AUDIT_WINDOW_DAYS, auditWindow, injectTamper } from './syntheticData.js';
@@ -35,6 +35,9 @@ export const PLACEHOLDERS = {
   photoScan: { method: METHOD_LABEL, sources: SOURCE_LABELS, streams: STREAMS },
   stubPayoutRate: { value: STUB_RATE_INR_PER_CREDIT, unit: 'INR per credit', label: `${STUB_LABEL}; not a market price or subsidy rate` },
   payoutSplit: { premiumSharesPct: PREMIUM_SHARES, label: SPLIT_LABEL },
+  swmStreams: { values: SWM_STREAMS, default: 'dry', label: SWM_STREAM_LABEL },
+  pickerId: { label: PICKER_ID_LABEL },
+  lotLabel: { label: LOT_LABEL_NOTE },
   mrfReceipt: { tolerancePct: MRF_TOLERANCE_PCT, toleranceLabel: MRF_TOLERANCE_LABEL, label: MRF_RECEIPT_LABEL },
 };
 
@@ -112,8 +115,15 @@ export function createApp({ db = pool, staticDir = null, demoToken = process.env
   }));
 
   app.post('/api/lots', wrap(async (req, res) => {
-    const { wardCode, weightKg, contaminationPct, scannedAt, collectorRef, photoScanId } = req.body ?? {};
-    res.status(201).json(await submitLot(db, { wardCode, weightKg, contaminationPct, scannedAt, collectorRef, photoScanId }));
+    const { wardCode, weightKg, contaminationPct, scannedAt, collectorRef, photoScanId, swmStream, pickerId } = req.body ?? {};
+    res.status(201).json(await submitLot(db, {
+      wardCode, weightKg, contaminationPct, scannedAt, collectorRef, photoScanId, swmStream, pickerId,
+    }));
+  }));
+
+  // What a lot's QR label resolves to (D39): the lot, its credit, escrow and receipt state. Read-only.
+  app.get('/api/lots/by-code/:code', wrap(async (req, res) => {
+    res.json({ dataNotice: DATA_NOTICE, label: LOT_LABEL_NOTE, lot: await getLotByCode(db, req.params.code) });
   }));
 
   // Simulated MRF receipt for a lot (D33): the operator types the received weight. A receipt short of

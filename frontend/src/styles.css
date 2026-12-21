@@ -341,3 +341,41 @@ button.link.danger { color: var(--clawed-ink); }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+/* Scanner: stream and picker ID under ward and weight (D39) */
+.scanner-fields-note { margin: -8px 0 16px; }
+
+/* Lot page: what a lot's QR label points to (D39) */
+.lot-page { max-width: 1120px; }
+.lookup { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin: 16px 0 24px; }
+.lookup label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 500; color: var(--ink-2); flex: 1 1 360px; }
+.lot-layout { display: grid; gap: 24px; align-items: start; }
+@media (min-width: 960px) { .lot-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+
+.lot-label {
+  display: grid; grid-template-columns: 152px minmax(0, 1fr); gap: 16px; align-items: start;
+  padding: 16px; border: 1px solid var(--ink); border-radius: var(--r-control); background: #fff; color: #000;
+}
+.lot-label-qr img { display: block; width: 152px; height: 152px; image-rendering: pixelated; }
+.lot-label-code { font-size: 16px; font-weight: 500; margin-bottom: 8px; overflow-wrap: anywhere; }
+.lot-label dl, .lot-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; margin: 0; font-size: 14px; }
+.lot-label dt, .lot-facts dt { color: var(--muted); }
+.lot-label dd, .lot-facts dd { margin: 0; }
+.lot-label-note { grid-column: 1 / -1; margin: 12px 0 0; font-size: 12px; line-height: 1.4; color: #333; }
+.lot-facts .state { margin-left: 4px; }
+
+@media print {
+  @page { margin: 12mm; }
+  body { background: #fff; }
+  .no-print { display: none !important; }
+  .page, .lot-page { padding: 0; max-width: none; }
+  .lot-layout { display: block; }
+  .card.lot-label-card { border: none; box-shadow: none; padding: 0; background: none; }
+  .lot-label { width: 130mm; grid-template-columns: 36mm minmax(0, 1fr); break-inside: avoid; }
+  .lot-label dl { font-size: 12px; }
+  .lot-label-code { font-size: 14px; }
+  .lot-label-qr img { width: 36mm; height: 36mm; }
+}
+a { color: var(--accent); text-underline-offset: 2px; }
+a:hover { color: var(--accent-hover); text-decoration-thickness: 2px; }
+.lot-label dd.mono { font-size: inherit; }
