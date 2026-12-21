@@ -20,7 +20,7 @@ const call = async (method, path, body) => {
     headers: { 'content-type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  return { status: res.status, body: await res.json() };
+  return { status: res.status, body: res.status === 204 ? null : await res.json() };
 };
 
 before(async () => {
@@ -201,7 +201,7 @@ describe('demo reset', () => {
     assert.deepEqual([body.wards, body.logs, body.seed], [40, 147206, 2026]);
     assert.match(body.dataNotice, /SYNTHETIC/);
     assert.deepEqual((await call('GET', '/api/credits')).body.credits, []);
-    assert.equal((await call('GET', '/api/audit/latest')).status, 404);
+    assert.equal((await call('GET', '/api/audit/latest')).status, 204);
   });
 });
 

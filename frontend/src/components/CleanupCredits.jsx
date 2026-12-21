@@ -80,7 +80,7 @@ export default function CleanupCredits({ meta, wards, defaultWard, demoNow, appB
       <header className="card-head">
         <h2>Cleanup credits <span className="tag tag-mock">Separate ledger · simulated</span></h2>
       </header>
-      <p className="fine">
+      <p className="fine measure">
         For waste with little or no recycling value, such as multilayer wrappers. A cleanup credit counts only the weight an
         end-of-life facility says it received, and only once that receipt exists. It is kept in its own unit and never added to
         the material credits. {cfg.labels.notEpr}. {cfg.labels.endOfLife}.
@@ -112,7 +112,7 @@ export default function CleanupCredits({ meta, wards, defaultWard, demoNow, appB
       {lots.length === 0 ? (
         <p className="muted">No cleanup lots yet.</p>
       ) : (
-        <div className="table-scroll">
+        <div className="table-scroll cleanup-table">
           <table>
             <thead>
               <tr><th>Lot</th><th className="num">Collected kg</th><th title={cfg.labels.receipt}>Facility receipt</th><th>State</th><th className="num" title={cfg.unit}>Credit kg</th></tr>
@@ -162,7 +162,7 @@ export default function CleanupCredits({ meta, wards, defaultWard, demoNow, appB
           <span className="fine"> · not added to material credits</span>
         </p>
       )}
-      <p className="fine">
+      <p className="fine measure">
         Receipts: {cfg.labels.receipt}. More than {cfg.tolerancePct.value}% short of what was collected ({cfg.tolerancePct.label})
         holds the credit for inspection. Site factor: {cfg.siteFactor.label}. {cfg.labels.noPayout}.
         {' '}{cfg.labels.notAudited}.

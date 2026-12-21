@@ -14,6 +14,13 @@ const DEMO_START = '2026-08-02T10:00:00+05:30';
 // The documented demo target (decisions.md D14): the largest synthetic ward.
 const DEMO_WARD = 'SYN-W27';
 const CLOCK_KEY = 'chhanni.demoNow';
+// Activity-log wording per demo injection kind (D18, D29). 'pad' copies real trips from the ward's
+// own loads, so it is not "fabricated" (the values are genuine, the trips are phantom).
+const INJECT_WHAT = {
+  round: 'rounded phantom entries',
+  fabricate: 'fabricated phantom entries',
+  pad: "phantom trips copied from the ward's own loads",
+};
 
 function loadClock() {
   try {
@@ -121,7 +128,7 @@ export default function App() {
   const inject = (body) => act(async () => {
     const r = await api.inject(body);
     const s = r.sizing;
-    log(`Injected ${r.inserted} ${body.kind === 'round' ? 'rounded' : 'fabricated'} phantom entries into ${r.wardCode} `
+    log(`Injected ${r.inserted} ${INJECT_WHAT[body.kind] ?? 'phantom entries'} into ${r.wardCode} `
       + `(${fmtNum(s.fraction * 100, 1)}% of its ${fmtNum(s.target_ward_entries, 0)} entries, ${s.fraction_source} size). Run the audit next.`, 'warn');
   });
 
@@ -168,12 +175,14 @@ export default function App() {
           <h1>Chhanni</h1>
           <p className="subtitle">Quality-weighted recycling credits with a statistical audit layer · Team TREX</p>
         </div>
-        <div className="clock">
-          <span className="clock-label">Demo clock (simulated)</span>
-          <span className="clock-value">{fmtDemo(demoNow)}</span>
+        <div className="top-tools">
+          <div className="clock">
+            <span className="clock-label">Demo clock (simulated)</span>
+            <span className="clock-value">{fmtDemo(demoNow)}</span>
+          </div>
+          {meta?.operatorToken?.required && <OperatorToken log={log} />}
+          <button onClick={reset} disabled={busy}>Reset demo</button>
         </div>
-        {meta?.operatorToken?.required && <OperatorToken log={log} />}
-        <button onClick={reset} disabled={busy}>Reset demo</button>
       </header>
 
       <div className="banner" role="note">
@@ -183,27 +192,33 @@ export default function App() {
       {fatal && <div className="banner banner-error" role="alert">{fatal}</div>}
 
       <main className="grid">
-        <div className="col">
+        <div className="area-scan">
           <LotScanner key={`scanner-${resetKey}`} wards={wards} meta={meta} demoNow={demoNow} defaultWard={defaultWard} onScanned={reload} log={log}
             appBusy={busy} outsideWindow={outsideWindow} />
-          <EscrowLedger key={`ledger-${resetKey}`} credits={credits} meta={meta} demoNow={demoNow} onCycle={advance} busy={busy}
-            onReceipt={recordReceipt} onFlagAction={flagAction} />
-          <section className="card" aria-live="polite">
-            <header className="card-head"><h2>Activity</h2></header>
-            {activity.length === 0 ? <p className="muted">Actions you take appear here.</p> : (
-              <ul className="activity">
-                {activity.map((a) => (
-                  <li key={a.id} className={`act act-${a.tone}`}>
-                    <span className="fine">{fmtSystem(a.at)}</span> {a.text}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
         </div>
-        <div className="col">
+        <div className="area-audit">
           <WardIntegrity key={`wards-${resetKey}`} audit={audit} wards={wards} credits={credits} defaultWard={defaultWard} busy={busy}
             onRunAudit={runAudit} onInject={inject} onFlagAction={flagAction} />
+        </div>
+        {/* Full width so every ledger column fits without sideways scrolling at 1100 px and up. */}
+        <div className="area-ledger">
+          <EscrowLedger key={`ledger-${resetKey}`} credits={credits} meta={meta} demoNow={demoNow} onCycle={advance} busy={busy}
+            onReceipt={recordReceipt} onFlagAction={flagAction} />
+        </div>
+        <section className="card area-activity" aria-live="polite">
+          <header className="card-head"><h2>Activity</h2></header>
+          {activity.length === 0 ? <p className="muted">Actions you take appear here.</p> : (
+            <ul className="activity">
+              {activity.map((a) => (
+                <li key={a.id} className={`act act-${a.tone}`}>
+                  <span className="fine">{fmtSystem(a.at)}</span> {a.text}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        {/* Cleanup credits (D40): last, so the two beats and the ledger keep their places; off with CLEANUP_CREDITS=off. */}
+        <div className="area-cleanup">
           <CleanupCredits key={`cleanup-${resetKey}`} meta={meta} wards={wards} defaultWard={defaultWard} demoNow={demoNow}
             appBusy={busy} log={log} />
         </div>

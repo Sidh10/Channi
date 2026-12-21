@@ -355,6 +355,24 @@ D27 is the cleanup-credits entry on a parallel branch (PR 3); the number is rese
 - The two columns are now equal width (was 1 : 1.15) so the escrow ledger fits all nine columns at 1600 px.
 **Why:** Judges read the screen from a projector; one type family with mono figures and calmer chrome makes the credit figure, the flag and the q value the things that stand out. Bundled fonts keep the no-network stage promise.
 
+## D37 — CI runs the test suites and the dashboard build
+**Context:** Sidh's item 4 before the freeze: CI ran only the ledger check (D25), so a pull request could break the engine, the backend or the dashboard build and still show green.
+**Decision:**
+- New workflow `.github/workflows/ci.yml`, on every pull request and every push to `main`, three parallel jobs: audit-engine `pytest`; backend `npm test` against a `postgres:17-alpine` service container (the local `docker-compose.yml` credentials, not secrets; tests still run on the separate `chhanni_test` database), with Python 3.13 and `audit-engine/requirements.txt` installed and `AUDIT_ENGINE_PYTHON` pointed at it because the API calls the engine as a subprocess (D18); and the frontend `npm run build`.
+- No secrets and no network models: `scripts/run-tests.js` already drops vision keys, `DEMO_TOKEN` and the saved-answer cache (D31, D32). Read-only permissions; a newer push cancels the older run on the same ref; job time limits 15 / 20 / 10 minutes.
+- Not in CI: `demo:rehearse` (needs a full seed of ~880k rows and the ~11 s reset, D29/D30; it stays a stage-laptop and pre-merge step) and the multi-seed detection report (minutes, writes files). Python 3.13 and Node 22 are pinned in CI; the stage laptop's versions are not checked here.
+- No app code, schema, route or wording changes.
+**Why:** A red check on the pull request is cheaper than finding a broken suite on the stage laptop. The rehearsal is left out because a slow, data-heavy step that flakes would train everyone to ignore a red CI.
+
+## D38 — Dashboard layout: beats side by side, ledger full width
+**Context:** Sidh asked for an unslop polish pass (T22). The feature check after PR 10 found the escrow ledger still cut off at 1440 and 1100 px (Matures, History and MRF receipt needed sideways scrolling), the activity log calling the `pad` injection "fabricated" although its trips are copied from the ward's own loads, the upload hint naming Claude on machines without `GEMINI_API_KEY`, and a console 404 from `/api/audit/latest` before the first audit.
+**Decision:**
+- Layout: Scan a lot and Audit the ward logs stay side by side from 1100 px (1 : 1.08, so the five-column audit table fits); the escrow ledger and the activity log run full width below them. Below 1100 px everything stacks as scan, audit, ledger, activity. A flagged ward's flag cards sit in a full-width row under the ward instead of inside the Result column, which now says "Flagged · N check(s) below". Header clock and Reset share one height; the tampering controls get their own row under a sentence-case label.
+- Wording: the activity log names each injection kind (`round` rounded phantom entries, `fabricate` fabricated phantom entries, `pad` phantom trips copied from the ward's own loads). The upload hint names Gemini when it is the provider; when the backend would fall back to Claude without a key it says no `GEMINI_API_KEY` is set, that Claude needs its own sign-in, and that the samples always work. `/api/meta` adds `photoUpload.keySet` (whether the chosen provider's key is in the environment; Claude's `ant auth login` is not visible to it).
+- `GET /api/audit/latest` returns 204 (no body) instead of 404 when no audit has finished, so a normal state no longer logs a console error. Clients map 204 to "no audit yet".
+- Everything else from D36 stands: no new colours or fonts, honesty labels (synthetic banner, simulated clock, placeholder tags, simulated receipt and payout) keep their wording and stay visible, demo flow and rehearsal unchanged.
+**Why:** The ledger is where beat 2 lands (Held, clawed back, tradable), so it must be readable in full at projector widths without scrolling; wording on screen must match what the code does (CLAUDE.md honesty rules).
+
 ## D40 — Cleanup credits for low-value waste: a thin, switchable build (supersedes only D27's "not built")
 **Context:** On 2026-12-21 Sidh asked to "work on features left all simultaneously", which includes the cleanup-credit track D27 had kept to the deck. Feature freeze is 26 Dec, so it had to be small, switchable on stage, and leave beat 2 and the rehearsal exactly as they were. D37–D39 and migration 013 belong to parallel branches (PR 11, PR 12, the QR/picker-ID thread), so this is D40, T25 and migration 014.
 **Decision:** Every rule in D27 stands; only "not built before the freeze" is replaced.
