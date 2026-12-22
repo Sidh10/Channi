@@ -473,3 +473,12 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Verifier:** Not run.
 - **Reviewed by:** —
 
+### L-047 · 2026-12-22 16:45 IST · T26 office review queue · claude/project-thread-uzk7c7
+- **Files:** `frontend/src/pages/Scan.jsx`, `frontend/src/pages/Home.jsx`, `frontend/src/pages/Credits.jsx`, `frontend/src/components/Shell.jsx`, `frontend/src/styles.css`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/demo-script.md`, `docs/tasklist.md`
+- **What:** Photos page becomes an office review queue: drag-and-drop or choose many photos, tagged with ward and stream, scanned one at a time, each row with its state and estimate, Retry on failure, review ticket with the photo, Issue credit and Next photo. Camera moved to a second tab that adds captures to the queue. Estimates shown as "~N%" with a Wilson 90% range drawn on the band bar and a warning when the range crosses a band. Nav "Scan" renamed "Photos"; home copy updated.
+- **Why:** T26; decisions.md D42 (Sidh, 22 Dec: credits are handled in MCD offices; photos of clustered piles can't show every item).
+- **Tests:** Build passes. Playwright with a stubbed vision route: four photos dropped at once, scanned in order (one stubbed 503 shows Failed, Retry rescans it), a sample added to the same queue and issued as a credit, Next photo moves on; set-by-hand path still gives 250 → 125 → 25 at 5 / 20 / 45%; no page errors; phone width checked. Backend unchanged since the last `demo:rehearse` pass, so not re-run.
+- **Claims affected:** The range is computed from each scan's own counts and is not an accuracy figure; D42 says not to quote it as one.
+- **Verifier:** Not run.
+- **Reviewed by:** —
+

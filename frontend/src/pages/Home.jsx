@@ -1,10 +1,10 @@
-import { ArrowRight, Camera, ChartNoAxesColumn, IndianRupee, Leaf, Lock, QrCode, Scale, Truck } from 'lucide-react';
+import { ArrowRight, Camera, ImageUp, ChartNoAxesColumn, IndianRupee, Leaf, Lock, QrCode, Scale, Truck } from 'lucide-react';
 import { Link } from '../router.jsx';
 import { fmtNum } from '../format.js';
 
 // One title and one line each: the presenter explains the rest (Sidh, 22 Dec).
 const FEATURES = [
-  { to: '/scan', icon: Camera, title: 'Photo scan', line: 'Snap a lot and the photo sets its contamination band.' },
+  { to: '/scan', icon: ImageUp, title: 'Photo review', line: 'Upload ward photos in bulk; each gets a contamination estimate.' },
   { to: '/scan', icon: Scale, title: 'Quality-weighted credits', line: 'Cleaner lots earn more credits per kilo.' },
   { to: '/scan', icon: IndianRupee, title: 'Earn-as-you-Sort', line: 'Every scan triggers a picker payout, simulated here.' },
   { to: '/audit', icon: ChartNoAxesColumn, title: 'Ward audit', line: 'Five statistical checks catch padded or invented trip logs.' },
@@ -40,11 +40,11 @@ export default function Home({ meta, wards, credits, audit }) {
             Chhanni prices recycling credits by how well a lot is sorted, then audits the ward data behind each one before it can trade.
           </p>
           <div className="hero-actions">
-            <Link to="/scan" className="button primary large"><Camera size={18} /> Scan a lot</Link>
+            <Link to="/scan" className="button primary large"><ImageUp size={18} /> Review photos</Link>
             <Link to="/audit" className="button large">Run the audit <ArrowRight size={18} /></Link>
           </div>
         </div>
-        <Link to="/scan" className="hero-visual" aria-label="Open the scanner">
+        <Link to="/scan" className="hero-visual" aria-label="Open photo review">
           <div className="viewfinder viewfinder-hero">
             <img src="/samples/mixed-bin.svg" alt="" />
             <span className="corner tl" /><span className="corner tr" /><span className="corner bl" /><span className="corner br" />

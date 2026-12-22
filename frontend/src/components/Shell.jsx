@@ -5,7 +5,7 @@ import { fmtTime } from '../format.js';
 import OperatorToken from './OperatorToken.jsx';
 
 const NAV = [
-  { to: '/scan', label: 'Scan' },
+  { to: '/scan', label: 'Photos' },
   { to: '/audit', label: 'Audit' },
   { to: '/credits', label: 'Credits' },
   { to: '/cleanup', label: 'Cleanup', cleanup: true },

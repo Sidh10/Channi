@@ -120,8 +120,8 @@ export default function Credits({ credits, meta, simNow, onFastForward, fastForw
         {credits.length === 0 ? (
           <div className="empty">
             <strong>No credits yet</strong>
-            <span className="muted">Scan a lot to issue the first one.</span>
-            <Link to="/scan" className="button primary">Scan a lot</Link>
+            <span className="muted">Review a lot photo to issue the first one.</span>
+            <Link to="/scan" className="button primary">Review photos</Link>
           </div>
         ) : (
           <div className="table-scroll">
