@@ -436,3 +436,12 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Verifier:** Not run.
 - **Reviewed by:** —
 - **Note:** First written as L-035; renumbered L-042 on 22 Dec when main was merged in (main already had L-035 for T22 and L-036..L-041 for PRs 14 and 15).
+
+### L-050 · 2026-12-22 17:20 IST · T27 · claude/project-thread-aexf9x
+- **Files:** `backend/scripts/photo-scan-eval.js`, `backend/test/photo-scan-eval.test.js`, `data/photo-scan-eval/labels.csv`, `data/photo-scan-eval/fetch_images.py`, `.gitignore`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`
+- **What:** Photo-scan accuracy test set and harness. 51 web photos labelled by eye (stream, clutter class, contamination %) before any scan, split 30 tuning / 21 held-out. The harness runs the real `scanPhoto` with a Postgres stub and reports the band confusion matrix, contaminated-called-clean count and estimate error, overall and per clutter class. Images are gitignored; `fetch_images.py` re-downloads them from the listed sources.
+- **Why:** T27; decisions.md D43 (D24 and D31 left vision accuracy unmeasured). Numbered L-050 / D43 / T27 to stay clear of open PR 16 (L-043..L-047, D41, D42, T26).
+- **Tests:** `node --test test/photo-scan-eval.test.js` passes 2/2. The harness was run end to end against a local fake Gemini server (no network, cache off) to check the plumbing; that output was discarded. No real model run yet: no Gemini key in the cloud environment.
+- **Claims affected:** None yet. The deck may quote only held-out numbers with the sample size (D43).
+- **Verifier:** Not run.
+- **Reviewed by:** —
