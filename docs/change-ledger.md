@@ -408,3 +408,21 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Claims affected:** New allowed claim and its limits in D39 "What may be claimed".
 - **Verifier:** demo-verifier on c45b209: see L-036.
 - **Reviewed by:** —
+
+### L-040 · 2026-12-21 21:50 IST · T25 cleanup credits · claude/project-thread-zp7jls
+- **Files:** `backend/db/migrations/014_cleanup_credits.sql`, `backend/src/cleanupCredits.js`, `backend/src/app.js`, `backend/src/syntheticData.js`, `backend/test/cleanup-credits.test.js`, `backend/test/operator-token.test.js`, `frontend/src/components/CleanupCredits.jsx`, `frontend/src/App.jsx`, `frontend/src/api.js`, `frontend/src/styles.css`, `.env.example`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`
+- **What:** Cleanup-credit track for low-value waste. Migration 014: `cleanup_lots`, immutable simulated `cleanup_receipts`, `cleanup_credits` with a state trigger (awaiting_receipt → verified | held; held → verified | rejected). Credit = received kg × placeholder factor 1.0, only after a receipt; >5 % short (D33 placeholder) holds it. API `/api/cleanup`, `/api/cleanup/lots`, operator-only `/receipt` and `/resolve`; `/api/meta` `cleanupCredits`. Dashboard panel as the last full-width card (after Activity, so the beats and ledger keep their places) with its own total and honesty labels. Reset truncates the new tables. `CLEANUP_CREDITS=off` hides routes and panel.
+- **Why:** T25; D40 (keeps every D27 rule; D9, D32, D33 reused).
+- **Tests:** RED first (module missing), then 19 new tests in `cleanup-credits.test.js` + 2 routes added to the operator-token test: backend 183/183 on 0b0aa90, 184/184 after merging main 46538fb (PRs 11, 12). `npm run build` OK. `demo:rehearse -- --runs 3` PASSED before and after that merge, beat 2 still flag #1 roundness, q = 6.7e-46, 144 rows. Built dashboard on :4000 in Chromium at 1280 px: record two lots, one matching and one 20 % short receipt, held → verify; no console errors after the merge.
+- **Claims affected:** New wording only (D40 list). No new figures; nothing here may be quoted as a detection rate or a rupee value.
+- **Verifier:** Not run.
+- **Reviewed by:** —
+
+### L-041 · 2026-12-22 10:15 IST · merge main (PR 14) into T7/T8 · claude/project-thread-mj8398
+- **Files:** `README.md`, `docs/change-ledger.md`, `docs/decisions.md`, `docs/decisions-index.md`, `frontend/src/styles.css`
+- **What:** Merged main 6bde44e (PR 14, cleanup credits, D40, migration 014, L-040). Conflicts were append-only and kept both sides in number order: ledger L-036..L-039 then L-040, decisions D39 then D40 (and their index lines), styles for the lot page then the cleanup panel. No ID or migration clash (013 here, 014 from main). README backend count 172 → 191.
+- **Why:** Merge order PR 14 → PR 15 → PR 13 (Sidh's go, 22 Dec); D25.
+- **Tests:** After the merge: engine 158/158, backend 191/191, `npm run build` OK, `demo:rehearse -- --runs 3` PASSED (beat 2 q = 6.7e-46, 144 rows; QR label step and cleanup reset included).
+- **Claims affected:** None new.
+- **Verifier:** Not run.
+- **Reviewed by:** —

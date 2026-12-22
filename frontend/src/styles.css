@@ -140,18 +140,19 @@ h1 { margin: 0; font-size: 32px; font-weight: 600; line-height: 1.15; letter-spa
   display: grid;
   gap: 20px;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "scan" "audit" "ledger" "activity";
+  grid-template-areas: "scan" "audit" "ledger" "activity" "cleanup";
 }
 .area-scan { grid-area: scan; min-width: 0; }
 .area-audit { grid-area: audit; min-width: 0; }
 .area-ledger { grid-area: ledger; min-width: 0; }
 .area-activity { grid-area: activity; }
+.area-cleanup { grid-area: cleanup; min-width: 0; }
 .grid > div > .card { height: 100%; }
 @media (min-width: 1100px) {
   .grid {
     /* The audit table needs a little more room than the scanner for its five columns. */
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
-    grid-template-areas: "scan audit" "ledger ledger" "activity activity";
+    grid-template-areas: "scan audit" "ledger ledger" "activity activity" "cleanup cleanup";
   }
 }
 /* Long explanatory lines stay readable inside full-width cards. */
@@ -406,3 +407,11 @@ a:hover { color: var(--accent-hover); text-decoration-thickness: 2px; }
 .lot-label dd.mono { font-size: inherit; }
 .lot-meta { white-space: normal; margin: 0; }
 .lot-picker { white-space: nowrap; }
+
+/* Cleanup credits (D40): same quiet chrome as the scanner and ledger. */
+.cleanup-form { display: grid; max-width: 960px; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr) auto; gap: 12px; align-items: end; margin: 12px 0 0; }
+.cleanup-form label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 500; color: var(--ink-2); }
+.cleanup-form + .receipt-choice { margin-bottom: 12px; }
+.cleanup-total { margin: 12px 0 0; font-size: 15px; }
+@media (max-width: 900px) { .cleanup-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.cleanup-table { max-width: 960px; }

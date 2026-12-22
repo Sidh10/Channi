@@ -13,6 +13,10 @@ import { ESCROW_HOLD_DAYS } from './escrow.js';
 import { operatorGuard } from './operatorToken.js';
 import { recordMrfReceipt, MRF_TOLERANCE_PCT, MRF_TOLERANCE_LABEL, MRF_RECEIPT_LABEL } from './mrfReceipts.js';
 import { withTransaction } from './db.js';
+import {
+  CLEANUP_FACILITY_KINDS, CLEANUP_LABELS, CLEANUP_SITE_FACTOR, CLEANUP_TOLERANCE_PCT, CLEANUP_UNIT, CLEANUP_WASTE_KINDS,
+  cleanupEnabled, listCleanup, recordCleanupLot, recordCleanupReceipt, resolveCleanupHold,
+} from './cleanupCredits.js';
 import { NotFoundError, ValidationError, parseId, parseTimestamp, rejectNul } from './errors.js';
 import { STUB_RATE_INR_PER_CREDIT, STUB_LABEL, PREMIUM_SHARES, SPLIT_LABEL } from './payouts.js';
 import {
@@ -41,6 +45,15 @@ export const PLACEHOLDERS = {
   mrfReceipt: { tolerancePct: MRF_TOLERANCE_PCT, toleranceLabel: MRF_TOLERANCE_LABEL, label: MRF_RECEIPT_LABEL },
 };
 
+function cleanupMeta(enabled) {
+  if (!enabled) return { enabled: false };
+  return {
+    enabled: true, unit: CLEANUP_UNIT, labels: CLEANUP_LABELS, wasteKinds: CLEANUP_WASTE_KINDS, facilityKinds: CLEANUP_FACILITY_KINDS,
+    siteFactor: { value: CLEANUP_SITE_FACTOR, label: CLEANUP_LABELS.siteFactor },
+    tolerancePct: { value: CLEANUP_TOLERANCE_PCT, label: CLEANUP_LABELS.tolerance },
+  };
+}
+
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
 
 const flagId = (req) => parseId(req.params.id, 'flag id');
@@ -48,7 +61,10 @@ const flagId = (req) => parseId(req.params.id, 'flag id');
 // staticDir: a built dashboard (frontend/dist) to serve on the same port, so the stage machine
 // needs no Vite dev server (D30). API routes still take precedence.
 // demoToken: the operator token (DEMO_TOKEN) for routes that change audit or escrow state (D32).
-export function createApp({ db = pool, staticDir = null, demoToken = process.env.DEMO_TOKEN } = {}) {
+// cleanupCredits: the cleanup-credit track (D40); CLEANUP_CREDITS=off hides its routes and panel.
+export function createApp({
+  db = pool, staticDir = null, demoToken = process.env.DEMO_TOKEN, cleanupCredits = cleanupEnabled(),
+} = {}) {
   const operator = operatorGuard(demoToken);
   const app = express();
   // Photo uploads carry a base64 image (up to 5 MB raw), so only that route gets a larger body limit.
@@ -87,6 +103,7 @@ export function createApp({ db = pool, staticDir = null, demoToken = process.env
         // model (D31). Claude can also work through `ant auth login`, which this cannot see.
         keySet: visionKeySet(),
       },
+      cleanupCredits: cleanupMeta(cleanupCredits),
     });
   }));
 
@@ -138,6 +155,30 @@ export function createApp({ db = pool, staticDir = null, demoToken = process.env
     const r = await withTransaction((client) => recordMrfReceipt(client, { lotId, receivedKg, receivedAt }), db);
     res.status(201).json({ ...r, label: MRF_RECEIPT_LABEL });
   }));
+
+  // Cleanup credits for low-value waste (D40): own ledger in kg received at an end-of-life facility.
+  // Collection is open like POST /api/lots; the simulated receipt and the hold decision are operator-only.
+  if (cleanupCredits) {
+    app.get('/api/cleanup', wrap(async (_req, res) => {
+      res.json({ dataNotice: DATA_NOTICE, labels: CLEANUP_LABELS, ...(await listCleanup(db)) });
+    }));
+    app.post('/api/cleanup/lots', wrap(async (req, res) => {
+      const { wardCode, wasteKind, collectedKg, collectedAt, collectorRef } = req.body ?? {};
+      res.status(201).json(await withTransaction((c) =>
+        recordCleanupLot(c, { wardCode, wasteKind, collectedKg, collectedAt, collectorRef }), db));
+    }));
+    app.post('/api/cleanup/lots/:id/receipt', operator, wrap(async (req, res) => {
+      const cleanupLotId = parseId(req.params.id, 'cleanup lot id');
+      const { receivedKg, facilityKind, receivedAt } = req.body ?? {};
+      const r = await withTransaction((c) => recordCleanupReceipt(c, { cleanupLotId, receivedKg, facilityKind, receivedAt }), db);
+      res.status(201).json({ ...r, label: CLEANUP_LABELS.receipt });
+    }));
+    app.post('/api/cleanup/lots/:id/resolve', operator, wrap(async (req, res) => {
+      const cleanupLotId = parseId(req.params.id, 'cleanup lot id');
+      const credit = await withTransaction((c) => resolveCleanupHold(c, { cleanupLotId, outcome: req.body?.outcome }), db);
+      res.json({ credit });
+    }));
+  }
 
   app.get('/api/credits', wrap(async (_req, res) => {
     res.json({ dataNotice: DATA_NOTICE, credits: await listCredits(db) });
