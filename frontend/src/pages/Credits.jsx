@@ -1,0 +1,182 @@
+import { Fragment, useEffect, useState } from 'react';
+import { FastForward } from 'lucide-react';
+import { api } from '../api.js';
+import { BAND_LABEL, CHECK_LABEL, STATE_LABEL, fmtNum, fmtSystem } from '../format.js';
+import { Link } from '../router.jsx';
+import Info from '../components/Info.jsx';
+
+// Escrow ledger (decisions.md D9, D17, D33, D34, D41). Time in escrow is simulated so the hold can be
+// shown live; it is shown only as days left, never as a clock.
+const DAY = 86400000;
+const STATE_TONE = { pending: 'pending', matured: 'mixed', tradable: 'clean', clawed_back: 'heavy' };
+
+function Timeline({ credit }) {
+  const [events, setEvents] = useState(null);
+  const [error, setError] = useState(null);
+  useEffect(() => {
+    let stale = false;
+    api.creditEvents(credit.id)
+      .then((r) => { if (!stale) setEvents(r.events); })
+      .catch((e) => { if (!stale) setError(e.message); });
+    return () => { stale = true; };
+  }, [credit.id, credit.state, credit.held]);
+  if (error) return <p className="error">{error}</p>;
+  if (!events) return <p className="muted">Loading history…</p>;
+  return (
+    <ol className="timeline">
+      {events.map((e) => (
+        <Fragment key={e.id}>
+          {e.to_state === 'clawed_back' && e.audit_flag_id && (
+            <li className="tl tl-held"><strong>Held</strong> by audit flag #{e.audit_flag_id} while inspected</li>
+          )}
+          <li className={`tl tl-${e.to_state}`}>
+            <strong>{STATE_LABEL[e.to_state]}</strong> {e.reason ? `· ${e.reason}` : ''}
+            {e.audit_flag_id && <> · flag #{e.audit_flag_id}</>}
+            <span className="muted mono"> {fmtSystem(e.created_at)}</span>
+          </li>
+        </Fragment>
+      ))}
+      {credit.held && (
+        <li className="tl tl-held">
+          <strong>Held</strong> · {credit.holding_flags.map((f) => `#${f.id} ${CHECK_LABEL[f.check_type] ?? f.check_type}${f.lot_level ? ' (this lot only)' : ''}`).join('; ')}
+          <span className="muted mono"> since {fmtSystem(credit.held_since)}</span>
+        </li>
+      )}
+    </ol>
+  );
+}
+
+// Simulated MRF receipt (D33): its result, or buttons to record one; a short receipt's own lot-level
+// flag gets its inspect / confirm / clear actions here (it is not in the ward table).
+function ReceiptCell({ credit: c, busy, onReceipt, onFlagAction }) {
+  const r = c.mrf_receipt;
+  const terminal = c.state === 'tradable' || c.state === 'clawed_back';
+  if (!r) {
+    if (terminal) return <span className="muted">None</span>;
+    return (
+      <div className="row-actions tight">
+        <button className="small" onClick={() => onReceipt(c, c.weight_kg)} disabled={busy}>Matches</button>
+        <button className="small" onClick={() => onReceipt(c, Math.round(c.weight_kg * 80) / 100)} disabled={busy}>20% short</button>
+      </div>
+    );
+  }
+  const lotFlag = c.holding_flags.find((f) => f.lot_level && f.id === r.flag_id);
+  return (
+    <div>
+      {r.within_tolerance
+        ? <span className="ok mono">{fmtNum(r.received_kg)} kg</span>
+        : <span className="error mono">{fmtNum(r.received_kg)} kg · {fmtNum(r.shortfall_pct)}% short</span>}
+      {lotFlag && c.held && (
+        <div className="row-actions tight">
+          {lotFlag.status === 'open' && <button className="small" onClick={() => onFlagAction('inspect', lotFlag)} disabled={busy}>Inspect</button>}
+          <button className="small danger" onClick={() => onFlagAction('confirm', lotFlag, [c.id])} disabled={busy}>Claw back</button>
+          <button className="small" onClick={() => onFlagAction('clear', lotFlag)} disabled={busy}>Clear</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function matures(c, simNow) {
+  if (c.state === 'tradable' || c.state === 'clawed_back') return '—';
+  const days = Math.ceil((new Date(c.matures_at).getTime() - new Date(simNow).getTime()) / DAY);
+  return days > 0 ? `in ${days} day${days === 1 ? '' : 's'}` : 'Hold over';
+}
+
+export default function Credits({ credits, meta, simNow, onFastForward, fastForwarded, busy, onReceipt, onFlagAction }) {
+  const [open, setOpen] = useState(null);
+  const p = meta?.placeholders;
+  const hold = p?.escrowHoldDays;
+  const count = (fn) => credits.filter(fn).length;
+  const tradableValue = credits.filter((c) => c.state === 'tradable').reduce((a, c) => a + Number(c.credit_value), 0);
+
+  return (
+    <div className="page-credits">
+      <header className="page-head">
+        <div>
+          <h1>Credits</h1>
+          <p className="lede">Every credit waits in escrow. It trades only once audited, receipted and unflagged.</p>
+        </div>
+        <div className="head-side">
+          <button className="large" onClick={() => onFastForward(30)} disabled={busy || credits.length === 0}>
+            <FastForward size={18} /> Skip past the hold
+          </button>
+          <span className="fine">
+            Simulated 30 days{fastForwarded ? ' · already skipped' : ''}{' '}
+            <Info>{`Moves simulated escrow time 30 days so the ${hold?.value}-day hold (${hold?.label}) can be shown live, then runs the escrow cycle. No clock is shown.`}</Info>
+          </span>
+        </div>
+      </header>
+
+      <section className="stats stats-row">
+        <div className="stat"><span className="label">In escrow</span><span className="figure">{count((c) => c.state === 'pending' || c.state === 'matured')}</span></div>
+        <div className="stat"><span className="label">Held by a flag</span><span className={`figure ${count((c) => c.held) ? 'tone-mixed-text' : ''}`}>{count((c) => c.held)}</span></div>
+        <div className="stat"><span className="label">Tradable</span><span className="figure tone-clean-text">{count((c) => c.state === 'tradable')}</span>
+          <span className="fine mono">{fmtNum(tradableValue)} credits</span></div>
+        <div className="stat"><span className="label">Clawed back</span><span className={`figure ${count((c) => c.state === 'clawed_back') ? 'tone-heavy-text' : ''}`}>{count((c) => c.state === 'clawed_back')}</span></div>
+      </section>
+
+      <section className="card">
+        {credits.length === 0 ? (
+          <div className="empty">
+            <strong>No credits yet</strong>
+            <span className="muted">Scan a lot to issue the first one.</span>
+            <Link to="/scan" className="button primary">Scan a lot</Link>
+          </div>
+        ) : (
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th><th>Lot</th><th>Ward</th>
+                  <th>Band <Info>{p?.bandingSource}</Info></th>
+                  <th className="num">Credits</th><th>State</th>
+                  <th>MRF receipt <Info>{`${p?.mrfReceipt?.label}. More than ${p?.mrfReceipt?.tolerancePct}% short opens a flag on that lot alone.`}</Info></th>
+                  <th>Matures</th><th><span className="sr-only">History</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...credits].reverse().map((c) => (
+                  <Fragment key={c.id}>
+                    <tr className={c.held ? 'row-held' : c.state === 'clawed_back' ? 'row-clawed' : ''}>
+                      <td className="muted mono">{c.id}</td>
+                      <td className="nowrap">
+                        <a className="mono" href={`/lot/${c.lot_code}`} target="_blank" rel="noreferrer" title={`${c.lot_code}: lot record and QR label`}>
+                          …{c.lot_code.split('-').at(-1)}
+                        </a>
+                        <div className="fine">
+                          {c.photo_scan_source === 'vision_llm' ? 'photo, vision model' : c.photo_scan_source === 'demo_sample' ? 'photo, sample' : 'set by hand'}
+                          {c.picker_id && ` · ${c.picker_id}`}
+                        </div>
+                      </td>
+                      <td className="nowrap">{c.ward_code}</td>
+                      <td><span className={`chip tone-${c.band === 'heavily_contaminated' ? 'heavy' : c.band}`}>{BAND_LABEL[c.band]}</span></td>
+                      <td className="num mono">{fmtNum(c.credit_value)}</td>
+                      <td>
+                        <div className="state-cell">
+                          <span className={`chip tone-${STATE_TONE[c.state]}`}>{STATE_LABEL[c.state]}</span>
+                          {c.held && <span className="chip tone-held">Held · #{c.holding_flag_ids.join(', #')}</span>}
+                          {c.state === 'clawed_back' && <span className="fine">flag #{c.clawback_flag_id}</span>}
+                        </div>
+                      </td>
+                      <td><ReceiptCell credit={c} busy={busy} onReceipt={onReceipt} onFlagAction={onFlagAction} /></td>
+                      <td className="nowrap muted">{matures(c, simNow)}</td>
+                      <td>
+                        <button className="link" onClick={() => setOpen(open === c.id ? null : c.id)} aria-expanded={open === c.id}>
+                          {open === c.id ? 'Hide' : 'History'}
+                        </button>
+                      </td>
+                    </tr>
+                    {open === c.id && (
+                      <tr className="row-detail"><td colSpan={9}><Timeline key={`${c.id}-${c.state}-${c.held}`} credit={c} /></td></tr>
+                    )}
+                  </Fragment>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

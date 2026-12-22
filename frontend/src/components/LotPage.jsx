@@ -64,7 +64,7 @@ function Label({ lot, url, note }) {
           <dt>Picker ID</dt><dd className="mono">{lot.picker_id ?? '—'}</dd>
           <dt>Declared</dt><dd className="mono">{fmtNum(lot.weight_kg)} kg</dd>
           <dt>Band</dt><dd>{BAND_LABEL[lot.band]} (placeholder rule)</dd>
-          <dt>Scanned</dt><dd>{fmtDemoDate(lot.scanned_at)} (demo clock)</dd>
+          <dt>Scanned</dt><dd>{fmtDemoDate(lot.scanned_at)} (simulated date)</dd>
         </dl>
         <p className="lot-label-note">Synthetic demo lot · {note}</p>
       </div>
@@ -91,7 +91,7 @@ function Status({ lot }) {
           </>
         )}
         {lot.state === 'clawed_back' && <><dt>Clawed back</dt><dd>flag #{lot.clawback_flag_id}</dd></>}
-        <dt>Matures</dt><dd>{fmtDemoDate(lot.matures_at)} (demo clock)</dd>
+        <dt>Matures</dt><dd>{fmtDemoDate(lot.matures_at)} (simulated date)</dd>
         <dt>MRF receipt</dt>
         <dd>
           {r ? <>{fmtNum(r.received_kg)} of {fmtNum(r.declared_kg)} kg {r.within_tolerance ? 'received, within tolerance' : `received, ${fmtNum(r.shortfall_pct)}% short`} (simulated)</>
@@ -101,7 +101,7 @@ function Status({ lot }) {
         <dd>{fmtNum(lot.contamination_pct, 1)}% estimate · {lot.photo_scan_source === 'vision_llm' ? `photo scan #${lot.photo_scan_id} (vision model)`
           : lot.photo_scan_source === 'demo_sample' ? `photo scan #${lot.photo_scan_id} (illustrated sample)` : 'slider estimate'}</dd>
         <dt>Payout to</dt><dd><span className="mono">{lot.collector_ref}</span> (simulated, no money moves)</dd>
-        <dt>Scanned at</dt><dd>{fmtDemo(lot.scanned_at)} (demo clock)</dd>
+        <dt>Scanned at</dt><dd>{fmtDemo(lot.scanned_at)} (simulated date)</dd>
       </dl>
     </section>
   );

@@ -24,6 +24,8 @@ Windows, Node 22.9+, Python 3.11+. First time: `copy .env.example .env`, `cd bac
 
 Or build the dashboard once (`cd frontend && npm run build`) and skip terminal 3: `npm start` then serves it on http://localhost:4000 too (decisions.md D30). The API listens on this machine only (127.0.0.1); setting `HOST` to another address is refused unless `DEMO_TOKEN` is set. Optional `DEMO_TOKEN` (16+ characters) in `.env` guards reset, inject, flag, escrow, audit-run and MRF-receipt routes, and the dashboard asks for it once. It is a demo safeguard, not authentication (decisions.md D32).
 
+To put it on a host (Docker or plain Node), see [docs/deploy.md](docs/deploy.md). The live camera needs https or localhost.
+
 To rehearse both demo beats with every outcome asserted, run `cd backend && npm run demo:rehearse`. `-- --runs 3` repeats it; `-- --check-upload` makes one real vision call. `npm run demo:reset` restores the clean demo data in about a second without the API. For a stage with no network, set `PHOTO_UPLOAD=off` in `.env`. The presenter's run sheet is **`docs/demo-script.md`**.
 
 Tests:
@@ -38,7 +40,7 @@ Reproducible detection report: `cd audit-engine && .venv\Scripts\python.exe -m c
 
 - `backend/`: Express API, escrow and flag rules enforced in Postgres (`db/migrations/`), engine subprocess runner.
 - `audit-engine/`: Python statistical engine (`chhanni_audit`): synthetic generator, tamper injector, checks, JSON service.
-- `frontend/`: React dashboard.
+- `frontend/`: React web app: home, Scan (live camera), Audit, Credits, Cleanup (decisions.md D41).
 - `data/`: `synthetic/` (generated) and `public/` (CPCB reports + the real-data Benford result).
 - `docs/`:
   - `decisions.md`: why things are built this way;
