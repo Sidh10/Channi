@@ -41,4 +41,4 @@ One line per entry in `docs/decisions.md`. CLAUDE.md loads this index instead of
 - D37: CI (`ci.yml`) runs engine pytest, backend tests on a Postgres 17 service, and the dashboard build on every PR and push to main; rehearsal not in CI.
 - D38: Layout: beats side by side, ledger + activity full width (fits at 1100 px); flag cards in a row under the ward; per-kind injection wording; upload hint names the real provider; no-audit-yet is 204, not 404.
 - D39: Lots record SWM 2026 stream (wet/dry/sanitary/special care, default dry; not priced) and an optional synthetic picker ID (paid when no collector named); printable QR label per lot at /lot/<code>, a pointer to the record, not custody; migration 013.
-- D40: Cleanup credits built thin: own ledger in kg received, credit only on a simulated facility receipt, >5% short held, factor 1.0, no payout, not audited yet, `CLEANUP_CREDITS=off` (migration 014).
+- D40: Cleanup credits built thin: own ledger in kg received, credit only on a simulated facility receipt, >5% short held, factor 1.0, no payout, not audited yet, `CLEANUP_CREDITS=off` (migration 014); credit capped at collected kg (migration 015, amended 22 Dec).

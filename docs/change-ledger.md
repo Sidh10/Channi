@@ -436,3 +436,12 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Verifier:** Not run.
 - **Reviewed by:** —
 - **Note:** First written as L-035; renumbered L-042 on 22 Dec when main was merged in (main already had L-035 for T22 and L-036..L-041 for PRs 14 and 15).
+
+### L-059 · 2026-12-22 23:55 IST · T29 cleanup credit cap · claude/project-thread-pmr0gn
+- **Files:** `backend/db/migrations/015_cleanup_credit_cap.sql`, `backend/src/cleanupCredits.js`, `backend/test/cleanup-credits.test.js`, `frontend/src/components/CleanupCredits.jsx`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`
+- **What:** A cleanup credit is now `least(received, collected) × site factor`, so a receipt above the collected weight can't inflate it (10 kg collected + 900 kg receipt gave 900 kg; now 10 kg). The receipt still stores the typed-in weight. Migration 015 replaces the credit trigger function to enforce the capped value (014 untouched). Dashboard: panel text says "never more than was collected", a capped row and its activity line say the credit was capped.
+- **Why:** T29; D40 amended 2026-12-22 (bug found in the 22 Dec Theme 4 check). Cap over refuse: keeps the facility's record, D13/D33 one-sided reconciliation unchanged.
+- **Tests:** RED first: the changed over-receipt test, the new 10 kg / 900 kg test and the new trigger test failed (3 of 21, credit 41 / 900, no rejection). After the fix: `cleanup-credits.test.js` 21/21, backend 193/193, engine 158/158, `npm run build` OK, `demo:rehearse -- --runs 3` PASSED (beat 2 q = 6.7e-46, 144 rows).
+- **Claims affected:** None new; no figures. Deck or script lines saying a cleanup credit counts "the received weight" should add "capped at what was collected".
+- **Verifier:** Not run.
+- **Reviewed by:** —

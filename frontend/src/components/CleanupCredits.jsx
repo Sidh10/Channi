@@ -60,7 +60,9 @@ export default function CleanupCredits({ meta, wards, defaultWard, demoNow, appB
     const r = await api.cleanupReceipt(lot.id, { receivedKg, facilityKind: facility, receivedAt: demoNow });
     const code = `…${lot.lot_code.split('-').at(-1)}`;
     if (r.credit.state === 'verified') {
-      log(`Cleanup lot ${code}: simulated receipt ${fmtNum(r.receipt.received_kg)} kg, verified at the received weight.`);
+      const capped = Number(r.receipt.received_kg) > Number(r.receipt.collected_kg);
+      log(`Cleanup lot ${code}: simulated receipt ${fmtNum(r.receipt.received_kg)} kg, verified at `
+        + (capped ? `${fmtNum(r.credit.credit_kg)} kg: capped at the weight collected.` : 'the received weight.'));
     } else {
       log(`Cleanup lot ${code}: simulated receipt ${fmtNum(r.receipt.received_kg)} kg is ${fmtNum(r.receipt.shortfall_pct)}% short `
         + 'of what was collected. Held for inspection: waste may not have reached the facility.', 'warn');
@@ -82,7 +84,7 @@ export default function CleanupCredits({ meta, wards, defaultWard, demoNow, appB
       </header>
       <p className="fine measure">
         For waste with little or no recycling value, such as multilayer wrappers. A cleanup credit counts only the weight an
-        end-of-life facility says it received, and only once that receipt exists. It is kept in its own unit and never added to
+        end-of-life facility says it received, never more than was collected, and only once that receipt exists. It is kept in its own unit and never added to
         the material credits. {cfg.labels.notEpr}. {cfg.labels.endOfLife}.
       </p>
 
@@ -134,7 +136,7 @@ export default function CleanupCredits({ meta, wards, defaultWard, demoNow, appB
                     ) : (
                       <div>
                         {l.within_tolerance
-                          ? <span className="ok">✓ {fmtNum(l.received_kg)} kg</span>
+                          ? <span className="ok">✓ {fmtNum(l.received_kg)} kg{Number(l.received_kg) > Number(l.collected_kg) ? ' · credit capped at collected' : ''}</span>
                           : <span className="error">{fmtNum(l.received_kg)} kg · {fmtNum(l.shortfall_pct)}% short</span>}
                         <div className="fine">simulated · {cfg.facilityKinds[l.facility_kind]?.split(' (')[0]}</div>
                       </div>
