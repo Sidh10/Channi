@@ -455,3 +455,12 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Verifier:** Not run.
 - **Reviewed by:** —
 - **Note:** First pushed as L-051; renumbered L-055 because open PR 18 uses L-051..L-053.
+
+### L-056 · 2026-12-22 20:30 IST · T27 · claude/project-thread-aexf9x
+- **Files:** `backend/src/photoScan.js`, `data/photo-scan-eval/RESULTS.md`, `data/photo-scan-eval/results/round0-tuning.json`, `data/photo-scan-eval/results/round1-tuning.json`
+- **What:** Round 0 and round 1 result files committed exactly as written on the laptop (SHA-256 checked: 183515c7… and 234daf5e…). Round 1 written up. Round 2 change: Gemini `temperature: 0`, and one prompt line to count only individually visible front items in big piles, the same way for every material. The rule for picking the held-out prompt is written down before round 2.
+- **Why:** T27; decisions.md D43. Round 1 cut the mean error from 11.4 to 8.1 points but raised "contaminated called clean" from 5 to 6. Big round totals for the main material and run-to-run drift are the remaining causes.
+- **Tests:** Round 1 run on the laptop (numbers above). The existing gemini test checks responseMimeType and the schema only. CI runs the backend suite.
+- **Claims affected:** None (tuning set).
+- **Verifier:** Not run.
+- **Reviewed by:** —

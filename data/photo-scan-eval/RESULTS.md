@@ -69,3 +69,35 @@ Per photo (truth % → scan %, with the model's item list where it explains the 
 Every miss that called a dirty lot clean is kind 1 or 2. That is the costly direction, because a contaminated lot gets paid as clean.
 
 **Round 1 change (prompt only; cut-offs and bands unchanged):** sort by material rather than shape; list minority items even when they are few; count a closed bin bag as its bag; no catch-all labels (unknown material goes to "other"). See `VISION_PROMPT` in `backend/src/photoScan.js`.
+
+## Round 1: material-first prompt, tuning set (30 photos), 22 Dec 2026
+
+All 30 photos answered (two runs, the second for four Gemini 503s).
+Band right: 22 of 30. Contaminated lot called clean: **6** (round 0: 5). Clean lot called contaminated: 0.
+Estimate vs label: mean absolute error 8.1 points (round 0: 11.4), median 2.9, mean signed error −5.1 (reads cleaner than the labels).
+
+| truth \ scan | clean | mixed | heavily contaminated | no answer |
+|---|---|---|---|---|
+| clean | 12 | 0 | 0 | 0 |
+| mixed | 4 | 2 | 0 | 0 |
+| heavily contaminated | 2 | 2 | 8 | 0 |
+
+| clutter class | photos | band right | contaminated called clean | MAE (points) |
+|---|---|---|---|---|
+| single item | 4 | 4 / 4 | 0 | 0.0 |
+| sorted lot | 7 | 6 / 7 | 1 | 1.9 |
+| sparse litter | 1 | 0 / 1 | 0 | 28.3 |
+| dense pile | 15 | 10 / 15 | 4 | 10.6 |
+| distant shot | 3 | 2 / 3 | 1 | 13.7 |
+
+Fixed: dmedhi-1265 (distant, now 35.7 %, right band), dmedhi-1810 (bin bags now plastic: 7.4 % vs 100 %), dmedhi-1273, dmedhi-962 (glass now seen: 17.6 %, one band short).
+Worse: dmedhi-1143 (4 cans seen in round 0, none now: 0 %), dmedhi-1843 (450 bottles against 30 cans: 6.1 %), wm-bonifacio (fewer paper scraps: 16.7 %).
+Still wrong: dmedhi-1413 ("210 plastic bottle", same scene as 962, which now shows glass) and dmedhi-960 ("500 plastic debris").
+
+**Reading.** The error shrank, but the costly miss did not. Two causes remain:
+(a) the model gives the main material a big round total (450, 500, 210) while it counts minority items one by one, so a share by count is pulled towards 0 % in dense piles;
+(b) answers drift between runs (dmedhi-1143 lost its cans, and 962 and 1413 are crops of the same scene with different answers).
+
+**Rule for picking the prompt that goes to the held-out set** (fixed before round 2 ran): fewest contaminated lots called clean; on a tie, most bands right; then lowest mean absolute error.
+
+**Round 2 change:** temperature 0 in the Gemini request (same photo, same answer), and one prompt line: in a big pile, count only the items you can make out one by one in the clearly visible front part, the same way for every material.
