@@ -21,6 +21,15 @@ async function toJpegBase64(file) {
 // Which vision model reads an upload (D31). Without GEMINI_API_KEY the backend falls back to Claude,
 // which also needs its own sign-in, so say that instead of naming a model that may not answer.
 function UploadHint({ upload }) {
+  // Local open model through Ollama (D44): no key, no network; the photo stays on this machine.
+  if (upload.provider === 'local') {
+    return (
+      <p className="fine">
+        Uploads are read by a local open model on this machine ({upload.model}, via Ollama), with no network. If Ollama is not
+        running you get a message at once; a slow answer gives up after {upload.timeoutSeconds} s
+      </p>
+    );
+  }
   const name = upload.provider === 'gemini' ? 'Gemini' : 'Claude';
   if (upload.provider === 'gemini' || upload.keySet) {
     return <p className="fine">Uploads are read by {name} ({upload.model}). If it is slow or unreachable you get a message within {upload.timeoutSeconds} s</p>;

@@ -436,3 +436,30 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Verifier:** Not run.
 - **Reviewed by:** —
 - **Note:** First written as L-035; renumbered L-042 on 22 Dec when main was merged in (main already had L-035 for T22 and L-036..L-041 for PRs 14 and 15).
+
+### L-051 · 2026-12-22 17:45 IST · T28 · claude/project-thread-985dt6
+- **Files:** `backend/src/photoScan.js`, `backend/test/local-vision.test.js`, `backend/scripts/run-tests.js`, `backend/scripts/demo-rehearsal.js`, `frontend/src/components/PhotoScan.jsx`, `.env.example`, `README.md`, `docs/local-vision-windows.md`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`, `docs/change-ledger.md`
+- **What:** Third upload provider `VISION_PROVIDER=local`: an open-weight vision model served by Ollama on the same machine (default `qwen3-vl:4b-instruct`, `LOCAL_VISION_MODEL`, `OLLAMA_HOST`). Same prompt, item schema (as Ollama `format`), polymer filter, item-count estimate, saved answers and offline switch. Options temperature 0, repeat_penalty 1.15, num_predict 1024; cut-off answers are a 503. 60 s default timeout for local only. `/api/meta` and the upload hint name the local model. Tests drop the new env vars. Windows PowerShell guide with the PR 17 comparison steps. README test count 191 → 203.
+- **Why:** T28; decisions.md D44 (extends D24, D31; D30 offline switch and D2 polymer filter unchanged). Sidh asked to run an open-source model on the RTX 3050 laptop.
+- **Tests:** 12 new tests in `local-vision.test.js` against a stand-in Ollama HTTP server; full backend suite 203/203 (see PR for the final run). `npm run build` OK. Dashboard checked in Chromium with `VISION_PROVIDER=local`: hint reads "Uploads are read by a local open model on this machine (qwen3-vl:4b-instruct, via Ollama)…". Real Ollama 0.40.25 on the cloud CPU with Qwen3-VL 2B (Q4, from Hugging Face) through the real `scanPhoto` path: works; at temperature 0 with no penalty the 2B looped until timeout on one photo, fixed by the penalty and token cap. Not run on a GPU or on Windows.
+- **Claims affected:** New label wording only (D44). No accuracy figure: the local model's accuracy is unmeasured until the laptop comparison; cloud CPU smoke numbers (2B) are not for the deck.
+- **Verifier:** Not run.
+- **Reviewed by:** —
+
+### L-052 · 2026-12-22 19:10 IST · T28 · claude/project-thread-985dt6
+- **Files:** `backend/src/photoScan.js`, `backend/test/local-vision.test.js`, `backend/test/gemini.test.js`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/change-ledger.md`
+- **What:** Local model gets its own prompt (`LOCAL_VISION_PROMPT`: count every visible object, including clean or sorted ones; `not_waste_photo` only when there are no objects). Saved-answer key now includes the prompt used per provider (Gemini/Claude key unchanged). Tests assert the local prompt is sent and Gemini still gets `VISION_PROMPT`.
+- **Why:** T28; D44. First laptop run (RTX 3050 6 GB, tuning set, 30 photos): local 4B answered 4 of 30, Gemini 28 of 30 (band right 22 of 28). The 4B said "no items" / "not waste" for clean recyclables.
+- **Tests:** Backend 203/203. Cloud CPU, Qwen3-VL 4B Q4 GGUF via Ollama: old prompt gave an empty list on dmedhi-33 and dmedhi-962; new prompt listed 3 glass bottles and a mixed shoreline list; dmedhi-1810 answered under both. Laptop rerun pending.
+- **Claims affected:** None for the deck (tuning-set numbers only).
+- **Verifier:** Not run.
+- **Reviewed by:** —
+
+### L-053 · 2026-12-22 19:45 IST · T28 · claude/project-thread-985dt6
+- **Files:** `docs/decisions.md`, `docs/local-vision-windows.md`, `docs/change-ledger.md`
+- **What:** Recorded the laptop tuning-set results (Gemini vs local 4B Q4 vs 4B q8_0) in D44; guide says not to use q8_0 on a 6 GB card.
+- **Why:** T28; D44, D43 (tuning set only; held-out not run).
+- **Tests:** Docs only. Runs by Claude on Sidh's laptop through the photo-scan-eval harness; result JSONs stay on the laptop (`data/photo-scan-eval/results/`).
+- **Claims affected:** None for the deck: tuning-set numbers, 30 photos labelled by eye.
+- **Verifier:** Not run.
+- **Reviewed by:** —
