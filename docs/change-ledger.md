@@ -473,3 +473,12 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Claims affected:** None yet (tuning set). Held-out numbers follow.
 - **Verifier:** Not run.
 - **Reviewed by:** —
+
+### L-058 · 2026-12-22 21:00 IST · T27 · claude/project-thread-aexf9x
+- **Files:** `data/photo-scan-eval/results/final-heldout.json`, `data/photo-scan-eval/RESULTS.md`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`
+- **What:** Held-out result file committed exactly as written on the laptop (SHA-256 b515c6eb…, 12640 bytes; band count, misses both ways and MAE recomputed from the per-photo rows). The held-out section is written up with per-clutter-class rows, misses, where the scan stops being reliable, and the wording the deck may use. D43 and its index line record the result. T27 is marked done.
+- **Why:** T27; decisions.md D43 and D24 (accuracy was unmeasured). Sidh asked for accuracy by clutter level for MCD office review.
+- **Tests:** One held-out run on the laptop: 21 of 21 answered, no Gemini errors. No code changed.
+- **Claims affected:** New quotable figure: 14 of 21 bands right on held-out web photos (by-eye labels), always with the sample size and the D24 label.
+- **Verifier:** Not run.
+- **Reviewed by:** —

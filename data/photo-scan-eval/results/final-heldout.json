@@ -1,0 +1,590 @@
+{
+ "set": "heldout",
+ "tag": "final",
+ "provider": "gemini",
+ "model": "gemini-3.5-flash-lite",
+ "ranAt": "2026-12-22T14:42:18.670Z",
+ "summary": {
+  "photos": 21,
+  "scored": 21,
+  "noAnswer": 0,
+  "bandExact": 14,
+  "contaminatedCalledClean": 2,
+  "cleanCalledContaminated": 1,
+  "cleanCorrect": 9,
+  "meanAbsErrorPts": 10.2,
+  "medianAbsErrorPts": 11.3,
+  "meanSignedErrorPts": -0.8,
+  "confusion": {
+   "clean": {
+    "clean": 9,
+    "mixed": 1,
+    "heavily_contaminated": 0,
+    "no_answer": 0
+   },
+   "mixed": {
+    "clean": 2,
+    "mixed": 0,
+    "heavily_contaminated": 0,
+    "no_answer": 0
+   },
+   "heavily_contaminated": {
+    "clean": 0,
+    "mixed": 4,
+    "heavily_contaminated": 5,
+    "no_answer": 0
+   }
+  }
+ },
+ "byScene": {
+  "dense_pile": {
+   "photos": 10,
+   "scored": 10,
+   "noAnswer": 0,
+   "bandExact": 7,
+   "contaminatedCalledClean": 1,
+   "cleanCalledContaminated": 0,
+   "cleanCorrect": 3,
+   "meanAbsErrorPts": 15.6,
+   "medianAbsErrorPts": 14.1,
+   "meanSignedErrorPts": 1.7,
+   "confusion": {
+    "clean": {
+     "clean": 3,
+     "mixed": 0,
+     "heavily_contaminated": 0,
+     "no_answer": 0
+    },
+    "mixed": {
+     "clean": 1,
+     "mixed": 0,
+     "heavily_contaminated": 0,
+     "no_answer": 0
+    },
+    "heavily_contaminated": {
+     "clean": 0,
+     "mixed": 2,
+     "heavily_contaminated": 4,
+     "no_answer": 0
+    }
+   }
+  },
+  "distant": {
+   "photos": 2,
+   "scored": 2,
+   "noAnswer": 0,
+   "bandExact": 0,
+   "contaminatedCalledClean": 0,
+   "cleanCalledContaminated": 1,
+   "cleanCorrect": 0,
+   "meanAbsErrorPts": 15.3,
+   "medianAbsErrorPts": 15.3,
+   "meanSignedErrorPts": -3.6,
+   "confusion": {
+    "clean": {
+     "clean": 0,
+     "mixed": 1,
+     "heavily_contaminated": 0,
+     "no_answer": 0
+    },
+    "mixed": {
+     "clean": 0,
+     "mixed": 0,
+     "heavily_contaminated": 0,
+     "no_answer": 0
+    },
+    "heavily_contaminated": {
+     "clean": 0,
+     "mixed": 1,
+     "heavily_contaminated": 0,
+     "no_answer": 0
+    }
+   }
+  },
+  "single_item": {
+   "photos": 3,
+   "scored": 3,
+   "noAnswer": 0,
+   "bandExact": 3,
+   "contaminatedCalledClean": 0,
+   "cleanCalledContaminated": 0,
+   "cleanCorrect": 2,
+   "meanAbsErrorPts": 0,
+   "medianAbsErrorPts": 0,
+   "meanSignedErrorPts": 0,
+   "confusion": {
+    "clean": {
+     "clean": 2,
+     "mixed": 0,
+     "heavily_contaminated": 0,
+     "no_answer": 0
+    },
+    "mixed": {
+     "clean": 0,
+     "mixed": 0,
+     "heavily_contaminated": 0,
+     "no_answer": 0
+    },
+    "heavily_contaminated": {
+     "clean": 0,
+     "mixed": 0,
+     "heavily_contaminated": 1,
+     "no_answer": 0
+    }
+   }
+  },
+  "sorted_lot": {
+   "photos": 5,
+   "scored": 5,
+   "noAnswer": 0,
+   "bandExact": 4,
+   "contaminatedCalledClean": 1,
+   "cleanCalledContaminated": 0,
+   "cleanCorrect": 4,
+   "meanAbsErrorPts": 2.9,
+   "medianAbsErrorPts": 0,
+   "meanSignedErrorPts": -2.9,
+   "confusion": {
+    "clean": {
+     "clean": 4,
+     "mixed": 0,
+     "heavily_contaminated": 0,
+     "no_answer": 0
+    },
+    "mixed": {
+     "clean": 1,
+     "mixed": 0,
+     "heavily_contaminated": 0,
+     "no_answer": 0
+    },
+    "heavily_contaminated": {
+     "clean": 0,
+     "mixed": 0,
+     "heavily_contaminated": 0,
+     "no_answer": 0
+    }
+   }
+  },
+  "sparse": {
+   "photos": 1,
+   "scored": 1,
+   "noAnswer": 0,
+   "bandExact": 0,
+   "contaminatedCalledClean": 0,
+   "cleanCalledContaminated": 0,
+   "cleanCorrect": 0,
+   "meanAbsErrorPts": 12.1,
+   "medianAbsErrorPts": 12.1,
+   "meanSignedErrorPts": -12.1,
+   "confusion": {
+    "clean": {
+     "clean": 0,
+     "mixed": 0,
+     "heavily_contaminated": 0,
+     "no_answer": 0
+    },
+    "mixed": {
+     "clean": 0,
+     "mixed": 0,
+     "heavily_contaminated": 0,
+     "no_answer": 0
+    },
+    "heavily_contaminated": {
+     "clean": 0,
+     "mixed": 1,
+     "heavily_contaminated": 0,
+     "no_answer": 0
+    }
+   }
+  }
+ },
+ "results": [
+  {
+   "id": "dmedhi-1114",
+   "file": "dmedhi-1114.jpg",
+   "stream": "paper",
+   "scene": "dense_pile",
+   "truthPct": 45,
+   "truthBand": "heavily_contaminated",
+   "predPct": 56.25,
+   "predBand": "heavily_contaminated",
+   "cached": false,
+   "model": "gemini-3.5-flash-lite",
+   "itemsCounted": 80,
+   "itemsOutsideStream": 45,
+   "items": [
+    "35 cardboard boxes [paper]",
+    "20 plastic bags [plastic]",
+    "10 waste bins [other]",
+    "15 glass bottles [glass]"
+   ]
+  },
+  {
+   "id": "dmedhi-1139",
+   "file": "dmedhi-1139.jpg",
+   "stream": "plastic",
+   "scene": "sorted_lot",
+   "truthPct": 2,
+   "truthBand": "clean",
+   "predPct": 0,
+   "predBand": "clean",
+   "cached": false,
+   "model": "gemini-3.5-flash-lite",
+   "itemsCounted": 350,
+   "itemsOutsideStream": 0,
+   "items": [
+    "350 plastic bottle [plastic]"
+   ]
+  },
+  {
+   "id": "dmedhi-1252",
+   "file": "dmedhi-1252.jpg",
+   "stream": "metal",
+   "scene": "sorted_lot",
+   "truthPct": 0,
+   "truthBand": "clean",
+   "predPct": 0,
+   "predBand": "clean",
+   "cached": false,
+   "model": "gemini-3.5-flash-lite",
+   "itemsCounted": 55,
+   "itemsOutsideStream": 0,
+   "items": [
+    "50 metal pipes [metal]",
+    "5 metal wire [metal]"
+   ]
+  },
+  {
+   "id": "dmedhi-1379",
+   "file": "dmedhi-1379.jpg",
+   "stream": "metal",
+   "scene": "dense_pile",
+   "truthPct": 15,
+   "truthBand": "mixed",
+   "predPct": 0,
+   "predBand": "clean",
+   "cached": false,
+   "model": "gemini-3.5-flash-lite",
+   "itemsCounted": 1,
+   "itemsOutsideStream": 0,
+   "items": [
+    "1 scrap metal [metal]"
+   ]
+  },
+  {
+   "id": "dmedhi-152",
+   "file": "dmedhi-152.jpg",
+   "stream": "plastic",
+   "scene": "dense_pile",
+   "truthPct": 0,
+   "truthBand": "clean",
+   "predPct": 0,
+   "predBand": "clean",
+   "cached": false,
+   "model": "gemini-3.5-flash-lite",
+   "itemsCounted": 18,
+   "itemsOutsideStream": 0,
+   "items": [
+    "18 garbage bag [plastic]"
+   ]
+  },
+  {
+   "id": "dmedhi-1525",
+   "file": "dmedhi-1525.jpg",
+   "stream": "plastic",
+   "scene": "dense_pile",
+   "truthPct": 45,
+   "truthBand": "heavily_contaminated",
+   "predPct": 64.29,
+   "predBand": "heavily_contaminated",
+   "cached": false,
+   "model": "gemini-3.5-flash-lite",
+   "itemsCounted": 28,
+   "itemsOutsideStream": 18,
+   "items": [
+    "1 shopping cart [metal]",
+    "6 plastic bag [plastic]",
+    "4 plastic bottle [plastic]",
+    "12 metal can [metal]",
+    "3 paper packaging [paper]",
+    "2 glass bottle [glass]"
+   ]
+  },
+  {
+   "id": "dmedhi-16",
+   "file": "dmedhi-16.jpg",
+   "stream": "paper",
+   "scene": "dense_pile",
+   "truthPct": 40,
+   "truthBand": "heavily_contaminated",
+   "predPct": 26.67,
+   "predBand": "mixed",
+   "cached": false,
+   "model": "gemini-3.5-flash-lite",
+   "itemsCounted": 75,
+   "itemsOutsideStream": 20,
+   "items": [
+    "50 scattered paper [paper]",
+    "5 cardboard boxes [paper]",
+    "15 plastic debris [plastic]",
+    "4 abandoned furniture [other]",
+    "1 electronic waste [other]"
+   ]
+  },
+  {
+   "id": "dmedhi-17",
+   "file": "dmedhi-17.jpg",
+   "stream": "plastic",
+   "scene": "single_item",
+   "truthPct": 100,
+   "truthBand": "heavily_contaminated",
+   "predPct": 100,
+   "predBand": "heavily_contaminated",
+   "cached": false,
+   "model": "gemini-3.5-flash-lite",
+   "itemsCounted": 1,
+   "itemsOutsideStream": 1,
+   "items": [
+    "1 glass bottle [glass]"
+   ]
+  },
+  {
+   "id": "dmedhi-1731",
+   "file": "dmedhi-1731.jpg",
+   "stream": "plastic",
+   "scene": "dense_pile",
+   "truthPct": 40,
+   "truthBand": "heavily_contaminated",
+   "predPct": 96.15,
+   "predBand": "heavily_contaminated",
+   "cached": false,
+   "model": "gemini-3.5-flash-lite",
+   "itemsCounted": 52,
+   "itemsOutsideStream": 50,
+   "items": [
+    "1 plastic bag [plastic]",
+    "1 plastic bucket [plastic]",
+    "50 scattered waste [other]"
+   ]
+  },
+  {
+   "id": "dmedhi-1841",
+   "file": "dmedhi-1841.jpg",
+   "stream": "plastic",
+   "scene": "dense_pile",
+   "truthPct": 5,
+   "truthBand": "clean",
+   "predPct": 0,
+   "predBand": "clean",
+   "cached": false,
+   "model": "gemini-3.5-flash-lite",
+   "itemsCounted": 401,
+   "itemsOutsideStream": 0,
+   "items": [
+    "350 plastic bottle [plastic]",
+    "50 plastic container [plastic]",
+    "1 foam box [plastic]"
+   ]
+  },
+  {
+   "id": "dmedhi-20",
+   "file": "dmedhi-20.jpg",
+   "stream": "metal",
+   "scene": "single_item",
+   "truthPct": 0,
+   "truthBand": "clean",
+   "predPct": 0,
+   "predBand": "clean",
+   "cached": false,
+   "model": "gemini-3.5-flash-lite",
+   "itemsCounted": 1,
+   "itemsOutsideStream": 0,
+   "items": [
+    "1 aluminum foil tray [metal]"
+   ]
+  },
+  {
+   "id": "dmedhi-278",
+   "file": "dmedhi-278.jpg",
+   "stream": "plastic",
+   "scene": "distant",
+   "truthPct": 5,
+   "truthBand": "clean",
+   "predPct": 16.67,
+   "predBand": "mixed",
+   "cached": false,
+   "model": "gemini-3.5-flash-lite",
+   "itemsCounted": 600,
+   "itemsOutsideStream": 100,
+   "items": [
+    "500 plastic bottle [plastic]",
+    "100 driftwood [organic]"
+   ]
+  },
+  {
+   "id": "dmedhi-314",
+   "file": "dmedhi-314.jpg",
+   "stream": "plastic",
+   "scene": "sorted_lot",
+   "truthPct": 0,
+   "truthBand": "clean",
+   "predPct": 0,
+   "predBand": "clean",
+   "cached": false,
+   "model": "gemini-3.5-flash-lite",
+   "itemsCounted": 45,
+   "itemsOutsideStream": 0,
+   "items": [
+    "45 plastic bottle [plastic]"
+   ]
+  },
+  {
+   "id": "dmedhi-430",
+   "file": "dmedhi-430.jpg",
+   "stream": "plastic",
+   "scene": "distant",
+   "truthPct": 40,
+   "truthBand": "heavily_contaminated",
+   "predPct": 21.05,
+   "predBand": "mixed",
+   "cached": false,
+   "model": "gemini-3.5-flash-lite",
+   "itemsCounted": 190,
+   "itemsOutsideStream": 40,
+   "items": [
+    "150 mixed plastic waste [plastic]",
+    "40 mixed paper waste [paper]"
+   ]
+  },
+  {
+   "id": "dmedhi-456",
+   "file": "dmedhi-456.jpg",
+   "stream": "plastic",
+   "scene": "dense_pile",
+   "truthPct": 38,
+   "truthBand": "heavily_contaminated",
+   "predPct": 23.08,
+   "predBand": "mixed",
+   "cached": false,
+   "model": "gemini-3.5-flash-lite",
+   "itemsCounted": 13,
+   "itemsOutsideStream": 3,
+   "items": [
+    "5 plastic bags [plastic]",
+    "3 plastic containers [plastic]",
+    "2 plastic bottles [plastic]",
+    "2 cardboard boxes [paper]",
+    "1 metal drum [metal]"
+   ]
+  },
+  {
+   "id": "dmedhi-529",
+   "file": "dmedhi-529.jpg",
+   "stream": "plastic",
+   "scene": "dense_pile",
+   "truthPct": 3,
+   "truthBand": "clean",
+   "predPct": 0,
+   "predBand": "clean",
+   "cached": false,
+   "model": "gemini-3.5-flash-lite",
+   "itemsCounted": 150,
+   "itemsOutsideStream": 0,
+   "items": [
+    "150 plastic bags [plastic]"
+   ]
+  },
+  {
+   "id": "dmedhi-59",
+   "file": "dmedhi-59.jpg",
+   "stream": "paper",
+   "scene": "single_item",
+   "truthPct": 0,
+   "truthBand": "clean",
+   "predPct": 0,
+   "predBand": "clean",
+   "cached": false,
+   "model": "gemini-3.5-flash-lite",
+   "itemsCounted": 1,
+   "itemsOutsideStream": 0,
+   "items": [
+    "1 cardboard box [paper]"
+   ]
+  },
+  {
+   "id": "dmedhi-619",
+   "file": "dmedhi-619.jpg",
+   "stream": "plastic",
+   "scene": "sparse",
+   "truthPct": 35,
+   "truthBand": "heavily_contaminated",
+   "predPct": 22.86,
+   "predBand": "mixed",
+   "cached": false,
+   "model": "gemini-3.5-flash-lite",
+   "itemsCounted": 35,
+   "itemsOutsideStream": 8,
+   "items": [
+    "12 plastic packaging [plastic]",
+    "5 plastic bags [plastic]",
+    "10 plastic fragments [plastic]",
+    "8 seaweed and organic debris [organic]"
+   ]
+  },
+  {
+   "id": "dmedhi-64",
+   "file": "dmedhi-64.jpg",
+   "stream": "paper",
+   "scene": "sorted_lot",
+   "truthPct": 20,
+   "truthBand": "mixed",
+   "predPct": 7.41,
+   "predBand": "clean",
+   "cached": false,
+   "model": "gemini-3.5-flash-lite",
+   "itemsCounted": 27,
+   "itemsOutsideStream": 2,
+   "items": [
+    "25 cardboard boxes [paper]",
+    "1 plastic strapping [plastic]",
+    "1 plastic bag [plastic]"
+   ]
+  },
+  {
+   "id": "dmedhi-74",
+   "file": "dmedhi-74.jpg",
+   "stream": "glass",
+   "scene": "dense_pile",
+   "truthPct": 85,
+   "truthBand": "heavily_contaminated",
+   "predPct": 66.67,
+   "predBand": "heavily_contaminated",
+   "cached": false,
+   "model": "gemini-3.5-flash-lite",
+   "itemsCounted": 3,
+   "itemsOutsideStream": 2,
+   "items": [
+    "1 glass bottle [glass]",
+    "1 textile bag [textile]",
+    "1 purple rope [textile]"
+   ]
+  },
+  {
+   "id": "wm-bales-of-pet-bottles-stacked",
+   "file": "wm-bales-of-pet-bottles-stacked.jpg",
+   "stream": "plastic",
+   "scene": "sorted_lot",
+   "truthPct": 0,
+   "truthBand": "clean",
+   "predPct": 0,
+   "predBand": "clean",
+   "cached": false,
+   "model": "gemini-3.5-flash-lite",
+   "itemsCounted": 5000,
+   "itemsOutsideStream": 0,
+   "items": [
+    "5000 plastic bottles [plastic]"
+   ]
+  }
+ ]
+}

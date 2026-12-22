@@ -5,6 +5,33 @@ Model `gemini-3.5-flash-lite` (free tier), run on Sidh's laptop with the harness
 Bands use the unchanged D15 placeholder cut-offs (clean < 10 %, mixed 10 to 30 %, heavily contaminated ≥ 30 %).
 **Tuning-set numbers are for tuning only and must not be quoted.** Only the held-out run (21 photos, run once at the end) may be quoted, with its sample size.
 
+## Final: held-out set (21 photos), original prompt, run once, 22 Dec 2026
+
+These are the only numbers from this test that may be quoted. The 21 photos were never used for tuning. Prompt and request were exactly as on `main` (commit edbca8c). All 21 were answered in one run, with no Gemini errors. File: `results/final-heldout.json` (SHA-256 b515c6eb…).
+
+Band right: **14 of 21**. Contaminated lot called clean: **2** (both mixed lots; no heavily contaminated lot was called clean). Clean lot called contaminated: 1.
+Estimate vs label: mean absolute error 10.2 points, median 11.3, mean signed error −0.8.
+
+| truth \ scan | clean | mixed | heavily contaminated | no answer |
+|---|---|---|---|---|
+| clean | 9 | 1 | 0 | 0 |
+| mixed | 2 | 0 | 0 | 0 |
+| heavily contaminated | 0 | 4 | 5 | 0 |
+
+| clutter class | photos | band right | contaminated called clean | clean called contaminated | MAE (points) |
+|---|---|---|---|---|---|
+| single item | 3 | 3 / 3 | 0 | 0 | 0.0 |
+| sorted lot | 5 | 4 / 5 | 1 | 0 | 2.9 |
+| dense pile | 10 | 7 / 10 | 1 | 0 | 15.6 |
+| distant shot | 2 | 0 / 2 | 0 | 1 | 15.3 |
+| sparse litter | 1 | 0 / 1 | 0 | 0 | 12.1 |
+
+**Misses.** dmedhi-1379 (metal pile, 15 % → 0 %, the whole pile listed as "1 scrap metal") and dmedhi-64 (cardboard lot, 20 % → 7.4 %) were mixed lots called clean. dmedhi-278 (distant beach, 5 % → 16.7 %) was called mixed because of "100 driftwood". Four of the nine heavily contaminated lots came out one band low, as mixed (dmedhi-16, 430, 456, 619). dmedhi-1731 was in the right band, but at 96 % against 40 %, because "50 scattered waste" went to "other", which counts as contamination.
+
+**Where the scan stops being reliable.** On single items and sorted lots, 7 of 8 bands were right and the estimates were within a few points. On dense piles, 7 of 10 bands were right, but the estimate was off by about 16 points on average. On distant shots and sparse litter, 0 of 3 were right. A photo of a dense or distant pile shows only its surface, and the model gives the main material a rough round total, so the share by count is not a measurement of the lot. For MCD office review, the scan can triage photos of single items and sorted lots. For dense piles and distant shots, it should flag the photo for a person to check rather than set the band.
+
+**What the deck may say** (if it mentions this at all): "On 21 held-out web photos, labelled by eye before scanning, the scan put 14 in the right contamination band. For single items and sorted lots it was 7 of 8; for dense piles and distant shots it was much less reliable." Always say that the photos come from the web, that the labels are by eye, and that this is not a validated classifier (D24). Don't quote a percentage without the "21 photos".
+
 ## Round 0: original prompt, tuning set (30 photos), 22 Dec 2026
 
 29 of 30 photos answered. dmedhi-793 got a Gemini 503 on three tries, 70 s apart.
