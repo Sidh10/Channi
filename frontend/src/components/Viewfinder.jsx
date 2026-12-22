@@ -87,8 +87,16 @@ export default function Viewfinder({ still, scanning, disabled, uploadOff, onIma
 
   function capture() {
     const v = videoRef.current;
-    if (!v?.videoWidth) return;
-    onImage(encode(v, v.videoWidth, v.videoHeight), 'camera');
+    if (!v?.videoWidth) {
+      setProblem('The camera has no picture yet. Wait a second and press the shutter again, or use Upload.');
+      return;
+    }
+    setProblem(null);
+    try {
+      onImage(encode(v, v.videoWidth, v.videoHeight), 'camera');
+    } catch (e) {
+      setProblem(`Could not take the photo (${e.message}). Use Upload.`);
+    }
   }
 
   async function pick(e) {

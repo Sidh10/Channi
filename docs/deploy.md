@@ -98,6 +98,7 @@ Use `127.0.0.1`, not `localhost`, in window 3: on Windows `localhost` can resolv
 - **Typed the link by hand**: copy it exactly, it must start with `https://`. Send it to yourself (WhatsApp, email) and tap it.
 - **Blank white page**: open the link in Chrome (Android) or Safari (iPhone), not an in-app browser, and update the browser. Then reload.
 - **Page loads, camera doesn't start**: allow camera for the site (tap the lock icon by the address → Permissions → Camera), then tap Start camera again. If it still fails, Upload opens the phone's own camera.
+- **Upload says "Vision model request failed (400)" and there is no camera viewfinder**: the laptop is running an old checkout from before Gemini support (it still calls Claude). Check out PR 16's branch (or `main` once merged), run `npm install` in `backend` and `frontend`, rebuild the frontend and restart `npm start`.
 - **Buttons say "operator token required"**: paste the token under the sliders icon on the phone too; each browser keeps its own copy.
 
 **Why not Vercel:** Vercel runs short-lived functions and static files. This app needs a long-running Node server that starts the Python audit engine, plus Postgres, so the frontend alone on Vercel would still need this backend somewhere. The tunnel keeps everything on the laptop as it is on stage.

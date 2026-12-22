@@ -464,3 +464,12 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Verifier:** Not run.
 - **Reviewed by:** —
 
+### L-046 · 2026-12-22 16:00 IST · T26 shutter feedback · claude/project-thread-uzk7c7
+- **Files:** `frontend/src/components/Viewfinder.jsx`, `docs/deploy.md`
+- **What:** The shutter no longer returns silently when the camera has no frame yet or encoding fails; it shows a message. Deploy guide names the "Vision model request failed (400)" symptom of an old checkout.
+- **Why:** T26; D41, D31. Sidh reported "clicking it does nothing". Checked in Sidh's own Chrome on the laptop: it runs an old build (no `photoUpload.provider` or `operatorToken` in `/api/meta`, old one-page dashboard) that sends uploads to Claude, which answers 400; the 503 message did show under the upload button.
+- **Tests:** Build passes. Reproduced the 400 on the laptop with a generated test image (no real photo sent).
+- **Claims affected:** None.
+- **Verifier:** Not run.
+- **Reviewed by:** —
+
