@@ -19,13 +19,12 @@ Use three terminals, each from the repo root.
 | 3 | `cd backend && npm run demo:rehearse` | no: preflight (migrations, Python engine, offline mode), then both beats, the photo samples and the own-history step through an in-process copy of the API on the demo database, asserting every outcome, then a reset. It must print `REHEARSAL PASSED` and then `stage API on :4000 is up; dashboard served at http://localhost:4000` |
 
 Then, in the browser:Then, in the browser:
-1. Open http://localhost:4000 (or :5173 if you used the Vite dev server). The window must be at least ~1100 px wide so Scan a lot and Audit the ward logs show side by side; the escrow ledger and the activity log run full width below them. If `.env` has `DEMO_TOKEN`, an **Operator token** box shows in the header: paste the token once and click Save (this browser remembers it). Without it, Reset, Inject, Run audit, the clock and flag buttons fail with "operator token required".
-2. Click **Reset demo** and accept the browser's confirmation dialog. It takes about a second; the activity log says "Demo reset (fast, …)". "full" means it rebuilt the data (about 15 s), which is also fine.
+1. Open http://localhost:4000 (or :5173 if you used the Vite dev server). The site has one page per part: **Photos**, **Audit**, **Credits**, **Cleanup** in the top bar (D41, D42). If `.env` has `DEMO_TOKEN`, click the sliders icon (Operator) at the top right, paste the token once and click **Save token** (this browser remembers it). Without it, Reset, Inject, Run audit, Skip past the hold and flag buttons fail with "operator token required". The clock icon next to it opens the activity list; each action also pops up a short note at the bottom right.
+   **Photos** is where the office reviews the photos wards send: drop several at once and each is scanned in turn. The camera is the second tab there and works on `localhost` or https only (docs/deploy.md).
+2. In **Operator**, click **Reset demo data**, then click it again to confirm. It takes about a second; the note says "Demo reset in … s".
 3. Check the screen:
-   - the clock reads **Sun, 2 Aug, 2026, 10:00 am IST**;
-   - the scanner shows SYN-W27, 250 kg, 5%;
-   - the ward panel says "No audit run yet";
-   - the ledger is empty.
+   - **Audit** says "No audit yet";
+   - **Credits** says "No credits yet".
 
 If the rehearsal fails, don't present the live flow; use the fallback in section 5.
 
@@ -36,44 +35,44 @@ If the rehearsal fails, don't present the live flow; use the fallback in section
 Each line is the action, then what to say. Say the bold sentences word for word: they are the honesty statements the decisions log requires.
 
 ### Opening (10 s)
-Point at the dark banner.
+Point at the line under the top bar: "Synthetic ward data, simulated payments".
 > "Everything you'll see runs on **synthetic ward data**. We don't have MCD's ward logs. The synthetic city is scaled to one real figure: 11,862 tonnes per day of waste generated, as reported in CRDT/IIT Delhi's 2026 MCD solid-waste proposal. Nothing else is real data."
 
 ### Beat 1: quality-weighted credits (45 s)
-1. In **① Scan a lot**, ward SYN-W27 and 250 kg are preselected.
+1. Open **Photos** and click **No photo? Set the estimate by hand**. Ward SYN-W27, 250 kg and 5% are preselected; the ticket says **Estimate set by hand · Simulated**.
    > "A lot arrives at a collection point. **The scan is simulated: a rule-based placeholder, not a trained model**, and it only sorts lots into three coarse bands: clean, mixed, heavily contaminated. We deliberately don't claim polymer-level purity."
-2. Drag the slider slowly from 5% to 20%, then to 45%. The value goes 250 → 125 → 25.
-   *Optional (adds ~15 s):* click the **Unsorted bin bag** sample under *Scan by photo* instead of dragging to 45%. Say: "**This sample is an illustration with fixed counts:** 9 of its 20 items aren't plastic, so 45%." Then carry on from step 3, which moves the slider and turns it back into a manual estimate. Use the samples on stage unless the live upload passed `--check-upload` that day; uploads need `GEMINI_API_KEY` and the network (D24, D31).
+2. Drag the marker on the coloured bar slowly from 5% to 20%, then to 45%. The credit goes 250 → 125 → 25.
+   *Optional (adds ~15 s):* click the **Unsorted bin bag** sample below the drop zone, then click it in the queue, instead of dragging to 45%. Say: "**This sample is an illustration with fixed counts:** 9 of its 20 items aren't plastic, so 45%." Then carry on from step 3, which moves the slider and turns it back into a manual estimate. Use the samples on stage unless the live upload passed `--check-upload` that day; uploads need `GEMINI_API_KEY` and the network (D24, D31).
    > "Same weight, different quality, different credit. The credit is weight times a quality factor. **The factors and the band cut-offs are placeholders we chose, not market prices or a standard.** The screen labels them."
-3. Set the slider to **12%** (Mixed). Leave **Simulated MRF receipt** on **MRF receives the declared weight** (the default; a short receipt before the audit would take flag #1) and click **Scan lot into escrow**.
-4. Switch the ward to **SYN-W01**, set **80 kg** and **4%**, and scan again.
+3. Set the marker to **12%** (Mixed; arrow keys move it in 0.5% steps after a click). Leave **MRF receipt** on **Matches** (the default; a short receipt before the audit would take flag #1) and click **Issue credit**.
+4. Click **Issue another**. Switch the ward to **SYN-W01**, set **80 kg** and **4%**, and click **Issue credit**.
+   *Office review (optional, needs `GEMINI_API_KEY` and the network):* drop three or four real ward photos on **Photos**. Each is scanned in turn; click one to see its estimate, shown as "~18%, likely 8–35%". Say: "**A photo only shows the items on top of a pile, so this is an estimate with a range, not a count of every item.** If the range crosses a band, the auditor checks the photo." Then **Issue credit** and **Next photo**.
    > "Each scan issues a credit into escrow. Earn-as-you-Sort fires a payout to the collector. **That payout is a sandbox stub: no money moves, and the rate is a placeholder.** The part above what a heavily contaminated lot would earn is the purity premium, shared 40% picker, 40% generator, 20% platform. That split is our placeholder design, not a statutory rate."
 
 ### Beat 2: the audit catches tampered data before the credit can trade (90 s)
-1. Click **Run audit** (takes about 3–7 s).
+1. Open **Audit** and click **Run audit** (takes about 3–7 s).
    > "Every ward's latest 28 days of trip logs go through five statistical checks: Benford's first-digit test, a round-number test, a socio-economic baseline, a single-day spike test, and a comparison with the ward's own previous six 28-day windows. All of it is synthetic data."
 
-   **On screen:** "0 of 40 wards flagged".
-2. In **Demo tampering**, keep **SYN-W27 · Rounded phantom entries · spread** and click **Inject into log**.
+   **On screen:** Wards scored 40, Flagged 0.
+2. In **Demo tampering** on the right, keep **SYN-W27 · Rounded phantom entries · Spread over the window** and click **Inject into log**.
    > "Now someone pads SYN-W27's log with invented, rounded entries: 144 of them, 1.5% of the ward's entries. The audit is never told which rows were added."
 3. Click **Run audit** again.
 
    **On screen:**
-   - "1 of 40 wards flagged";
+   - Flagged 1, Credits held 1;
    - SYN-W27 ranked first, round-number excess, q ≈ 7 × 10⁻⁴⁶;
-   - the ledger shows SYN-W27's credit as **Held · flag #1**.
+   - on **Credits**, SYN-W27's credit shows **Held · #1**.
 
    > "Only the tampered ward is flagged. The q value is evidence strength after correcting for running 200 tests (40 wards × 5 checks); **it's not a probability**. Its credit is now **held**: it can't mature or trade while the flag is open."
-4. In the ledger, click **+30 days**.
+4. Open **Credits** and click **Skip past the hold** (simulated 30 days).
 
    **On screen:**
-   - the clock reads **Tue, 1 Sept, 2026**;
    - SYN-W01 is **Tradable**;
-   - SYN-W27 still shows **Pending · in escrow** plus a **Held · flag #1** badge.
-   - A light-orange note appears in the scanner saying the clock is past the end of the synthetic log. That is expected; ignore it.
+   - SYN-W27 still shows **Pending · in escrow** plus a **Held · #1** badge.
+   - Photos now shows a light-orange note that time was fast-forwarded past the synthetic logs. That is expected; reset before scanning more.
 
-   > "**The clock is simulated**, so we can jump past the 28-day escrow hold, which is also a placeholder. The clean ward's credit is released to tradable. The flagged ward's credit is still held."
-5. On SYN-W27's flag, click **Start inspection**, then **Confirm → choose credits to claw back**. Tick SYN-W27's credit and click **Confirm flag · claw back 1 credit**.
+   > "**This time skip is simulated**, so we can jump past the 28-day escrow hold, which is also a placeholder. The clean ward's credit is released to tradable. The flagged ward's credit is still held."
+5. Back on **Audit**, on SYN-W27's flag, click **Start inspection**, then **Confirm · claw back**. Tick SYN-W27's credit and click **Claw back 1 credit**.
 
    **On screen:**
    - SYN-W27's credit shows **Clawed back** with flag #1 beside it;
@@ -83,13 +82,13 @@ Point at the dark banner.
 
    The rehearsal also checks this with a second collector's lot in SYN-W27: it is held by flag #1, not ticked, and becomes tradable (D34).
 
-6. *Optional (adds ~30 s): the lot itself is checked.* Set ward **SYN-W01**, **200 kg**, **4%**, pick **Simulated MRF receipt: MRF receives 20% less**, and click **Scan lot into escrow**.
+6. *Optional (adds ~30 s): the lot itself is checked.* On **Photos**, set the estimate by hand, ward **SYN-W01**, **200 kg**, **4%**, **MRF receipt: 20% short**, and click **Issue credit**.
 
    **On screen:** the new credit shows **Held** and, under **MRF receipt**, "160 kg · 20% short", with its own flag; SYN-W01's first credit is untouched.
 
    > "Every lot is also an entry in its ward's log, so lots dated inside the audit window are checked with the rest of the ward's data, though a few lots can't move a ward's statistics on their own. And when the recycling facility weighs it in, a lot that arrives well under the declared weight is held on its own, without touching anyone else's credit. **The facility's received weight is simulated here, and the 5% tolerance is a placeholder.**"
 
-   Click **Confirm → claw back** in its **MRF receipt** cell to finish, or leave it held.
+   On **Credits**, click **Claw back** in its **MRF receipt** cell to finish, or leave it held.
 
 7. *Optional (adds ~30 s): own history.* In **Demo tampering**, pick **SYN-W16 · Phantom trips copied from its own loads (+50%)** and click **Inject into log**, then **Run audit**.
 
@@ -101,7 +100,7 @@ Point at the dark banner.
 
    Don't call 1.63× "the amount of fraud": it's the reported total against the ward's own forecast, which also moves with normal variation. The injection added about 50%.
 
-8. *Optional (adds ~20 s): the lot's QR label (D39).* In the escrow ledger, click the clawed-back SYN-W27 lot's code (…XXXXXXXX). A new tab shows its printable label (stream **Dry**, picker **SYN-WP-0001**) and its current record: **Clawed back**, flag #1.
+8. *Optional (adds ~20 s): the lot's QR label (D39).* On **Credits**, click the clawed-back SYN-W27 lot's code (…XXXXXXXX). A new tab shows its printable label (stream **Dry**, picker **SYN-WP-0001**) and its current record: **Clawed back**, flag #1.
 
    > "Every lot gets a printable QR label that opens this record: the credit, whether an audit is holding it, and its receipt. **It's a pointer to the record, not a custody trail: it doesn't prove where the bag went between pickup and the facility.** The picker ID is a synthetic one we typed in; nothing checks it against a registry."
 
@@ -112,7 +111,7 @@ Point at the dark banner.
 
 > "**At the sizes we tested, it catches rounded entries and large-scale fabrication. In synthetic tests, comparing each ward with its own past caught a ward that starts reporting about 1.5× its usual, if wards typically vary about 5% month to month. It does not reliably catch smaller over-reporting, 1.3× or less, or a ward that has always over-reported.**"
 
-**Reset after the demo:** click **Reset demo**, accept the dialog, and check the scanner is back to SYN-W27 / 250 kg / 5%.
+**Reset after the demo:** Operator → **Reset demo data**, click again to confirm, and check **Credits** says "No credits yet".
 
 ---
 
@@ -163,14 +162,14 @@ Point at the dark banner.
 
 | Symptom | Do this |
 |---|---|
-| Red banner "Backend unreachable" | Terminal 2 has stopped. Restart it with `npm start`, then reload the page |
+| Red line "Can't reach the server" | Terminal 2 has stopped. Restart it with `npm start`, then reload the page |
 | Run audit hangs for more than 15 s | Talk through the five checks; the full audit normally takes 3–7 s. If it errors, check terminal 2 |
-| A clean audit flags a ward | It shouldn't: seed 2026 is deterministic and was verified clean. Click **Reset demo** and restart from beat 1 |
-| Clock isn't 2 Aug at the start | Click **Reset demo** (accept the dialog) |
+| A clean audit flags a ward | It shouldn't: seed 2026 is deterministic and was verified clean. Reset demo data (Operator) and restart from beat 1 |
+| Photos warns that time was fast-forwarded | Operator → **Reset demo data** |
 | Nothing works | Show the `npm run demo:rehearse` output in a terminal: it runs both beats through the API code on the demo database and asserts each step's outcome |
 | Upload says "Gemini rate limit reached" | Free-tier quota used up (per minute or per day; the daily one resets at 13:30 IST). Click a sample, or re-upload a photo you scanned earlier (saved answer, no quota). Uploads pause by themselves for up to 5 min after a rate limit |
 | Photo upload spins or errors | Say "the live upload needs the network; here is a sample lot" and click **Unsorted bin bag**. Uploads give up after 20 s and say to use a sample. To switch uploads off, put `PHOTO_UPLOAD=off` in `.env` and restart terminal 2 |
-| "operator token required" in the activity log | The token isn't saved in this browser, or differs from `DEMO_TOKEN` in `.env`. Click **change** in the header and paste it again (D32) |
-| Reset demo button fails or the page is stuck | In a spare terminal: `cd backend && npm run demo:reset` (about 1 s; `-- --full` rebuilds everything in about 15 s), then reload the page |
+| "operator token required" in the activity log | The token isn't saved in this browser, or differs from `DEMO_TOKEN` in `.env`. Open Operator, click **change** and paste it again (D32) |
+| Reset demo data fails or the page is stuck | In a spare terminal: `cd backend && npm run demo:reset` (about 1 s; `-- --full` rebuilds everything in about 15 s), then reload the page |
 | Vite / port 5173 won't start | Not needed: `npm start` serves the built dashboard on http://localhost:4000 (run `cd frontend && npm run build` once) |
 | No internet at the venue | Nothing in the demo needs it except a live photo upload. Use the samples |

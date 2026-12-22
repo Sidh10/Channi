@@ -57,7 +57,11 @@ export function fmtDemoDate(iso) {
   return new Date(iso).toLocaleDateString('en-IN', { ...IST, day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-// Real wall-clock times (event logs) are labelled as system time so they aren't confused with the demo clock.
+// Real wall-clock time, IST. No simulated clock is ever shown (decisions.md D41).
+export function fmtTime(ts) {
+  return new Date(ts).toLocaleTimeString('en-IN', { ...IST, hour: '2-digit', minute: '2-digit' });
+}
+
 export function fmtSystem(ts) {
   return new Date(ts).toLocaleTimeString('en-IN', { ...IST, hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }

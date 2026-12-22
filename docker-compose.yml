@@ -18,5 +18,21 @@ services:
       timeout: 3s
       retries: 30
 
+  # The whole app in one container (decisions.md D41, docs/deploy.md). Off by default so
+  # `docker compose up -d db` stays the local-database shortcut. Run: DEMO_TOKEN=... docker compose --profile app up --build
+  app:
+    build: .
+    profiles: ["app"]
+    environment:
+      DATABASE_URL: postgresql://chhanni:chhanni_dev@db:5432/chhanni
+      DEMO_TOKEN: ${DEMO_TOKEN:?set DEMO_TOKEN (16+ characters) to run the app container}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      PHOTO_UPLOAD: ${PHOTO_UPLOAD:-}
+    ports:
+      - "4000:4000"
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   chhanni-pgdata:

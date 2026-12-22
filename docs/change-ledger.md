@@ -436,3 +436,49 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Verifier:** Not run.
 - **Reviewed by:** —
 - **Note:** First written as L-035; renumbered L-042 on 22 Dec when main was merged in (main already had L-035 for T22 and L-036..L-041 for PRs 14 and 15).
+
+### L-043 · 2026-12-22 13:30 IST · T26 web-app rebuild · claude/project-thread-uzk7c7
+- **Files:** `frontend/src/App.jsx`, `frontend/src/router.jsx`, `frontend/src/components/Shell.jsx`, `frontend/src/components/Viewfinder.jsx`, `frontend/src/components/Info.jsx`, `frontend/src/components/OperatorToken.jsx`, `frontend/src/components/LotPage.jsx`, `frontend/src/components/LotScanner.jsx`, `frontend/src/components/PhotoScan.jsx`, `frontend/src/components/WardIntegrity.jsx`, `frontend/src/components/EscrowLedger.jsx`, `frontend/src/components/CleanupCredits.jsx`, `frontend/src/pages/Home.jsx`, `frontend/src/pages/Scan.jsx`, `frontend/src/pages/Audit.jsx`, `frontend/src/pages/Credits.jsx`, `frontend/src/pages/Cleanup.jsx`, `frontend/src/format.js`, `frontend/src/styles.css`, `frontend/package.json`, `frontend/package-lock.json`, `Dockerfile`, `.dockerignore`, `docker-compose.yml`, `docs/deploy.md`, `README.md`, `docs/demo-script.md`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`
+- **What:** The one-page dashboard becomes a web app with real URLs: home (pitch, live counts, eight feature cards of a title and one line), Scan (live camera viewfinder with shutter, upload, samples; the photo is scanned straight away through the existing `/api/scan/photo`; ticket with band meter, item tally, lot fields, credit and Issue credit), Audit, Credits, Cleanup. Demo clock removed from the screen (simulated escrow time stays internal; one "Skip past the hold" button; "in N days"). Operator token, reset and activity move into drawers; toasts for feedback. Long honesty wording moves behind info icons next to short visible tags. `LotScanner`, `PhotoScan` removed; `WardIntegrity`, `EscrowLedger`, `CleanupCredits` moved to `pages/`. Adds `lucide-react`. Dockerfile, compose `app` profile and deploy guide.
+- **Why:** T26; decisions.md D41 (Sidh's 22 Dec request: real photo scan, less text, no fake clock, website-like, deployable). Supersedes the "full wording on screen" part of D36/D38 and the visible clock of D19.
+- **Tests:** `npm run build` passes; frontend `npm audit --omit=dev` 0 vulnerabilities. `demo:rehearse` passed (API unchanged). Playwright with a fake camera: camera starts, shutter captures and scans (503 without a key shows the error panel; a stubbed vision answer renders the ticket); both beats clicked through the new pages: SYN-W01 80 credits tradable, SYN-W27 125 credits held then clawed back by flag #1, q = 6.7 × 10⁻⁴⁶. Deployed-mode start (migrate, seed skipped when seeded, `HOST=0.0.0.0` with `DEMO_TOKEN`): `/scan` deep link 200, guarded route 401. Not run: Docker image build (Docker Hub unreachable from this container), a live Gemini call (no key), backend suite (no backend change).
+- **Claims affected:** None added. Every on-screen number still comes from the API or is a labelled placeholder; full honesty wording now one tap away.
+- **Verifier:** Not run.
+- **Reviewed by:** —
+
+### L-044 · 2026-12-22 13:45 IST · T26 tunnel steps · claude/project-thread-uzk7c7
+- **Files:** `docs/deploy.md`
+- **What:** Option C: a free Cloudflare quick tunnel to the stage laptop for a live https link (phone camera), as Windows PowerShell commands, with DEMO_TOKEN required, `127.0.0.1` not `localhost`, limits (link changes per restart, 200 concurrent requests, no SLA), QR labels tied to the link, and why Vercel doesn't fit.
+- **Why:** T26; decisions.md D41, D32. Sidh asked for a live link reachable from a phone with the backend on the laptop.
+- **Tests:** Docs only. Quick-tunnel command and limits checked against Cloudflare's TryCloudflare page (updated 20 Apr 2026). Not run on Windows here.
+- **Claims affected:** None.
+- **Verifier:** Not run.
+- **Reviewed by:** —
+
+### L-045 · 2026-12-22 15:40 IST · T26 phone access · claude/project-thread-uzk7c7
+- **Files:** `frontend/src/components/Shell.jsx`, `docs/deploy.md`
+- **What:** Operator drawer no longer says a server without a token "only answers this machine" (wrong behind a tunnel); it says anyone with the page can use the buttons and to set DEMO_TOKEN before sharing. Deploy guide adds a phone-troubleshooting list for the tunnel link (127.0.0.1 on the phone, network/DNS, exact https link, in-app browsers, camera permission, token per browser).
+- **Why:** T26; decisions.md D41, D32. Sidh reported the tunnel link working on the desktop but not the phone.
+- **Tests:** Build passes. Playwright with Pixel 7 and iPhone 13 emulation on the built app: page loads, camera starts, no page or console errors. Real phone and real tunnel not testable here.
+- **Claims affected:** None.
+- **Verifier:** Not run.
+- **Reviewed by:** —
+
+### L-046 · 2026-12-22 16:00 IST · T26 shutter feedback · claude/project-thread-uzk7c7
+- **Files:** `frontend/src/components/Viewfinder.jsx`, `docs/deploy.md`
+- **What:** The shutter no longer returns silently when the camera has no frame yet or encoding fails; it shows a message. Deploy guide names the "Vision model request failed (400)" symptom of an old checkout.
+- **Why:** T26; D41, D31. Sidh reported "clicking it does nothing". Checked in Sidh's own Chrome on the laptop: it runs an old build (no `photoUpload.provider` or `operatorToken` in `/api/meta`, old one-page dashboard) that sends uploads to Claude, which answers 400; the 503 message did show under the upload button.
+- **Tests:** Build passes. Reproduced the 400 on the laptop with a generated test image (no real photo sent).
+- **Claims affected:** None.
+- **Verifier:** Not run.
+- **Reviewed by:** —
+
+### L-047 · 2026-12-22 16:45 IST · T26 office review queue · claude/project-thread-uzk7c7
+- **Files:** `frontend/src/pages/Scan.jsx`, `frontend/src/pages/Home.jsx`, `frontend/src/pages/Credits.jsx`, `frontend/src/components/Shell.jsx`, `frontend/src/styles.css`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/demo-script.md`, `docs/tasklist.md`
+- **What:** Photos page becomes an office review queue: drag-and-drop or choose many photos, tagged with ward and stream, scanned one at a time, each row with its state and estimate, Retry on failure, review ticket with the photo, Issue credit and Next photo. Camera moved to a second tab that adds captures to the queue. Estimates shown as "~N%" with a Wilson 90% range drawn on the band bar and a warning when the range crosses a band. Nav "Scan" renamed "Photos"; home copy updated.
+- **Why:** T26; decisions.md D42 (Sidh, 22 Dec: credits are handled in MCD offices; photos of clustered piles can't show every item).
+- **Tests:** Build passes. Playwright with a stubbed vision route: four photos dropped at once, scanned in order (one stubbed 503 shows Failed, Retry rescans it), a sample added to the same queue and issued as a credit, Next photo moves on; set-by-hand path still gives 250 → 125 → 25 at 5 / 20 / 45%; no page errors; phone width checked. Backend unchanged since the last `demo:rehearse` pass, so not re-run.
+- **Claims affected:** The range is computed from each scan's own counts and is not an accuracy figure; D42 says not to quote it as one.
+- **Verifier:** Not run.
+- **Reviewed by:** —
+
