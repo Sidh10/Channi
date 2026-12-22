@@ -457,7 +457,7 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 
 ### L-045 · 2026-12-22 15:40 IST · T26 phone access · claude/project-thread-uzk7c7
 - **Files:** `frontend/src/components/Shell.jsx`, `docs/deploy.md`
-- **What:** Operator drawer no longer says a server without a token "only answers this machine" (wrong behind a tunnel); it says anyone with the page can use the buttons and to set DEMO_TOKEN before sharing. Deploy guide adds a phone-troubleshooting list for the tunnel link (network/DNS, exact https link, in-app browsers, camera permission, token per browser).
+- **What:** Operator drawer no longer says a server without a token "only answers this machine" (wrong behind a tunnel); it says anyone with the page can use the buttons and to set DEMO_TOKEN before sharing. Deploy guide adds a phone-troubleshooting list for the tunnel link (127.0.0.1 on the phone, network/DNS, exact https link, in-app browsers, camera permission, token per browser).
 - **Why:** T26; decisions.md D41, D32. Sidh reported the tunnel link working on the desktop but not the phone.
 - **Tests:** Build passes. Playwright with Pixel 7 and iPhone 13 emulation on the built app: page loads, camera starts, no page or console errors. Real phone and real tunnel not testable here.
 - **Claims affected:** None.

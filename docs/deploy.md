@@ -93,6 +93,7 @@ Use `127.0.0.1`, not `localhost`, in window 3: on Windows `localhost` can resolv
 - For a link that doesn't change, use a named Cloudflare tunnel on a domain you own (needs a Cloudflare account), or host with Option A.
 
 **If the link opens on the laptop but not on the phone:**
+- **"127.0.0.1 refused to connect" or "localhost refused to connect"**: the phone was given the laptop's own address. `127.0.0.1` and `localhost` always mean the device itself, so on a phone they point at the phone. Use the `https://….trycloudflare.com` link that window 3 prints.
 - **Nothing loads, or "site can't be reached"**: usually the phone's network, not the app. Some mobile networks and DNS settings don't resolve `trycloudflare.com` links. Put the phone on the same Wi-Fi as the laptop, or on Android set Settings → Network → Private DNS to `one.one.one.one`, then reload.
 - **Typed the link by hand**: copy it exactly, it must start with `https://`. Send it to yourself (WhatsApp, email) and tap it.
 - **Blank white page**: open the link in Chrome (Android) or Safari (iPhone), not an in-app browser, and update the browser. Then reload.
