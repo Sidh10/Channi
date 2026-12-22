@@ -148,7 +148,7 @@ export default function Shell({ path, meta, busy, fatal, activity, log, onReset,
       <Drawer open={drawer === 'operator'} onClose={() => setDrawer(null)} title="Operator">
         <div className="pad stack">
           {needsToken ? <OperatorToken log={log} /> : (
-            <p className="muted">This server has no operator token, so it only answers this machine.</p>
+            <p className="muted">No operator token is set on this server, so anyone who can open this page can use these buttons. Set DEMO_TOKEN before sharing a public link.</p>
           )}
           <div className="stack-tight">
             <ResetButton onReset={onReset} busy={busy} />

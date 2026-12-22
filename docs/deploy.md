@@ -92,6 +92,13 @@ Use `127.0.0.1`, not `localhost`, in window 3: on Windows `localhost` can resolv
 - Photo scans are open to anyone with the link and use your Gemini free-tier quota; don't post the link publicly.
 - For a link that doesn't change, use a named Cloudflare tunnel on a domain you own (needs a Cloudflare account), or host with Option A.
 
+**If the link opens on the laptop but not on the phone:**
+- **Nothing loads, or "site can't be reached"**: usually the phone's network, not the app. Some mobile networks and DNS settings don't resolve `trycloudflare.com` links. Put the phone on the same Wi-Fi as the laptop, or on Android set Settings → Network → Private DNS to `one.one.one.one`, then reload.
+- **Typed the link by hand**: copy it exactly, it must start with `https://`. Send it to yourself (WhatsApp, email) and tap it.
+- **Blank white page**: open the link in Chrome (Android) or Safari (iPhone), not an in-app browser, and update the browser. Then reload.
+- **Page loads, camera doesn't start**: allow camera for the site (tap the lock icon by the address → Permissions → Camera), then tap Start camera again. If it still fails, Upload opens the phone's own camera.
+- **Buttons say "operator token required"**: paste the token under the sliders icon on the phone too; each browser keeps its own copy.
+
 **Why not Vercel:** Vercel runs short-lived functions and static files. This app needs a long-running Node server that starts the Python audit engine, plus Postgres, so the frontend alone on Vercel would still need this backend somewhere. The tunnel keeps everything on the laptop as it is on stage.
 
 ## After deploying
