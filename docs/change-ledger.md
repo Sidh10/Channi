@@ -446,7 +446,7 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Verifier:** Not run.
 - **Reviewed by:** —
 
-### L-051 · 2026-12-22 19:50 IST · T27 · claude/project-thread-aexf9x
+### L-055 · 2026-12-22 19:50 IST · T27 · claude/project-thread-aexf9x
 - **Files:** `backend/src/photoScan.js`, `data/photo-scan-eval/RESULTS.md`
 - **What:** Round 0 results for the tuning set recorded in RESULTS.md. Round 1 prompt change: sort items by material rather than shape, list minority items, count a closed bin bag as its bag, and no catch-all labels (unknown material goes to "other"). Cut-offs, bands, schema and output format are unchanged. The prompt hash is part of the saved-answer key, so old saved answers are not reused for the new prompt.
 - **Why:** T27; decisions.md D43. In round 0 every "contaminated called clean" miss came from mixed glass and plastic counted as one plastic entry, or from catch-all "debris" labels. D24's item-count method is unchanged.
@@ -454,3 +454,4 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Claims affected:** None. Tuning numbers are not for the deck (D43).
 - **Verifier:** Not run.
 - **Reviewed by:** —
+- **Note:** First pushed as L-051; renumbered L-055 because open PR 18 uses L-051..L-053.
