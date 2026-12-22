@@ -203,6 +203,18 @@ Give each a short label and one category: ${CATEGORIES.join(', ')}. Use "organic
 Use plain everyday labels (for example "plastic bottle", "food scraps"). Never name a polymer or resin type (no PET, HDPE, PVC, LDPE, PP, PS or resin codes): we only claim material-level categories.
 Count only what is visible; don't guess at hidden layers. If the photo doesn't show waste, set not_waste_photo to true and return an empty list.`;
 
+// Local model prompt (D44). Same categories, polymer rule and output shape, but it asks for every
+// visible object. On Sidh's laptop the 4B model, given VISION_PROMPT, answered "no items" or "not a
+// waste photo" for 25 of 30 tuning photos, treating clean or sorted recyclables as "not waste"
+// (three clean amber bottles: "no actual waste items"). Kept separate so Gemini's prompt, which
+// PR 17's accuracy test is tuning, does not change.
+export const LOCAL_VISION_PROMPT = `List every physical object visible in this photo, grouped by kind, with roughly how many of each.
+Count every object, including clean, new or neatly sorted ones: this photo is from a recycling check, so every object counts as an item to sort.
+Give each kind a short everyday label and one category: ${CATEGORIES.join(', ')}. Use "organic" for food or garden waste, and "other" for anything that fits nowhere else (including hazardous items).
+Never name a polymer or resin type (no PET, HDPE, PVC, LDPE, PP, PS or resin codes): we only claim material-level categories.
+Count only what is visible; don't guess at hidden layers. Set not_waste_photo to true only if the photo shows no objects to sort at all (for example only people, a screen or a document); otherwise false.`;
+const promptFor = (provider) => (provider === 'local' ? LOCAL_VISION_PROMPT : VISION_PROMPT);
+
 export class VisionUnavailableError extends HttpError {
   constructor(message) {
     super(503, message);
@@ -372,8 +384,8 @@ async function askClaude({ imageBase64, mediaType }) {
 }
 
 // ---- Local open model through Ollama (D44) ----
-// POST /api/chat on the Ollama server (default http://127.0.0.1:11434), image as base64, the same
-// prompt, and the same JSON schema as Claude's as Ollama's `format`, so the answer has the same shape.
+// POST /api/chat on the Ollama server (default http://127.0.0.1:11434), image as base64, its own
+// prompt (LOCAL_VISION_PROMPT, same rules and categories), and the same JSON schema as Claude's as Ollama's `format`, so the answer has the same shape.
 // The photo never leaves this machine unless OLLAMA_HOST points elsewhere.
 // Options: temperature 0 so the same photo gives the same list as far as the runtime allows. Small
 // models at temperature 0 can loop, listing "1 plastic bottle" over and over until the time runs out
@@ -392,7 +404,7 @@ async function askLocal({ imageBase64 }) {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
         model,
-        messages: [{ role: 'user', content: VISION_PROMPT, images: [imageBase64] }],
+        messages: [{ role: 'user', content: LOCAL_VISION_PROMPT, images: [imageBase64] }],
         format: ITEM_SCHEMA,
         stream: false,
         keep_alive: process.env.LOCAL_VISION_KEEP_ALIVE || '30m',
@@ -432,11 +444,12 @@ async function askLocal({ imageBase64 }) {
 // photo uploaded again is scored with no network and no quota. Survives demo resets. A fresh photo
 // always goes to the model. VISION_CACHE_DIR=off turns this off.
 const DEFAULT_CACHE_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../.vision-cache');
-const PROMPT_VERSION = createHash('sha256').update(VISION_PROMPT).digest('hex').slice(0, 8);
-function cachePath(model, imageSha256) {
+// The prompt is part of the key, so answers saved under an older prompt are never reused.
+const promptVersion = (provider) => createHash('sha256').update(promptFor(provider)).digest('hex').slice(0, 8);
+function cachePath(model, imageSha256, provider) {
   const dir = process.env.VISION_CACHE_DIR || DEFAULT_CACHE_DIR;
   if (/^(off|0|false|no)$/i.test(dir)) return null;
-  return path.join(dir, `${model.replace(/[^A-Za-z0-9._-]/g, '_')}-${PROMPT_VERSION}-${imageSha256}.json`);
+  return path.join(dir, `${model.replace(/[^A-Za-z0-9._-]/g, '_')}-${promptVersion(provider)}-${imageSha256}.json`);
 }
 async function readCached(file) {
   if (!file) return null;
@@ -482,7 +495,7 @@ export async function scanPhoto(db, { imageBase64, mediaType, stream }) {
     throw new ConflictError(`This exact photo already backs lot ${used.rows[0].lot_code}; one photo can back only one lot.`);
   }
   const provider = visionProvider();
-  const file = cachePath(visionModel(provider), imageSha256);
+  const file = cachePath(visionModel(provider), imageSha256, provider);
 
   const saved = await readCached(file);
   if (saved) {

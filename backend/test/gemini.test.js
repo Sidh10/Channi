@@ -108,6 +108,7 @@ test('an upload goes to Gemini generateContent with the key header, the image an
   const parts = c.body.contents[0].parts;
   assert.deepEqual(parts[0], { inlineData: { mimeType: 'image/png', data: PNG_1PX } });
   assert.match(parts[1].text, /Never name a polymer/);
+  assert.match(parts[1].text, /^This photo shows a lot of collected waste/, "Gemini keeps its own prompt; the local prompt (D44) is separate");
   assert.equal(c.body.generationConfig.responseMimeType, 'application/json');
   assert.deepEqual(c.body.generationConfig.responseSchema.properties.items.items.properties.category.enum,
     ['plastic', 'paper', 'metal', 'glass', 'organic', 'textile', 'other']);

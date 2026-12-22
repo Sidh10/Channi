@@ -445,3 +445,12 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Claims affected:** New label wording only (D44). No accuracy figure: the local model's accuracy is unmeasured until the laptop comparison; cloud CPU smoke numbers (2B) are not for the deck.
 - **Verifier:** Not run.
 - **Reviewed by:** —
+
+### L-052 · 2026-12-22 19:10 IST · T28 · claude/project-thread-985dt6
+- **Files:** `backend/src/photoScan.js`, `backend/test/local-vision.test.js`, `backend/test/gemini.test.js`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/change-ledger.md`
+- **What:** Local model gets its own prompt (`LOCAL_VISION_PROMPT`: count every visible object, including clean or sorted ones; `not_waste_photo` only when there are no objects). Saved-answer key now includes the prompt used per provider (Gemini/Claude key unchanged). Tests assert the local prompt is sent and Gemini still gets `VISION_PROMPT`.
+- **Why:** T28; D44. First laptop run (RTX 3050 6 GB, tuning set, 30 photos): local 4B answered 4 of 30, Gemini 28 of 30 (band right 22 of 28). The 4B said "no items" / "not waste" for clean recyclables.
+- **Tests:** Backend 203/203. Cloud CPU, Qwen3-VL 4B Q4 GGUF via Ollama: old prompt gave an empty list on dmedhi-33 and dmedhi-962; new prompt listed 3 glass bottles and a mixed shoreline list; dmedhi-1810 answered under both. Laptop rerun pending.
+- **Claims affected:** None for the deck (tuning-set numbers only).
+- **Verifier:** Not run.
+- **Reviewed by:** —

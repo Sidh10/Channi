@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pool } from '../src/db.js';
 import { createApp } from '../src/app.js';
-import { DEFAULT_LOCAL_MODEL, resetVisionState, setGeminiFetch, visionKeySet, visionModel, visionProvider, visionTimeoutMs } from '../src/photoScan.js';
+import { DEFAULT_LOCAL_MODEL, LOCAL_VISION_PROMPT, resetVisionState, setGeminiFetch, visionKeySet, visionModel, visionProvider, visionTimeoutMs } from '../src/photoScan.js';
 
 const PNG_1PX = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 const ENV_KEYS = ['GEMINI_API_KEY', 'ANTHROPIC_API_KEY', 'VISION_PROVIDER', 'OLLAMA_HOST', 'LOCAL_VISION_MODEL',
@@ -135,6 +135,8 @@ test('an upload goes to Ollama /api/chat with the image, the prompt and the item
   assert.equal(c.body.messages.length, 1);
   assert.deepEqual(c.body.messages[0].images, [PNG_1PX]);
   assert.match(c.body.messages[0].content, /Never name a polymer/);
+  assert.match(c.body.messages[0].content, /including clean, new or neatly sorted ones/, 'local prompt counts clean recyclables');
+  assert.equal(c.body.messages[0].content, LOCAL_VISION_PROMPT);
   assert.deepEqual(c.body.format.properties.items.items.properties.category.enum,
     ['plastic', 'paper', 'metal', 'glass', 'organic', 'textile', 'other']);
 
