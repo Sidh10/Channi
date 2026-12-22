@@ -101,3 +101,33 @@ Still wrong: dmedhi-1413 ("210 plastic bottle", same scene as 962, which now sho
 **Rule for picking the prompt that goes to the held-out set** (fixed before round 2 ran): fewest contaminated lots called clean; on a tie, most bands right; then lowest mean absolute error.
 
 **Round 2 change:** temperature 0 in the Gemini request (same photo, same answer), and one prompt line: in a big pile, count only the items you can make out one by one in the clearly visible front part, the same way for every material.
+
+## Round 2: temperature 0 and "count front items only", tuning set (30 photos), 22 Dec 2026
+
+All 30 photos answered (three runs, for 8 and then 2 Gemini 503s).
+Band right: 19 of 30. Contaminated lot called clean: **8** (round 1: 6). Clean lot called contaminated: 0.
+Estimate vs label: mean absolute error 13.0 points (round 1: 8.1), median 5.6, mean signed error −9.3.
+
+| truth \ scan | clean | mixed | heavily contaminated | no answer |
+|---|---|---|---|---|
+| clean | 12 | 0 | 0 | 0 |
+| mixed | 4 | 1 | 1 | 0 |
+| heavily contaminated | 4 | 2 | 6 | 0 |
+
+| clutter class | photos | band right | contaminated called clean | MAE (points) |
+|---|---|---|---|---|
+| single item | 4 | 4 / 4 | 0 | 0.0 |
+| sorted lot | 7 | 6 / 7 | 1 | 1.8 |
+| sparse litter | 1 | 0 / 1 | 0 | 28.3 |
+| dense pile | 15 | 9 / 15 | 4 | 17.8 |
+| distant shot | 3 | 0 / 3 | 3 | 27.8 |
+
+New misses: dmedhi-916 (tyres and burnt wood declared as plastic) went from 100 % to 0 % because the model filed "5 rubber tire" as plastic; dmedhi-1265 back to 0 %; dmedhi-124 (distant) down to 6.7 %, clean.
+
+**Repeat check (temperature 0 is not repeatable).** Five tuning photos were asked again with an empty answer cache and the round 2 settings. None of the five got the same item list twice, and two changed band: dmedhi-1413 0 % clean → 12.2 % mixed, dmedhi-1843 7.1 % clean → 17.2 % mixed. dmedhi-1143 (15.8 → 12.5 %), dmedhi-962 (15.9 → 20.0 %) and dmedhi-960 (0 → 0 %) kept their band. So a difference of one or two photos between rounds is within the run-to-run noise of the model on this set.
+
+## Prompt chosen for the held-out set
+
+By the rule above, round 0 wins: contaminated called clean 5 (round 1: 6, round 2: 8). Round 0 left one photo unanswered (dmedhi-793, a 55 % lot that rounds 1 and 2 both put in the right band), and the repeat check shows these gaps are about the size of the noise, so the honest reading is that **none of the three prompt changes measurably reduced the costly miss**. The held-out set therefore runs with the original prompt and request, unchanged from `main` (`backend/src/photoScan.js` is reverted in this PR). Tuning stops here: three rounds were the limit, and the gains did not hold.
+
+What the rounds did show, for the write-up: on single items and sorted lots the scan is close (round 0: 10 of 11 bands right); on dense piles and distant shots the share-by-count is pulled towards 0 % because the main material gets a large round total while minority items are counted one by one, and the answer for the same photo changes between asks.

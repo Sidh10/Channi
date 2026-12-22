@@ -464,3 +464,12 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Claims affected:** None (tuning set).
 - **Verifier:** Not run.
 - **Reviewed by:** —
+
+### L-057 · 2026-12-22 20:45 IST · T27 · claude/project-thread-aexf9x
+- **Files:** `backend/src/photoScan.js`, `data/photo-scan-eval/RESULTS.md`, `data/photo-scan-eval/results/round2-tuning.json`, `docs/decisions.md`, `docs/tasklist.md`
+- **What:** Round 2 result file committed exactly as written on the laptop (SHA-256 3ff05bc8…, 16140 bytes). Round 2 and a 5-photo repeat check written up. `photoScan.js` reverted to `main` (original prompt, no temperature setting) because round 0 wins by the pre-set rule. D43 gets the tuning outcome; T27 status updated.
+- **Why:** T27; decisions.md D43. Round 2 raised "contaminated called clean" to 8 and the mean error to 13.0 points; temperature 0 did not make answers repeatable. Product code goes back to what `main` ships so the held-out run measures it.
+- **Tests:** Round 2 and repeat check run on the laptop. `photoScan.js` now equals `main`, whose tests pass in CI.
+- **Claims affected:** None yet (tuning set). Held-out numbers follow.
+- **Verifier:** Not run.
+- **Reviewed by:** —
