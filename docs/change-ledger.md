@@ -426,3 +426,13 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Claims affected:** None new.
 - **Verifier:** Not run.
 - **Reviewed by:** —
+
+### L-042 · 2026-12-21 21:35 IST · T10, T12 · claude/project-thread-stku8j
+- **Files:** `docs/data-sources.md`, `docs/tasklist.md`, `docs/change-ledger.md`
+- **What:** New data-sources section for the SWM Rules 2026 (PIB PRID 2219676 and 2246814; gazette Rules 10, 35, 36) with verbatim quotes and the deck wording; T10 marked done (pilot one-pager as a Claude Doc); T12 marked in progress (draft final deck v3 in project files).
+- **Why:** T10 and T12; the final deck's compliance, scalability and inclusion slides quote bulk-generator thresholds, EBWGR certificate rules and waste-picker registration, which must trace to a Verified row (CLAUDE.md). D26 and D27 wording reused for the payout split and cleanup credits.
+- **Tests:** Docs only; no code changed. `node .claude/hooks/ledger-check.mjs` run.
+- **Claims affected:** Adds deck claims: bulk generator thresholds (20,000 m², 40,000 L/day, 100 kg/day), in force 1 Apr 2026, notified 27 Jan 2026, only the local body generates EBWGR certificates, valid three years, local bodies register waste pickers. Deck states Chhanni does not issue, price or trade EBWGR certificates.
+- **Verifier:** Not run.
+- **Reviewed by:** —
+- **Note:** First written as L-035; renumbered L-042 on 22 Dec when main was merged in (main already had L-035 for T22 and L-036..L-041 for PRs 14 and 15).
