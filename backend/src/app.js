@@ -1,7 +1,7 @@
 import path from 'node:path';
 import express from 'express';
 import { pool } from './db.js';
-import { quoteLot, submitLot } from './lots.js';
+import { quoteLot, submitLot, getLotByCode, SWM_STREAMS, SWM_STREAM_LABEL, PICKER_ID_LABEL, LOT_LABEL_NOTE } from './lots.js';
 import { listCredits, runEscrowCycle, startInspection, confirmFlag, clearFlag } from './escrow.js';
 import { runAudit, latestAudit } from './auditRun.js';
 import { AUDIT_WINDOW_DAYS, auditWindow, injectTamper } from './syntheticData.js';
@@ -13,11 +13,15 @@ import { ESCROW_HOLD_DAYS } from './escrow.js';
 import { operatorGuard } from './operatorToken.js';
 import { recordMrfReceipt, MRF_TOLERANCE_PCT, MRF_TOLERANCE_LABEL, MRF_RECEIPT_LABEL } from './mrfReceipts.js';
 import { withTransaction } from './db.js';
+import {
+  CLEANUP_FACILITY_KINDS, CLEANUP_LABELS, CLEANUP_SITE_FACTOR, CLEANUP_TOLERANCE_PCT, CLEANUP_UNIT, CLEANUP_WASTE_KINDS,
+  cleanupEnabled, listCleanup, recordCleanupLot, recordCleanupReceipt, resolveCleanupHold,
+} from './cleanupCredits.js';
 import { NotFoundError, ValidationError, parseId, parseTimestamp, rejectNul } from './errors.js';
 import { STUB_RATE_INR_PER_CREDIT, STUB_LABEL, PREMIUM_SHARES, SPLIT_LABEL } from './payouts.js';
 import {
   DEMO_SAMPLES, METHOD_LABEL, SOURCE_LABELS, STREAMS, VisionUnavailableError, photoUploadEnabled, scanPhoto, scanSample,
-  visionModel, visionProvider, visionTimeoutMs,
+  visionKeySet, visionModel, visionProvider, visionTimeoutMs,
 } from './photoScan.js';
 
 // Shown with any synthetic data the API returns (decisions.md D5).
@@ -35,8 +39,20 @@ export const PLACEHOLDERS = {
   photoScan: { method: METHOD_LABEL, sources: SOURCE_LABELS, streams: STREAMS },
   stubPayoutRate: { value: STUB_RATE_INR_PER_CREDIT, unit: 'INR per credit', label: `${STUB_LABEL}; not a market price or subsidy rate` },
   payoutSplit: { premiumSharesPct: PREMIUM_SHARES, label: SPLIT_LABEL },
+  swmStreams: { values: SWM_STREAMS, default: 'dry', label: SWM_STREAM_LABEL },
+  pickerId: { label: PICKER_ID_LABEL },
+  lotLabel: { label: LOT_LABEL_NOTE },
   mrfReceipt: { tolerancePct: MRF_TOLERANCE_PCT, toleranceLabel: MRF_TOLERANCE_LABEL, label: MRF_RECEIPT_LABEL },
 };
+
+function cleanupMeta(enabled) {
+  if (!enabled) return { enabled: false };
+  return {
+    enabled: true, unit: CLEANUP_UNIT, labels: CLEANUP_LABELS, wasteKinds: CLEANUP_WASTE_KINDS, facilityKinds: CLEANUP_FACILITY_KINDS,
+    siteFactor: { value: CLEANUP_SITE_FACTOR, label: CLEANUP_LABELS.siteFactor },
+    tolerancePct: { value: CLEANUP_TOLERANCE_PCT, label: CLEANUP_LABELS.tolerance },
+  };
+}
 
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
 
@@ -45,7 +61,10 @@ const flagId = (req) => parseId(req.params.id, 'flag id');
 // staticDir: a built dashboard (frontend/dist) to serve on the same port, so the stage machine
 // needs no Vite dev server (D30). API routes still take precedence.
 // demoToken: the operator token (DEMO_TOKEN) for routes that change audit or escrow state (D32).
-export function createApp({ db = pool, staticDir = null, demoToken = process.env.DEMO_TOKEN } = {}) {
+// cleanupCredits: the cleanup-credit track (D40); CLEANUP_CREDITS=off hides its routes and panel.
+export function createApp({
+  db = pool, staticDir = null, demoToken = process.env.DEMO_TOKEN, cleanupCredits = cleanupEnabled(),
+} = {}) {
   const operator = operatorGuard(demoToken);
   const app = express();
   // Photo uploads carry a base64 image (up to 5 MB raw), so only that route gets a larger body limit.
@@ -80,7 +99,11 @@ export function createApp({ db = pool, staticDir = null, demoToken = process.env
       photoUpload: {
         enabled: photoUploadEnabled(), timeoutSeconds: Math.round(visionTimeoutMs() / 1000),
         provider: visionProvider(), model: visionModel(),
+        // Whether the chosen provider's API key is in the environment, so the hint names the right
+        // model (D31). Claude can also work through `ant auth login`, which this cannot see.
+        keySet: visionKeySet(),
       },
+      cleanupCredits: cleanupMeta(cleanupCredits),
     });
   }));
 
@@ -112,8 +135,15 @@ export function createApp({ db = pool, staticDir = null, demoToken = process.env
   }));
 
   app.post('/api/lots', wrap(async (req, res) => {
-    const { wardCode, weightKg, contaminationPct, scannedAt, collectorRef, photoScanId } = req.body ?? {};
-    res.status(201).json(await submitLot(db, { wardCode, weightKg, contaminationPct, scannedAt, collectorRef, photoScanId }));
+    const { wardCode, weightKg, contaminationPct, scannedAt, collectorRef, photoScanId, swmStream, pickerId } = req.body ?? {};
+    res.status(201).json(await submitLot(db, {
+      wardCode, weightKg, contaminationPct, scannedAt, collectorRef, photoScanId, swmStream, pickerId,
+    }));
+  }));
+
+  // What a lot's QR label resolves to (D39): the lot, its credit, escrow and receipt state. Read-only.
+  app.get('/api/lots/by-code/:code', wrap(async (req, res) => {
+    res.json({ dataNotice: DATA_NOTICE, label: LOT_LABEL_NOTE, lot: await getLotByCode(db, req.params.code) });
   }));
 
   // Simulated MRF receipt for a lot (D33): the operator types the received weight. A receipt short of
@@ -125,6 +155,30 @@ export function createApp({ db = pool, staticDir = null, demoToken = process.env
     const r = await withTransaction((client) => recordMrfReceipt(client, { lotId, receivedKg, receivedAt }), db);
     res.status(201).json({ ...r, label: MRF_RECEIPT_LABEL });
   }));
+
+  // Cleanup credits for low-value waste (D40): own ledger in kg received at an end-of-life facility.
+  // Collection is open like POST /api/lots; the simulated receipt and the hold decision are operator-only.
+  if (cleanupCredits) {
+    app.get('/api/cleanup', wrap(async (_req, res) => {
+      res.json({ dataNotice: DATA_NOTICE, labels: CLEANUP_LABELS, ...(await listCleanup(db)) });
+    }));
+    app.post('/api/cleanup/lots', wrap(async (req, res) => {
+      const { wardCode, wasteKind, collectedKg, collectedAt, collectorRef } = req.body ?? {};
+      res.status(201).json(await withTransaction((c) =>
+        recordCleanupLot(c, { wardCode, wasteKind, collectedKg, collectedAt, collectorRef }), db));
+    }));
+    app.post('/api/cleanup/lots/:id/receipt', operator, wrap(async (req, res) => {
+      const cleanupLotId = parseId(req.params.id, 'cleanup lot id');
+      const { receivedKg, facilityKind, receivedAt } = req.body ?? {};
+      const r = await withTransaction((c) => recordCleanupReceipt(c, { cleanupLotId, receivedKg, facilityKind, receivedAt }), db);
+      res.status(201).json({ ...r, label: CLEANUP_LABELS.receipt });
+    }));
+    app.post('/api/cleanup/lots/:id/resolve', operator, wrap(async (req, res) => {
+      const cleanupLotId = parseId(req.params.id, 'cleanup lot id');
+      const credit = await withTransaction((c) => resolveCleanupHold(c, { cleanupLotId, outcome: req.body?.outcome }), db);
+      res.json({ credit });
+    }));
+  }
 
   app.get('/api/credits', wrap(async (_req, res) => {
     res.json({ dataNotice: DATA_NOTICE, credits: await listCredits(db) });
@@ -161,7 +215,8 @@ export function createApp({ db = pool, staticDir = null, demoToken = process.env
 
   app.get('/api/audit/latest', wrap(async (_req, res) => {
     const latest = await latestAudit(db);
-    if (!latest) return res.status(404).json({ error: 'no finished audit run yet' });
+    // 204 rather than 404: "no audit yet" is a normal state, and a 404 shows as a console error (T22, D38).
+    if (!latest) return res.status(204).end();
     res.json({ dataNotice: DATA_NOTICE, ...latest });
   }));
 

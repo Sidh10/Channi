@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pool } from '../src/db.js';
 import { createApp } from '../src/app.js';
-import { GEMINI_MODEL, resetVisionState, setGeminiFetch, visionProvider } from '../src/photoScan.js';
+import { GEMINI_MODEL, resetVisionState, setGeminiFetch, visionKeySet, visionProvider } from '../src/photoScan.js';
 
 const PNG_1PX = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 // A different valid base64 "image" so cache tests don't collide with the 1-pixel PNG.
@@ -121,6 +121,23 @@ test('/api/meta says which provider and model an upload would use', async () => 
   const meta = await (await fetch(`${base}/api/meta`)).json();
   assert.equal(meta.photoUpload.provider, 'gemini');
   assert.equal(meta.photoUpload.model, GEMINI_MODEL);
+  assert.equal(meta.photoUpload.keySet, true);
+});
+
+test('visionKeySet: true only when the chosen provider has its key in the environment', () => {
+  const saved = { g: process.env.GEMINI_API_KEY, a: process.env.ANTHROPIC_API_KEY };
+  try {
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.ANTHROPIC_API_KEY;
+    assert.equal(visionProvider(), 'claude');
+    assert.equal(visionKeySet(), false);
+    process.env.ANTHROPIC_API_KEY = 'test-anthropic';
+    assert.equal(visionKeySet(), true);
+    assert.equal(visionKeySet('gemini'), false);
+  } finally {
+    if (saved.g === undefined) delete process.env.GEMINI_API_KEY; else process.env.GEMINI_API_KEY = saved.g;
+    if (saved.a === undefined) delete process.env.ANTHROPIC_API_KEY; else process.env.ANTHROPIC_API_KEY = saved.a;
+  }
 });
 
 test('thought parts are skipped and a polymer label is still hidden (D2)', async () => {

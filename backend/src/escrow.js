@@ -173,12 +173,14 @@ export async function confirmFlag(client, flagId, { creditIds } = {}) {
 
 // Read model for the API/dashboard: each credit with its lot, derived hold, holding flags, and
 // held_since (earliest holding flag's created_at; holds write no credit_events row, D17).
-export async function listCredits(client) {
+// lotCode: only that lot's credit (the QR label lookup, D39).
+export async function listCredits(client, { lotCode = null } = {}) {
   const { rows } = await client.query(
     `SELECT c.id, c.state, c.state_reason, c.credit_value, c.pricing_version, c.matures_at,
             c.clawback_flag_id, c.created_at, c.state_changed_at,
             l.id AS lot_id, l.lot_code, l.ward_id, w.ward_code, l.weight_kg, l.band, l.band_source,
             l.contamination_pct, l.scanned_at, l.photo_scan_id, ps.source AS photo_scan_source, l.log_entry_id,
+            l.swm_stream, l.picker_id, l.collector_ref,
             COALESCE(h.flag_ids, '{}') AS holding_flag_ids, COALESCE(h.flags, '[]') AS holding_flags,
             CASE WHEN r.id IS NOT NULL THEN json_build_object(
               'id', r.id, 'received_kg', r.received_kg::float8, 'declared_kg', r.declared_kg::float8,
@@ -199,8 +201,9 @@ export async function listCredits(client) {
        FROM audit_flags f
        WHERE f.status = ANY($2) AND ${flagCoversLot('$1')}
      ) h ON true
+     WHERE $3::text IS NULL OR l.lot_code = $3
      ORDER BY c.id`,
-    [LOCAL_TZ, HOLDING_FLAG_STATUSES]
+    [LOCAL_TZ, HOLDING_FLAG_STATUSES, lotCode]
   );
   return rows;
 }

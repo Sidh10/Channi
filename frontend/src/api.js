@@ -25,6 +25,7 @@ async function request(method, path, body) {
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
   });
+  if (res.status === 204) return null;
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const err = new Error(data.error || `${res.status} ${res.statusText}`);
@@ -43,11 +44,11 @@ export const api = {
   scanPhoto: (body) => request('POST', '/api/scan/photo', body),
   submitLot: (body) => request('POST', '/api/lots', body),
   credits: () => request('GET', '/api/credits'),
+  // What a QR label resolves to (D39). Read-only.
+  lotByCode: (code) => request('GET', `/api/lots/by-code/${encodeURIComponent(code)}`),
   creditEvents: (id) => request('GET', `/api/credits/${id}/events`),
-  latestAudit: () => request('GET', '/api/audit/latest').catch((err) => {
-    if (err.status === 404) return null;
-    throw err;
-  }),
+  // 204 (no finished audit yet) → null.
+  latestAudit: () => request('GET', '/api/audit/latest'),
   runAudit: () => request('POST', '/api/audit/run', {}),
   escrowCycle: (now) => request('POST', '/api/escrow/cycle', { now }),
   inspectFlag: (id) => request('POST', `/api/flags/${id}/inspect`),
@@ -56,6 +57,11 @@ export const api = {
   // Simulated MRF receipt (D33): the operator types the received weight.
   mrfReceipt: (lotId, body) => request('POST', `/api/lots/${lotId}/mrf-receipt`, body),
   clearFlag: (id) => request('POST', `/api/flags/${id}/clear`),
+  // Cleanup credits (D40): separate ledger; receipt and resolve are operator routes.
+  cleanup: () => request('GET', '/api/cleanup'),
+  cleanupLot: (body) => request('POST', '/api/cleanup/lots', body),
+  cleanupReceipt: (id, body) => request('POST', `/api/cleanup/lots/${id}/receipt`, body),
+  cleanupResolve: (id, outcome) => request('POST', `/api/cleanup/lots/${id}/resolve`, { outcome }),
   inject: (body) => request('POST', '/api/demo/inject', body),
   reset: () => request('POST', '/api/demo/reset'),
 };

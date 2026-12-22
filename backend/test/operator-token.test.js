@@ -31,7 +31,7 @@ after(async () => {
 
 const OPERATOR_ROUTES = [
   '/api/demo/reset', '/api/demo/inject', '/api/flags/1/inspect', '/api/flags/1/confirm', '/api/flags/1/clear',
-  '/api/escrow/cycle', '/api/audit/run', '/api/lots/1/mrf-receipt',
+  '/api/escrow/cycle', '/api/audit/run', '/api/lots/1/mrf-receipt', '/api/cleanup/lots/1/receipt', '/api/cleanup/lots/1/resolve',
 ];
 
 test('operator routes refuse a missing or wrong token with 401, before touching data', async () => {

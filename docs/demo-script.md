@@ -19,7 +19,7 @@ Use three terminals, each from the repo root.
 | 3 | `cd backend && npm run demo:rehearse` | no: preflight (migrations, Python engine, offline mode), then both beats, the photo samples and the own-history step through an in-process copy of the API on the demo database, asserting every outcome, then a reset. It must print `REHEARSAL PASSED` and then `stage API on :4000 is up; dashboard served at http://localhost:4000` |
 
 Then, in the browser:Then, in the browser:
-1. Open http://localhost:4000 (or :5173 if you used the Vite dev server). The window must be at least ~1100 px wide so both columns show side by side. If `.env` has `DEMO_TOKEN`, an **Operator token** box shows in the header: paste the token once and click Save (this browser remembers it). Without it, Reset, Inject, Run audit, the clock and flag buttons fail with "operator token required".
+1. Open http://localhost:4000 (or :5173 if you used the Vite dev server). The window must be at least ~1100 px wide so Scan a lot and Audit the ward logs show side by side; the escrow ledger and the activity log run full width below them. If `.env` has `DEMO_TOKEN`, an **Operator token** box shows in the header: paste the token once and click Save (this browser remembers it). Without it, Reset, Inject, Run audit, the clock and flag buttons fail with "operator token required".
 2. Click **Reset demo** and accept the browser's confirmation dialog. It takes about a second; the activity log says "Demo reset (fast, …)". "full" means it rebuilt the data (about 15 s), which is also fine.
 3. Check the screen:
    - the clock reads **Sun, 2 Aug, 2026, 10:00 am IST**;
@@ -101,6 +101,12 @@ Point at the dark banner.
 
    Don't call 1.63× "the amount of fraud": it's the reported total against the ward's own forecast, which also moves with normal variation. The injection added about 50%.
 
+8. *Optional (adds ~20 s): the lot's QR label (D39).* In the escrow ledger, click the clawed-back SYN-W27 lot's code (…XXXXXXXX). A new tab shows its printable label (stream **Dry**, picker **SYN-WP-0001**) and its current record: **Clawed back**, flag #1.
+
+   > "Every lot gets a printable QR label that opens this record: the credit, whether an audit is holding it, and its receipt. **It's a pointer to the record, not a custody trail: it doesn't prove where the bag went between pickup and the facility.** The picker ID is a synthetic one we typed in; nothing checks it against a registry."
+
+   The QR holds a 127.0.0.1 address, so a judge's phone can read it but not open it. Say so if anyone scans it.
+
 ### Close (20 s), both sentences required
 > "So the audit layer checks the ward's reported tonnage that each credit sits on, before the credit can trade. A scanner can't do that, because a scanner never sees the ward's log."
 
@@ -148,6 +154,7 @@ Point at the dark banner.
 - **"Why not blockchain?"** The mechanism (hold, mature, settle or claw back) is the point. It's a Postgres state machine whose rules are enforced in the database (D3, D9). Blockchain settlement stays on the roadmap.
 - **"Is this secure?"** It's a demo, not a hardened product. The API only listens on this laptop, a shared token guards the operator actions, and one photo file can back only one lot. There are no user accounts or roles, weights are typed in, and a staged or re-taken photo would pass (D32).
 - **"Is the payout real?"** No, it's a sandbox stub, and the database only accepts simulated stub payouts (D4, D20). It also isn't reversed when a credit is clawed back: reversals belong to a real payment rail, which is out of scope for this build.
+- **"Is the QR label a custody or tracking system?"** No. It's a printed pointer to the lot's record in our database: scanning it shows the credit, audit holds and the simulated receipt. Who held the bag between pickup and the facility isn't recorded; a custody trail and weighbridge integration are out of scope (SPEC, D39). The SWM stream on the label uses the four stream names from the SWM Rules 2026 (PIB release); it isn't used in pricing.
 - **"Where does the 40 / 40 / 20 split come from?"** It's our placeholder design (D26), not a statutory, CPCB or EBWGR rate, and the flat part is simply the worst-band value. The real rates and who funds the premium are open questions for a pilot.
 
 ---

@@ -363,7 +363,71 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Reviewed by:** —
 - **Note:** PR 11 first run (head 05eaf5f): all four checks green. engine 158 passed (1 min), backend 164/164 on Postgres 17 (4.5 min incl. installs), dashboard build OK (7 s), ledger OK.
 
-### L-035 · 2026-12-21 21:35 IST · T10, T12 · claude/project-thread-stku8j
+### L-035 · 2026-12-21 17:45 IST · T22 unslop UI pass and feature-check fixes · claude/project-thread-k5g0i3
+- **Files:** `frontend/src/App.jsx`, `frontend/src/styles.css`, `frontend/src/api.js`, `frontend/src/components/EscrowLedger.jsx`, `frontend/src/components/WardIntegrity.jsx`, `frontend/src/components/PhotoScan.jsx`, `backend/src/app.js`, `backend/src/photoScan.js`, `backend/test/api.test.js`, `backend/test/history.test.js`, `backend/test/gemini.test.js`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`, `docs/demo-script.md`, `docs/change-ledger.md`
+- **What:** Layout: scan and audit side by side (1 : 1.08), escrow ledger and activity full width below, so all nine ledger columns fit at 1100 and 1440 px (scrollWidth = clientWidth, measured); flag cards move to a full-width row under their ward, Result reads "Flagged · N check(s) below"; header clock and Reset share a height; tampering controls on their own row; ledger Ward and Matures no longer wrap; table cell padding 8 px; activity log as a time column plus text. Wording: activity log names each injection kind (pad = "phantom trips copied from the ward's own loads", no longer "fabricated"); upload hint names Gemini when it is the provider and otherwise says no GEMINI_API_KEY is set and Claude needs its own sign-in (`/api/meta` adds `photoUpload.keySet`). `GET /api/audit/latest` returns 204 instead of 404 before the first audit (no console error); test helpers accept an empty 204 body.
+- **Why:** T22; D38 (D36 look kept; D31 provider; D29 pad injection; D19 one projector-first page). Feature check screenshots `feature-check/ledger-cut-off-*.png` and `activity-pad-says-fabricated.png`.
+- **Tests:** Backend 165/165 (new `visionKeySet` test, reset test expects 204). `npm run build` OK. `demo:rehearse` passed. Built dashboard on :4000 in headless Chromium: reset, three scans (match / 20% short / later), rounded inject into SYN-W27, audit (q = 6.7 × 10⁻⁴⁶), then a pad inject on SYN-W16 with the confirm picker and History row open; no console errors or 4xx; before/after screenshots at 1440 and 1100 px; synthetic banner, simulated clock and placeholder tags visible.
+- **Claims affected:** None. Upload hint wording only; no number changed.
+- **Verifier:** Not run (UI layout and wording; no audit or claim change).
+- **Reviewed by:** —
+- **Note:** Numbered T22 / D38 / L-035 because open PR 11 (CI safety net) holds T21 / D37 / L-034; D37 is missing on main until PR 11 merges.
+
+### L-036 · 2026-12-21 21:25 IST · T7/T8 backend · claude/project-thread-mj8398
+- **Files:** `backend/db/migrations/013_lot_stream_picker.sql`, `backend/src/lots.js`, `backend/src/escrow.js`, `backend/src/app.js`, `backend/test/lot-label.test.js`
+- **What:** Migration 013: `lots.swm_stream` (wet / dry / sanitary / special_care, default dry) and optional `lots.picker_id` (3-32 of A-Z, 0-9, hyphen), both CHECKed; trigger fixes lot_code, stream and picker ID at creation. `submitLot` takes `swmStream`, `pickerId` (trimmed, upper-cased, 400 if bad); the picker ID gets the simulated payout when no `collectorRef` is named. New read-only `GET /api/lots/by-code/:code` (case-insensitive; 400 on a non-code, 404 if unknown) returns the lot's credit, holds and receipt via `listCredits({ lotCode })`; `listCredits` rows now carry stream, picker ID and collector. `/api/meta` lists the streams and the picker-ID and label notes.
+- **Why:** T7, T8; D39 (D26 picker = collector; D9 row-level guard; SPEC "Out of scope": no custody trail, no portal linkage).
+- **Tests:** RED first: `lot-label.test.js` failed on the missing export. Then 7/7. Full backend suite 171/171 (was 164); 172/172 after merging main (PRs 11, 12).
+- **Claims affected:** New D39 wording only: label is a pointer, not custody; picker ID synthetic and unverified.
+- **Verifier:** demo-verifier on c45b209: no blocking issues; non-blocking 1, 2, 4-8 fixed in a follow-up commit on this branch (D37/D38 numbering gap resolved by merging main with PRs 11 and 12, PIB row moved to the main table, scanner note "when filled in", T7 heading says synthetic, D26 pointer now T9 only, ledger checked at 1600 px), 3 (re-open the PIB link before submission; the verifier's proxy blocked it) left for Sidh.
+- **Reviewed by:** —
+
+### L-037 · 2026-12-21 21:25 IST · T7/T8 dashboard · claude/project-thread-mj8398
+- **Files:** `frontend/src/components/LotPage.jsx`, `frontend/src/components/LotScanner.jsx`, `frontend/src/components/EscrowLedger.jsx`, `frontend/src/main.jsx`, `frontend/src/api.js`, `frontend/src/styles.css`, `frontend/package.json`, `frontend/package-lock.json`
+- **What:** Scanner: SWM 2026 stream select (default Dry) and Picker ID field (default SYN-WP-0001) with their honesty notes; "Print QR label" link after a scan. Ledger: lot code links to its label page; picker ID (and a non-dry stream) under the code. New `/lot/<code>` page: printable label (QR of the page URL drawn locally with `qrcode` 1.5.4, MIT, bundled; lot code, ward, stream, picker, kg, band, demo-clock date, the "not a custody trail" note) and the lot's current record; lookup by code or pasted URL; Print label prints only the label. Links now use the accent colour (were browser default blue).
+- **Why:** T7, T8; D39; D30 (works offline, no CDN); D36 look (same tokens, no new colours).
+- **Tests:** `npm run build` OK. Built dashboard on :4000 in Chromium (Playwright, 1440 px): scan, open label from the link, lookup by lower-case pasted URL, unknown code shows the 404 message; no page errors besides the known pre-audit 404 and the deliberate unknown-code 404. QR screenshot decoded with jsQR back to `http://127.0.0.1:4000/lot/LOT-SYN-W27-…`. Print media screenshot and PDF show the label alone.
+- **Claims affected:** Payout line now names SYN-WP-0001 by default instead of SYN-COLLECTOR-01 (the API default is unchanged).
+- **Verifier:** demo-verifier on c45b209: see L-036.
+- **Reviewed by:** —
+
+### L-038 · 2026-12-21 21:25 IST · T8 rehearsal · claude/project-thread-mj8398
+- **Files:** `backend/scripts/demo-rehearsal.js`
+- **What:** The beat-1 SYN-W27 lot is scanned with stream dry and picker SYN-WP-0001 (as the dashboard sends) and must pay SYN-WP-0001; new step after the targeted clawback: the lot's code resolves via `/api/lots/by-code` to credit #1, clawed back, with its picker and stream and the label note.
+- **Why:** T8; D39; D7 beats unchanged (q 6.7 × 10⁻⁴⁶, 144 rows).
+- **Tests:** `demo:rehearse -- --runs 3` passed (29 s).
+- **Claims affected:** None.
+- **Verifier:** demo-verifier on c45b209: see L-036.
+- **Reviewed by:** —
+
+### L-039 · 2026-12-21 21:25 IST · T7/T8 docs · claude/project-thread-mj8398
+- **Files:** `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`, `docs/data-sources.md`, `docs/demo-script.md`, `README.md`, `docs/change-ledger.md`
+- **What:** D39 and its index line; T7, T8 marked done; data-sources row for the PIB SWM Rules 2026 release (stream names only, Verified 2026-12-21; notes it says nothing on picker registration); run sheet optional step 8 (open the clawed-back lot's label) and judge answer "Is the QR label a custody or tracking system?"; README honesty line and backend count 172 (171 before merging main with PR 12).
+- **Why:** T7, T8; D39; D25.
+- **Tests:** Docs only; figures quoted come from L-036..L-038 runs.
+- **Claims affected:** New allowed claim and its limits in D39 "What may be claimed".
+- **Verifier:** demo-verifier on c45b209: see L-036.
+- **Reviewed by:** —
+
+### L-040 · 2026-12-21 21:50 IST · T25 cleanup credits · claude/project-thread-zp7jls
+- **Files:** `backend/db/migrations/014_cleanup_credits.sql`, `backend/src/cleanupCredits.js`, `backend/src/app.js`, `backend/src/syntheticData.js`, `backend/test/cleanup-credits.test.js`, `backend/test/operator-token.test.js`, `frontend/src/components/CleanupCredits.jsx`, `frontend/src/App.jsx`, `frontend/src/api.js`, `frontend/src/styles.css`, `.env.example`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`
+- **What:** Cleanup-credit track for low-value waste. Migration 014: `cleanup_lots`, immutable simulated `cleanup_receipts`, `cleanup_credits` with a state trigger (awaiting_receipt → verified | held; held → verified | rejected). Credit = received kg × placeholder factor 1.0, only after a receipt; >5 % short (D33 placeholder) holds it. API `/api/cleanup`, `/api/cleanup/lots`, operator-only `/receipt` and `/resolve`; `/api/meta` `cleanupCredits`. Dashboard panel as the last full-width card (after Activity, so the beats and ledger keep their places) with its own total and honesty labels. Reset truncates the new tables. `CLEANUP_CREDITS=off` hides routes and panel.
+- **Why:** T25; D40 (keeps every D27 rule; D9, D32, D33 reused).
+- **Tests:** RED first (module missing), then 19 new tests in `cleanup-credits.test.js` + 2 routes added to the operator-token test: backend 183/183 on 0b0aa90, 184/184 after merging main 46538fb (PRs 11, 12). `npm run build` OK. `demo:rehearse -- --runs 3` PASSED before and after that merge, beat 2 still flag #1 roundness, q = 6.7e-46, 144 rows. Built dashboard on :4000 in Chromium at 1280 px: record two lots, one matching and one 20 % short receipt, held → verify; no console errors after the merge.
+- **Claims affected:** New wording only (D40 list). No new figures; nothing here may be quoted as a detection rate or a rupee value.
+- **Verifier:** Not run.
+- **Reviewed by:** —
+
+### L-041 · 2026-12-22 10:15 IST · merge main (PR 14) into T7/T8 · claude/project-thread-mj8398
+- **Files:** `README.md`, `docs/change-ledger.md`, `docs/decisions.md`, `docs/decisions-index.md`, `frontend/src/styles.css`
+- **What:** Merged main 6bde44e (PR 14, cleanup credits, D40, migration 014, L-040). Conflicts were append-only and kept both sides in number order: ledger L-036..L-039 then L-040, decisions D39 then D40 (and their index lines), styles for the lot page then the cleanup panel. No ID or migration clash (013 here, 014 from main). README backend count 172 → 191.
+- **Why:** Merge order PR 14 → PR 15 → PR 13 (Sidh's go, 22 Dec); D25.
+- **Tests:** After the merge: engine 158/158, backend 191/191, `npm run build` OK, `demo:rehearse -- --runs 3` PASSED (beat 2 q = 6.7e-46, 144 rows; QR label step and cleanup reset included).
+- **Claims affected:** None new.
+- **Verifier:** Not run.
+- **Reviewed by:** —
+
+### L-042 · 2026-12-21 21:35 IST · T10, T12 · claude/project-thread-stku8j
 - **Files:** `docs/data-sources.md`, `docs/tasklist.md`, `docs/change-ledger.md`
 - **What:** New data-sources section for the SWM Rules 2026 (PIB PRID 2219676 and 2246814; gazette Rules 10, 35, 36) with verbatim quotes and the deck wording; T10 marked done (pilot one-pager as a Claude Doc); T12 marked in progress (draft final deck v3 in project files).
 - **Why:** T10 and T12; the final deck's compliance, scalability and inclusion slides quote bulk-generator thresholds, EBWGR certificate rules and waste-picker registration, which must trace to a Verified row (CLAUDE.md). D26 and D27 wording reused for the payout split and cleanup credits.
@@ -371,3 +435,4 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Claims affected:** Adds deck claims: bulk generator thresholds (20,000 m², 40,000 L/day, 100 kg/day), in force 1 Apr 2026, notified 27 Jan 2026, only the local body generates EBWGR certificates, valid three years, local bodies register waste pickers. Deck states Chhanni does not issue, price or trade EBWGR certificates.
 - **Verifier:** Not run.
 - **Reviewed by:** —
+- **Note:** First written as L-035; renumbered L-042 on 22 Dec when main was merged in (main already had L-035 for T22 and L-036..L-041 for PRs 14 and 15).
