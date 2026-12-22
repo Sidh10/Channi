@@ -5,7 +5,8 @@
 //   npm run demo:rehearse -- --runs 3  repeatability check
 //   npm run demo:rehearse -- --keep    leave the final run's state in place (for inspection)
 //   npm run demo:rehearse -- --check-upload  also send one tiny test image to the vision model (needs
-//                                            network + GEMINI_API_KEY or Anthropic credentials; costs one
+//                                            network + GEMINI_API_KEY or Anthropic credentials, or a running
+//                                            Ollama with VISION_PROVIDER=local (D44); costs one
 //                                            request of the free-tier quota, D31)
 // Before the runs it checks the stage setup (migrations, audit engine, offline readiness); after
 // them it checks for the API on PORT (default 4000) and says whether the dashboard is reachable.
@@ -278,7 +279,8 @@ async function preflight() {
       // (or, rarely, a 201 estimate). 503 means no key, no network, a timeout or a rate limit (D31);
       // the message says which. A non-waste answer is never saved, so this always asks the model.
       assert.notEqual(r.status, 503, r.body.error);
-      return `HTTP ${r.status} in ${((Date.now() - t) / 1000).toFixed(1)} s (uses 1 request of the ${provider} quota)`;
+      return `HTTP ${r.status} in ${((Date.now() - t) / 1000).toFixed(1)} s`
+        + (provider === 'local' ? ' (local model, no quota)' : ` (uses 1 request of the ${provider} quota)`);
     });
   } else {
     console.log(`  INFO  photo upload is ON (${meta.photoUpload.provider}, ${meta.photoUpload.model}, `

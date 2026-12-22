@@ -11,8 +11,10 @@
 //   works offline and gives the same numbers every time.
 // - vision_llm: a general-purpose vision model lists the items in an uploaded photo (D31): Gemini
 //   when GEMINI_API_KEY is set (free tier via Google AI Studio), otherwise Claude (ANTHROPIC_API_KEY or
-//   `ant auth login`); VISION_PROVIDER=gemini|claude overrides. Any failure (no key, no network,
-//   timeout, rate limit) is a fast 503 that points to the samples, never a hang.
+//   `ant auth login`); VISION_PROVIDER=gemini|claude overrides. VISION_PROVIDER=local (D44) sends it
+//   instead to an open-weight model running on this machine through Ollama (default
+//   qwen3-vl:4b-instruct); only ever chosen explicitly. Any failure (no key, no network, model not
+//   running, timeout, rate limit) is a fast 503 that points to the samples, never a hang.
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -28,9 +30,10 @@ export const METHOD_LABEL =
   'Estimate by item count, not weight: share of visible items outside the declared stream';
 export const SOURCE_LABELS = Object.freeze({
   demo_sample: 'Illustrated sample lot with a fixed, pre-counted item list (no model run)',
-  vision_llm: 'Item list from a general-purpose vision model (Gemini or Claude): not a trained or validated waste classifier',
+  vision_llm: 'Item list from a general-purpose vision model (Gemini, Claude or a local open model): not a trained or validated waste classifier',
 });
-const PROVIDER_NAMES = Object.freeze({ gemini: 'Gemini', claude: 'Claude' });
+export const PROVIDERS = Object.freeze(['gemini', 'claude', 'local']);
+const PROVIDER_NAMES = Object.freeze({ gemini: 'Gemini', claude: 'Claude', local: 'local open model via Ollama' });
 const visionLabel = (provider, model, cachedAt) =>
   `Item list from a general-purpose vision model (${PROVIDER_NAMES[provider]}, ${model}): not a trained or validated waste classifier`
   + (cachedAt ? `; saved answer for this exact photo from ${cachedAt.slice(0, 10)}, not re-asked` : '');
@@ -39,6 +42,12 @@ const visionLabel = (provider, model, cachedAt) =>
 // request limits; override with GEMINI_MODEL.
 export const VISION_MODEL = process.env.VISION_MODEL || 'claude-opus-5-5';
 export const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+// Local model (D44): an open-weight vision model served by Ollama on this machine. Default
+// qwen3-vl:4b-instruct (Apache-2.0, 3.3 GB at Q4, fits a 4 GB laptop GPU with some spill to the CPU);
+// qwen3-vl:2b-instruct (1.9 GB) for smaller cards. Read at call time so a test can change them.
+export const DEFAULT_LOCAL_MODEL = 'qwen3-vl:4b-instruct';
+export const localModel = () => process.env.LOCAL_VISION_MODEL || DEFAULT_LOCAL_MODEL;
+export const ollamaHost = () => (process.env.OLLAMA_HOST || 'http://127.0.0.1:11434').replace(/\/+$/, '');
 const MEDIA_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
@@ -205,21 +214,33 @@ export class VisionUnavailableError extends HttpError {
 // spinning for half an hour on a dead venue network, so fail fast and point to the samples.
 // PHOTO_UPLOAD=off turns uploads off entirely (offline stage mode); the samples never need the network.
 // Both read the environment at call time, so a test (or a restart with a new .env) can change them.
-export const visionTimeoutMs = () => Number(process.env.VISION_TIMEOUT_MS) || 20000;
-export const VISION_TIMEOUT_MS = visionTimeoutMs();
+// A local model gets 60 s by default instead of 20 s (D44): the first call after Ollama starts loads
+// the model into memory, and on a 4 GB card part of it runs on the CPU. VISION_TIMEOUT_MS wins if set.
+export const visionTimeoutMs = (provider = visionProvider()) =>
+  Number(process.env.VISION_TIMEOUT_MS) || (provider === 'local' ? 60000 : 20000);
+export const VISION_TIMEOUT_MS = visionTimeoutMs('gemini');
 export const photoUploadEnabled = () => !/^(off|0|false|no)$/i.test(process.env.PHOTO_UPLOAD ?? '');
-export const visionClientOptions = () => ({ timeout: visionTimeoutMs(), maxRetries: 0 });
+export const visionClientOptions = () => ({ timeout: visionTimeoutMs('claude'), maxRetries: 0 });
 
 // Which vision model an upload goes to (D31): VISION_PROVIDER if set, else Gemini when a Gemini key
-// is present, else Claude.
+// is present, else Claude. The local model (D44) is never picked automatically: VISION_PROVIDER=local
+// (or "ollama").
 export function visionProvider() {
   const forced = (process.env.VISION_PROVIDER ?? '').trim().toLowerCase();
-  if (forced === 'gemini' || forced === 'claude') return forced;
+  if (forced === 'ollama') return 'local';
+  if (PROVIDERS.includes(forced)) return forced;
   return process.env.GEMINI_API_KEY ? 'gemini' : 'claude';
 }
-export const visionKeySet = (provider = visionProvider()) =>
-  Boolean(provider === 'gemini' ? process.env.GEMINI_API_KEY : process.env.ANTHROPIC_API_KEY);
-export const visionModel = (provider = visionProvider()) => (provider === 'gemini' ? GEMINI_MODEL : VISION_MODEL);
+// Whether the chosen provider has what it needs in the environment. The local model needs no key
+// (whether Ollama is actually running is only known when an upload tries it).
+export function visionKeySet(provider = visionProvider()) {
+  if (provider === 'local') return true;
+  return Boolean(provider === 'gemini' ? process.env.GEMINI_API_KEY : process.env.ANTHROPIC_API_KEY);
+}
+export function visionModel(provider = visionProvider()) {
+  if (provider === 'local') return localModel();
+  return provider === 'gemini' ? GEMINI_MODEL : VISION_MODEL;
+}
 
 const useSample = 'Use a sample lot instead.';
 const seconds = (ms) => Math.max(1, Math.round(ms / 1000));
@@ -268,7 +289,7 @@ async function askGemini({ imageBase64, mediaType }) {
       `Gemini rate limit reached; uploads paused for about ${seconds(rateLimitedUntil - Date.now())} s. ${useSample}`);
   }
   const baseUrl = (process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com').replace(/\/+$/, '');
-  const timeout = visionTimeoutMs();
+  const timeout = visionTimeoutMs('gemini');
   let res;
   let body;
   try {
@@ -334,7 +355,7 @@ async function askClaude({ imageBase64, mediaType }) {
     }
     if (err instanceof Anthropic.APIConnectionTimeoutError) {
       throw new VisionUnavailableError(
-        `Vision model did not answer within ${seconds(visionTimeoutMs())} s (network slow or offline). ${useSample}`);
+        `Vision model did not answer within ${seconds(visionTimeoutMs('claude'))} s (network slow or offline). ${useSample}`);
     }
     if (err instanceof Anthropic.APIConnectionError) {
       throw new VisionUnavailableError(`Could not reach the vision model (no network?). ${useSample}`);
@@ -348,6 +369,62 @@ async function askClaude({ imageBase64, mediaType }) {
     throw new VisionUnavailableError(`The vision model declined this photo. ${useSample}`);
   }
   return { text: response.content.find((b) => b.type === 'text')?.text, model: response.model ?? VISION_MODEL };
+}
+
+// ---- Local open model through Ollama (D44) ----
+// POST /api/chat on the Ollama server (default http://127.0.0.1:11434), image as base64, the same
+// prompt, and the same JSON schema as Claude's as Ollama's `format`, so the answer has the same shape.
+// The photo never leaves this machine unless OLLAMA_HOST points elsewhere.
+// Options: temperature 0 so the same photo gives the same list as far as the runtime allows. Small
+// models at temperature 0 can loop, listing "1 plastic bottle" over and over until the time runs out
+// (seen with qwen3-vl 2B on a test photo, D44), so a mild repeat penalty breaks the loop and
+// num_predict caps the answer: a real item list is a few hundred tokens.
+const LOCAL_OPTIONS = Object.freeze({ temperature: 0, repeat_penalty: 1.15, num_predict: 1024 });
+const localHint = 'Is Ollama running (`ollama serve`, or the Ollama app)?';
+async function askLocal({ imageBase64 }) {
+  const model = localModel();
+  const timeout = visionTimeoutMs('local');
+  let res;
+  let body;
+  try {
+    res = await fetch(`${ollamaHost()}/api/chat`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        model,
+        messages: [{ role: 'user', content: VISION_PROMPT, images: [imageBase64] }],
+        format: ITEM_SCHEMA,
+        stream: false,
+        keep_alive: process.env.LOCAL_VISION_KEEP_ALIVE || '30m',
+        options: LOCAL_OPTIONS,
+      }),
+      signal: AbortSignal.timeout(timeout),
+    });
+    body = await res.json().catch(() => null);
+  } catch (err) {
+    if (err?.name === 'TimeoutError' || err?.name === 'AbortError') {
+      throw new VisionUnavailableError(
+        `The local vision model (${model}) did not answer within ${seconds(timeout)} s. The first photo after Ollama starts also loads the model; try once more. ${useSample}`);
+    }
+    throw new VisionUnavailableError(`Could not reach the local vision model at ${ollamaHost()}. ${localHint} ${useSample}`);
+  }
+  const message = String(body?.error ?? '');
+  if (res.status === 404 || /model .*not found/i.test(message)) {
+    throw new VisionUnavailableError(`The local model ${model} is not downloaded yet: run \`ollama pull ${model}\`. ${useSample}`);
+  }
+  if (!res.ok) {
+    // Ollama's own error text (for example out of memory) is local and short; pass the start of it on.
+    const detail = message ? `: ${message.slice(0, 160)}` : '';
+    throw new VisionUnavailableError(`Local vision model request failed (${res.status}${detail}). ${useSample}`);
+  }
+  if (body?.done_reason === 'length') {
+    throw new VisionUnavailableError(`The local vision model's answer ran too long and was cut off. ${useSample}`);
+  }
+  const text = body?.message?.content;
+  if (typeof text !== 'string' || !text.trim()) {
+    throw new VisionUnavailableError(`The local vision model gave no answer for this photo. ${useSample}`);
+  }
+  return { text, model: body?.model || model };
 }
 
 // ---- Saved answers (D31) ----
@@ -414,9 +491,8 @@ export async function scanPhoto(db, { imageBase64, mediaType, stream }) {
     return { ...scan, provider, cached: true, sourceLabel: visionLabel(provider, saved.model, saved.savedAt) };
   }
 
-  const { text, model } = provider === 'gemini'
-    ? await askGemini({ imageBase64, mediaType })
-    : await askClaude({ imageBase64, mediaType });
+  const ask = { gemini: askGemini, claude: askClaude, local: askLocal }[provider];
+  const { text, model } = await ask({ imageBase64, mediaType });
   let parsed;
   try {
     parsed = JSON.parse(text);
