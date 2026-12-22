@@ -44,6 +44,8 @@ export const api = {
   scanPhoto: (body) => request('POST', '/api/scan/photo', body),
   submitLot: (body) => request('POST', '/api/lots', body),
   credits: () => request('GET', '/api/credits'),
+  // What a QR label resolves to (D39). Read-only.
+  lotByCode: (code) => request('GET', `/api/lots/by-code/${encodeURIComponent(code)}`),
   creditEvents: (id) => request('GET', `/api/credits/${id}/events`),
   // 204 (no finished audit yet) → null.
   latestAudit: () => request('GET', '/api/audit/latest'),

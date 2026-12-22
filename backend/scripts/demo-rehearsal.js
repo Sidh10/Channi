@@ -115,7 +115,8 @@ async function rehearse(run) {
   });
 
   await step('scan two lots into escrow (with simulated payouts)', async () => {
-    const a = await call('POST', '/api/lots', { wardCode: TARGET, weightKg: 250, contaminationPct: 12, scannedAt: DEMO_START });
+    // Stream and picker ID as the dashboard sends them by default (D39).
+    const a = await call('POST', '/api/lots', { wardCode: TARGET, weightKg: 250, contaminationPct: 12, scannedAt: DEMO_START, swmStream: 'dry', pickerId: 'SYN-WP-0001' });
     const b = await call('POST', '/api/lots', { wardCode: CONTRAST, weightKg: 80, contaminationPct: 4, scannedAt: DEMO_START });
     assert.deepEqual([a.credit.state, a.credit.credit_value, b.credit.state, b.credit.credit_value], ['pending', 125, 'pending', 80]);
     assert.deepEqual([a.payout.status, a.payout.amount_inr, b.payout.amount_inr], ['simulated', 125, 80]);
@@ -123,6 +124,8 @@ async function rehearse(run) {
     s.b = b.credit.id;
     s.lotA = a.lot.id;
     s.lotB = b.lot.id;
+    s.codeA = a.lot.lot_code;
+    assert.deepEqual([a.lot.swm_stream, a.lot.picker_id, a.payout.collector_ref], ['dry', 'SYN-WP-0001', 'SYN-WP-0001']);
     // D35: each lot is also a trip row in its ward's log, so the audit checks it.
     assert.ok(a.lot.log_entry_id && b.lot.log_entry_id, 'every lot enters the ward log');
     return `${TARGET} mixed 125, ${CONTRAST} clean 80; ward log entries #${a.lot.log_entry_id}, #${b.lot.log_entry_id}`;
@@ -195,6 +198,13 @@ async function rehearse(run) {
     const cycle = await call('POST', '/api/escrow/cycle', { now: AFTER_HOLD });
     assert.deepEqual([cycle.matured, cycle.released], [[s.h], [s.h]]);
     return `credit #${s.a} clawed back; credit #${s.h} (SYN-COLLECTOR-02) became tradable`;
+  });
+
+  await step('the clawed-back lot\'s QR label resolves to its record (D39)', async () => {
+    const r = await call('GET', `/api/lots/by-code/${s.codeA}`);
+    assert.deepEqual([r.lot.credit_id, r.lot.state, r.lot.picker_id, r.lot.swm_stream], [s.a, 'clawed_back', 'SYN-WP-0001', 'dry']);
+    assert.match(r.label, /not a custody trail/);
+    return `${s.codeA} → credit #${s.a} clawed back, picker SYN-WP-0001`;
   });
 
   await step(`a simulated MRF receipt 20% short holds only that lot; inspector claws it back`, async () => {

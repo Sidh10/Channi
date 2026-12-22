@@ -112,7 +112,17 @@ export default function EscrowLedger({ credits, meta, demoNow, onCycle, busy, on
                 <Fragment key={c.id}>
                   <tr className={c.held ? 'row-held' : c.state === 'clawed_back' ? 'row-clawed' : ''}>
                     <td>{c.id}</td>
-                    <td className="mono nowrap" title={c.lot_code}>…{c.lot_code.split('-').at(-1)}</td>
+                    <td className="nowrap">
+                      <a className="mono" href={`/lot/${c.lot_code}`} target="_blank" rel="noreferrer"
+                        title={`${c.lot_code}: open the lot record and its printable QR label`}>…{c.lot_code.split('-').at(-1)}</a>
+                      {(c.picker_id || c.swm_stream !== 'dry') && (
+                        <div className="fine lot-meta">
+                          {c.swm_stream !== 'dry' && `${c.swm_stream.replace('_', ' ')} stream`}
+                          {c.swm_stream !== 'dry' && c.picker_id && ' · '}
+                          {c.picker_id && <span className="lot-picker">{c.picker_id}</span>}
+                        </div>
+                      )}
+                    </td>
                     <td className="nowrap">{c.ward_code}</td>
                     <td><span className={`band band-${c.band}`} title={c.band_source === 'mock_rule_based' ? meta?.placeholders.bandingSource : c.band_source}>{BAND_LABEL[c.band]}</span>
                       <div className="fine">{c.photo_scan_source === 'vision_llm' ? `photo scan #${c.photo_scan_id} (vision model)`

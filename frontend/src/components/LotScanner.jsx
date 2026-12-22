@@ -26,6 +26,9 @@ export default function LotScanner({ wards, meta, demoNow, defaultWard, onScanne
   // A stored photo scan backing the current estimate (D24). Moving the slider makes it a manual estimate.
   const [photoScan, setPhotoScan] = useState(null);
   const [receipt, setReceipt] = useState('match');
+  // SWM Rules 2026 stream and synthetic picker ID, recorded on the lot and its QR label (D39).
+  const [swmStream, setSwmStream] = useState('dry');
+  const [pickerId, setPickerId] = useState('SYN-WP-0001');
 
   function applyPhotoScan(r) {
     setPhotoScan(r);
@@ -53,7 +56,8 @@ export default function LotScanner({ wards, meta, demoNow, defaultWard, onScanne
     setBusy(true);
     try {
       const r = await api.submitLot({
-        wardCode, weightKg: Number(weightKg), scannedAt: demoNow,
+        wardCode, weightKg: Number(weightKg), scannedAt: demoNow, swmStream,
+        ...(pickerId.trim() ? { pickerId: pickerId.trim() } : {}),
         ...(photoScan ? { photoScanId: photoScan.scanId } : { contaminationPct: Number(pct) }),
       });
       const how = photoScan ? `photo scan #${photoScan.scanId}, ${photoScan.source === 'demo_sample' ? 'illustrated sample' : 'vision-model estimate'}` : 'simulated scan';
@@ -95,7 +99,22 @@ export default function LotScanner({ wards, meta, demoNow, defaultWard, onScanne
           Lot weight (kg)
           <input type="number" min="0.01" step="0.01" value={weightKg} onChange={(e) => setWeightKg(e.target.value)} />
         </label>
+        <label title={meta?.placeholders.swmStreams?.label}>
+          SWM 2026 stream
+          <select value={swmStream} onChange={(e) => setSwmStream(e.target.value)}>
+            {Object.entries(meta?.placeholders.swmStreams?.values ?? { dry: 'Dry waste' }).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </label>
+        <label title={meta?.placeholders.pickerId?.label}>
+          Picker ID (synthetic)
+          <input type="text" className="mono" value={pickerId} maxLength={32} onChange={(e) => setPickerId(e.target.value.toUpperCase())}
+            placeholder="optional" spellCheck={false} />
+        </label>
       </div>
+      <p className="fine scanner-fields-note">
+        Stream: {meta?.placeholders.swmStreams?.label ?? 'recorded only'}. Picker ID: {meta?.placeholders.pickerId?.label ?? 'synthetic'};
+        the simulated payout goes to it when filled in.
+      </p>
 
       <PhotoScan meta={meta} disabled={busy || appBusy} onResult={applyPhotoScan} log={log} />
 
@@ -155,7 +174,8 @@ export default function LotScanner({ wards, meta, demoNow, defaultWard, onScanne
       {lastScan && (
         <div className="receipt">
           <strong>Earn-as-you-Sort:</strong> simulated UPI payout of ₹{lastScan.payout.amount_inr.toFixed(2)} to{' '}
-          {lastScan.payout.collector_ref} for lot …{lastScan.lot.lot_code.split('-').at(-1)} (credit #{lastScan.credit.id}).
+          {lastScan.payout.collector_ref} for lot …{lastScan.lot.lot_code.split('-').at(-1)} (credit #{lastScan.credit.id}).{' '}
+          <a href={`/lot/${lastScan.lot.lot_code}`} target="_blank" rel="noreferrer">Print QR label</a>
           {lastScan.payout.shares?.length > 0 && (
             <div className="split">
               Split: flat ₹{shareInr(lastScan, 'flat')} to {lastScan.payout.collector_ref} · purity premium{' '}
