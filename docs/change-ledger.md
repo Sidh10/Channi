@@ -445,3 +445,12 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Claims affected:** None yet. The deck may quote only held-out numbers with the sample size (D43).
 - **Verifier:** Not run.
 - **Reviewed by:** —
+
+### L-051 · 2026-12-22 19:50 IST · T27 · claude/project-thread-aexf9x
+- **Files:** `backend/src/photoScan.js`, `data/photo-scan-eval/RESULTS.md`
+- **What:** Round 0 results for the tuning set recorded in RESULTS.md. Round 1 prompt change: sort items by material rather than shape, list minority items, count a closed bin bag as its bag, and no catch-all labels (unknown material goes to "other"). Cut-offs, bands, schema and output format are unchanged. The prompt hash is part of the saved-answer key, so old saved answers are not reused for the new prompt.
+- **Why:** T27; decisions.md D43. In round 0 every "contaminated called clean" miss came from mixed glass and plastic counted as one plastic entry, or from catch-all "debris" labels. D24's item-count method is unchanged.
+- **Tests:** Round 0 run on Sidh's laptop: 29/30 answered, band right 21/29, 5 contaminated called clean, 0 clean called contaminated, MAE 11.4 points. Backend suite runs in CI (no prompt text is asserted in tests). Round 1 pending.
+- **Claims affected:** None. Tuning numbers are not for the deck (D43).
+- **Verifier:** Not run.
+- **Reviewed by:** —

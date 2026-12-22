@@ -192,6 +192,9 @@ const GEMINI_SCHEMA = {
 const VISION_PROMPT = `This photo shows a lot of collected waste. List the distinct kinds of item you can see and roughly how many of each are visible.
 Give each a short label and one category: ${CATEGORIES.join(', ')}. Use "organic" for food or garden waste, and "other" for anything that fits nowhere else (including hazardous items).
 Use plain everyday labels (for example "plastic bottle", "food scraps"). Never name a polymer or resin type (no PET, HDPE, PVC, LDPE, PP, PS or resin codes): we only claim material-level categories.
+Sort by material, not by shape (decisions.md D43, round 1): bottles, cups, trays and containers can be plastic, glass, metal or paper, so give each material its own entry (for example "plastic bottle" and "glass bottle", "plastic cup" and "paper cup"). Glass is rigid, shiny and often brown or green; cans are metal.
+Look for the minority items mixed in with the main material (glass, cans, paper or card, food, cloth) and list them even when there are only a few.
+A closed bin bag counts as its bag: "plastic" for a plastic bin bag. Don't use catch-all labels such as "debris", "waste" or "garbage": if you can't tell what an item is made of, use "other".
 Count only what is visible; don't guess at hidden layers. If the photo doesn't show waste, set not_waste_photo to true and return an empty list.`;
 
 export class VisionUnavailableError extends HttpError {
