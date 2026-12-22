@@ -454,3 +454,12 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Claims affected:** None for the deck (tuning-set numbers only).
 - **Verifier:** Not run.
 - **Reviewed by:** —
+
+### L-053 · 2026-12-22 19:45 IST · T28 · claude/project-thread-985dt6
+- **Files:** `docs/decisions.md`, `docs/local-vision-windows.md`, `docs/change-ledger.md`
+- **What:** Recorded the laptop tuning-set results (Gemini vs local 4B Q4 vs 4B q8_0) in D44; guide says not to use q8_0 on a 6 GB card.
+- **Why:** T28; D44, D43 (tuning set only; held-out not run).
+- **Tests:** Docs only. Runs by Claude on Sidh's laptop through the photo-scan-eval harness; result JSONs stay on the laptop (`data/photo-scan-eval/results/`).
+- **Claims affected:** None for the deck: tuning-set numbers, 30 photos labelled by eye.
+- **Verifier:** Not run.
+- **Reviewed by:** —

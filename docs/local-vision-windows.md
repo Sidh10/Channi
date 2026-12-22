@@ -21,7 +21,7 @@ nvidia-smi
 Note the memory in the top table (for example `4096MiB` on most RTX 3050 laptop GPUs, `6144MiB` on some) and the
 driver version. Ollama needs NVIDIA driver 551.61 or newer; if yours is older, update it from the NVIDIA app first.
 
-- 6 GB card: the 4B model fits on the GPU.
+- 6 GB card: the 4B model fits on the GPU (about 4.3 GB in use on Sidh's RTX 3050). Don't use `qwen3-vl:4b-instruct-q8_0` there: at 5.8 GB it spilled to the CPU, took 33 s a photo and was no more accurate on the tuning photos.
 - 4 GB card: try the 4B first; Ollama puts what doesn't fit on the CPU, which works but is slower. If one photo takes
   more than about 30 s, switch to the 2B (§2, last line).
 
