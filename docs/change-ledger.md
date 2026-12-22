@@ -445,3 +445,13 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Claims affected:** None added. Every on-screen number still comes from the API or is a labelled placeholder; full honesty wording now one tap away.
 - **Verifier:** Not run.
 - **Reviewed by:** —
+
+### L-044 · 2026-12-22 13:45 IST · T26 tunnel steps · claude/project-thread-uzk7c7
+- **Files:** `docs/deploy.md`
+- **What:** Option C: a free Cloudflare quick tunnel to the stage laptop for a live https link (phone camera), as Windows PowerShell commands, with DEMO_TOKEN required, `127.0.0.1` not `localhost`, limits (link changes per restart, 200 concurrent requests, no SLA), QR labels tied to the link, and why Vercel doesn't fit.
+- **Why:** T26; decisions.md D41, D32. Sidh asked for a live link reachable from a phone with the backend on the laptop.
+- **Tests:** Docs only. Quick-tunnel command and limits checked against Cloudflare's TryCloudflare page (updated 20 Apr 2026). Not run on Windows here.
+- **Claims affected:** None.
+- **Verifier:** Not run.
+- **Reviewed by:** —
+

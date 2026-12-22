@@ -22,7 +22,7 @@ Browsers only open the camera on a secure page: `https://…`, or `http://localh
 
 - **Stage laptop:** `http://localhost:4000` works with the laptop's webcam.
 - **A phone on the same Wi-Fi** opening `http://<laptop-ip>:4000` gets no live camera. The **Upload** button still works there and opens the phone's own camera app.
-- **A host with https** (most give you one) gets the live camera on phones and laptops.
+- **A host with https** (most give you one), or the laptop behind a tunnel (Option C), gets the live camera on phones and laptops.
 
 ## Option A: Docker (any container host, or locally)
 
@@ -52,6 +52,47 @@ HOST=0.0.0.0 DEMO_TOKEN=... DATABASE_URL=... node src/server.js
 ```
 
 On Windows the engine is found at `audit-engine/.venv/Scripts/python.exe`; elsewhere `audit-engine/.venv/bin/python`. `AUDIT_ENGINE_PYTHON` overrides it.
+
+## Option C: a live https link to the stage laptop (Windows)
+
+The backend, database and Gemini key stay on the laptop; a free Cloudflare quick tunnel gives it a public `https://….trycloudflare.com` link, so phones get the live camera too. No account needed. The link changes every time the tunnel restarts, quick tunnels allow at most 200 requests at once and have no uptime guarantee (fine for a demo, not for production).
+
+**Once:**
+
+```powershell
+winget install --id Cloudflare.cloudflared
+git fetch origin
+git checkout claude/project-thread-uzk7c7   # until PR 16 is merged; then: git checkout main; git pull
+cd frontend; npm install; npm run build; cd ..
+```
+
+**Set an operator token** (the link is public, so this is not optional here). Make one:
+
+```powershell
+-join ((48..57) + (97..122) | Get-Random -Count 24 | ForEach-Object { [char]$_ })
+```
+
+and add `DEMO_TOKEN=<that value>` to `.env` in the repo root, next to `GEMINI_API_KEY`. Without it anyone with the link could reset the demo or confirm flags.
+
+**Every time, three PowerShell windows from the repo root:**
+
+| # | Command | Leave running |
+|---|---|---|
+| 1 | `cd backend; npm run db:start` | yes (Postgres) |
+| 2 | `cd backend; npm start` | yes (API + built app on http://localhost:4000) |
+| 3 | `cloudflared tunnel --url http://127.0.0.1:4000` | yes; it prints the `https://….trycloudflare.com` link |
+
+Use `127.0.0.1`, not `localhost`, in window 3: on Windows `localhost` can resolve to `::1`, where the API is not listening. The API keeps listening on this laptop only; the tunnel is what reaches it.
+
+**Then:** open the link on the phone, tap the sliders icon (Operator), paste the token, Save. On Scan, tap Start camera and allow it; the phone uses its rear camera (Flip switches). On the laptop itself only its front camera exists, so take real photos on the phone.
+
+**Keep in mind:**
+- The laptop must stay awake and online; closing window 3 kills the link.
+- A printed QR label holds the link it was printed from, so it stops opening once the tunnel restarts.
+- Photo scans are open to anyone with the link and use your Gemini free-tier quota; don't post the link publicly.
+- For a link that doesn't change, use a named Cloudflare tunnel on a domain you own (needs a Cloudflare account), or host with Option A.
+
+**Why not Vercel:** Vercel runs short-lived functions and static files. This app needs a long-running Node server that starts the Python audit engine, plus Postgres, so the frontend alone on Vercel would still need this backend somewhere. The tunnel keeps everything on the laptop as it is on stage.
 
 ## After deploying
 
