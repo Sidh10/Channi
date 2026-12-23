@@ -337,6 +337,7 @@ tr.row-flag-detail td { padding: 0 12px 12px; }
 /* Photo scan (D24) */
 .photo-scan { border: 1px solid var(--line); background: var(--surface-2); border-radius: var(--r-control); padding: 12px 16px; margin: 12px 0 16px; }
 .photo-scan-head { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; margin-bottom: 8px; }
+.photo-scan .spot-check { margin: 0 0 8px; max-width: 72ch; }
 .sample-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .sample { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 4px 4px 8px; font-size: 13px; text-align: center; background: var(--surface); }
 .sample img { width: 100%; aspect-ratio: 320 / 220; object-fit: cover; border-radius: 4px; }

@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { fmtNum } from '../format.js';
 
-// Photo scan (decisions.md D24): a sample lot or an uploaded photo -> a contamination estimate by item
-// count, which then drives the same placeholder bands and pricing as the slider.
+// Photo scan (decisions.md D24, D45): a sample lot or an uploaded photo -> a contamination estimate by item
+// count, which then drives the same placeholder bands and pricing as the slider. It is a spot check: a
+// photo shows only the top of a lot, so dense piles and distant shots are for a person to judge.
 const MAX_SIDE = 1568;
 
 // Downscale in the browser so uploads stay small and fast; always re-encode as JPEG.
@@ -81,6 +82,8 @@ export default function PhotoScan({ meta, disabled, onResult, log }) {
   }
 
   const streams = meta?.placeholders.photoScan?.streams ?? ['plastic'];
+  // How the scan is meant to be used (D45): a sampled spot check, dense and distant photos go to a person.
+  const spotCheck = meta?.placeholders.photoScan?.spotCheck;
   // Offline stage mode (PHOTO_UPLOAD=off): samples still work, uploads are switched off up front.
   const uploadOff = meta?.photoUpload?.enabled === false;
   const uploadBlocked = disabled || busy || uploadOff;
@@ -88,9 +91,10 @@ export default function PhotoScan({ meta, disabled, onResult, log }) {
   return (
     <div className="photo-scan">
       <div className="photo-scan-head">
-        <strong>Scan by photo</strong>
+        <strong>Spot check by photo</strong>
         <span className="fine">or set the estimate by hand with the slider below</span>
       </div>
+      {spotCheck && <p className="fine spot-check">{spotCheck}</p>}
       <div className="sample-row" role="group" aria-label="Sample lots">
         {samples.map((s) => (
           <button key={s.id} className="sample" onClick={() => scanSample(s)} disabled={disabled || busy} title={`${s.title} (${s.stream} stream)`}>
@@ -130,6 +134,9 @@ export default function PhotoScan({ meta, disabled, onResult, log }) {
               ))}
             </ul>
             <p className="fine">{result.sourceLabel}. {result.method}.</p>
+            {result.source === 'vision_llm' && (
+              <p className="fine">Dense pile or distant shot? Check the photo yourself and set the estimate with the slider</p>
+            )}
           </div>
         </div>
       )}

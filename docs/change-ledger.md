@@ -480,5 +480,20 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Why:** T27; decisions.md D43 and D24 (accuracy was unmeasured). Sidh asked for accuracy by clutter level for MCD office review.
 - **Tests:** One held-out run on the laptop: 21 of 21 answered, no Gemini errors. No code changed.
 - **Claims affected:** New quotable figure: 14 of 21 bands right on held-out web photos (by-eye labels), always with the sample size and the D24 label.
+### L-059 · 2026-12-22 23:55 IST · T29 cleanup credit cap · claude/project-thread-pmr0gn
+- **Files:** `backend/db/migrations/015_cleanup_credit_cap.sql`, `backend/src/cleanupCredits.js`, `backend/test/cleanup-credits.test.js`, `frontend/src/components/CleanupCredits.jsx`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`
+- **What:** A cleanup credit is now `least(received, collected) × site factor`, so a receipt above the collected weight can't inflate it (10 kg collected + 900 kg receipt gave 900 kg; now 10 kg). The receipt still stores the typed-in weight. Migration 015 replaces the credit trigger function to enforce the capped value (014 untouched). Dashboard: panel text says "never more than was collected", a capped row and its activity line say the credit was capped.
+- **Why:** T29; D40 amended 2026-12-22 (bug found in the 22 Dec Theme 4 check). Cap over refuse: keeps the facility's record, D13/D33 one-sided reconciliation unchanged.
+- **Tests:** RED first: the changed over-receipt test, the new 10 kg / 900 kg test and the new trigger test failed (3 of 21, credit 41 / 900, no rejection). After the fix: `cleanup-credits.test.js` 21/21, backend 193/193, engine 158/158, `npm run build` OK, `demo:rehearse -- --runs 3` PASSED (beat 2 q = 6.7e-46, 144 rows).
+- **Claims affected:** None new; no figures. Deck or script lines saying a cleanup credit counts "the received weight" should add "capped at what was collected".
+- **Verifier:** Not run.
+- **Reviewed by:** —
+
+### L-060 · 2026-12-23 12:15 IST · T30 photo scan as a spot check, README count · claude/project-thread-hlvt44
+- **Files:** `backend/src/photoScan.js`, `backend/src/app.js`, `backend/test/api.test.js`, `frontend/src/components/PhotoScan.jsx`, `frontend/src/styles.css`, `README.md`, `docs/demo-script.md`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`
+- **What:** `SPOT_CHECK_LABEL` in `/api/meta` (`placeholders.photoScan.spotCheck`); the scan panel is titled "Spot check by photo", shows that wording, and after a vision-model answer says a dense pile or distant shot is for the person to check and set by hand. README describes the scan the same way and its backend test count goes from 191 to 193 (the count after PR 19). Run sheet Q&A gets the spot-check line and "the MRF receipt checks weight, not quality".
+- **Why:** T30; decisions.md D45 (new), building on D24, D33 and the T27 real-photo test (D43, PR 17). Sidh's request of 23 Dec. The wording lives in `/api/meta` so PR 16's Scan page can show the same text.
+- **Tests:** New `/api/meta` assertions in `api.test.js` (added to an existing test, so the count stays 193; not run red first). Backend 193/193 (fresh Postgres 16, Linux), `npm run build` OK. No behaviour change, no new figure: the UI quotes no accuracy number.
+- **Claims affected:** Deck and narration may quote the 21-photo result only with "21 web photos, labelled by eye" (PR 17 RESULTS.md). Never say the MRF receipt checks quality (D33).
 - **Verifier:** Not run.
 - **Reviewed by:** —
