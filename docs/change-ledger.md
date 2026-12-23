@@ -437,6 +437,49 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Reviewed by:** —
 - **Note:** First written as L-035; renumbered L-042 on 22 Dec when main was merged in (main already had L-035 for T22 and L-036..L-041 for PRs 14 and 15).
 
+### L-050 · 2026-12-22 17:20 IST · T27 · claude/project-thread-aexf9x
+- **Files:** `backend/scripts/photo-scan-eval.js`, `backend/test/photo-scan-eval.test.js`, `data/photo-scan-eval/labels.csv`, `data/photo-scan-eval/fetch_images.py`, `.gitignore`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`
+- **What:** Photo-scan accuracy test set and harness. 51 web photos labelled by eye (stream, clutter class, contamination %) before any scan, split 30 tuning / 21 held-out. The harness runs the real `scanPhoto` with a Postgres stub and reports the band confusion matrix, contaminated-called-clean count and estimate error, overall and per clutter class. Images are gitignored; `fetch_images.py` re-downloads them from the listed sources.
+- **Why:** T27; decisions.md D43 (D24 and D31 left vision accuracy unmeasured). Numbered L-050 / D43 / T27 to stay clear of open PR 16 (L-043..L-047, D41, D42, T26).
+- **Tests:** `node --test test/photo-scan-eval.test.js` passes 2/2. The harness was run end to end against a local fake Gemini server (no network, cache off) to check the plumbing; that output was discarded. No real model run yet: no Gemini key in the cloud environment.
+- **Claims affected:** None yet. The deck may quote only held-out numbers with the sample size (D43).
+- **Verifier:** Not run.
+- **Reviewed by:** —
+
+### L-055 · 2026-12-22 19:50 IST · T27 · claude/project-thread-aexf9x
+- **Files:** `backend/src/photoScan.js`, `data/photo-scan-eval/RESULTS.md`
+- **What:** Round 0 results for the tuning set recorded in RESULTS.md. Round 1 prompt change: sort items by material rather than shape, list minority items, count a closed bin bag as its bag, and no catch-all labels (unknown material goes to "other"). Cut-offs, bands, schema and output format are unchanged. The prompt hash is part of the saved-answer key, so old saved answers are not reused for the new prompt.
+- **Why:** T27; decisions.md D43. In round 0 every "contaminated called clean" miss came from mixed glass and plastic counted as one plastic entry, or from catch-all "debris" labels. D24's item-count method is unchanged.
+- **Tests:** Round 0 run on Sidh's laptop: 29/30 answered, band right 21/29, 5 contaminated called clean, 0 clean called contaminated, MAE 11.4 points. Backend suite runs in CI (no prompt text is asserted in tests). Round 1 pending.
+- **Claims affected:** None. Tuning numbers are not for the deck (D43).
+- **Verifier:** Not run.
+- **Reviewed by:** —
+- **Note:** First pushed as L-051; renumbered L-055 because open PR 18 uses L-051..L-053.
+
+### L-056 · 2026-12-22 20:30 IST · T27 · claude/project-thread-aexf9x
+- **Files:** `backend/src/photoScan.js`, `data/photo-scan-eval/RESULTS.md`, `data/photo-scan-eval/results/round0-tuning.json`, `data/photo-scan-eval/results/round1-tuning.json`
+- **What:** Round 0 and round 1 result files committed exactly as written on the laptop (SHA-256 checked: 183515c7… and 234daf5e…). Round 1 written up. Round 2 change: Gemini `temperature: 0`, and one prompt line to count only individually visible front items in big piles, the same way for every material. The rule for picking the held-out prompt is written down before round 2.
+- **Why:** T27; decisions.md D43. Round 1 cut the mean error from 11.4 to 8.1 points but raised "contaminated called clean" from 5 to 6. Big round totals for the main material and run-to-run drift are the remaining causes.
+- **Tests:** Round 1 run on the laptop (numbers above). The existing gemini test checks responseMimeType and the schema only. CI runs the backend suite.
+- **Claims affected:** None (tuning set).
+- **Verifier:** Not run.
+- **Reviewed by:** —
+
+### L-057 · 2026-12-22 20:45 IST · T27 · claude/project-thread-aexf9x
+- **Files:** `backend/src/photoScan.js`, `data/photo-scan-eval/RESULTS.md`, `data/photo-scan-eval/results/round2-tuning.json`, `docs/decisions.md`, `docs/tasklist.md`
+- **What:** Round 2 result file committed exactly as written on the laptop (SHA-256 3ff05bc8…, 16140 bytes). Round 2 and a 5-photo repeat check written up. `photoScan.js` reverted to `main` (original prompt, no temperature setting) because round 0 wins by the pre-set rule. D43 gets the tuning outcome; T27 status updated.
+- **Why:** T27; decisions.md D43. Round 2 raised "contaminated called clean" to 8 and the mean error to 13.0 points; temperature 0 did not make answers repeatable. Product code goes back to what `main` ships so the held-out run measures it.
+- **Tests:** Round 2 and repeat check run on the laptop. `photoScan.js` now equals `main`, whose tests pass in CI.
+- **Claims affected:** None yet (tuning set). Held-out numbers follow.
+- **Verifier:** Not run.
+- **Reviewed by:** —
+
+### L-058 · 2026-12-22 21:00 IST · T27 · claude/project-thread-aexf9x
+- **Files:** `data/photo-scan-eval/results/final-heldout.json`, `data/photo-scan-eval/RESULTS.md`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`
+- **What:** Held-out result file committed exactly as written on the laptop (SHA-256 b515c6eb…, 12640 bytes; band count, misses both ways and MAE recomputed from the per-photo rows). The held-out section is written up with per-clutter-class rows, misses, where the scan stops being reliable, and the wording the deck may use. D43 and its index line record the result. T27 is marked done.
+- **Why:** T27; decisions.md D43 and D24 (accuracy was unmeasured). Sidh asked for accuracy by clutter level for MCD office review.
+- **Tests:** One held-out run on the laptop: 21 of 21 answered, no Gemini errors. No code changed.
+- **Claims affected:** New quotable figure: 14 of 21 bands right on held-out web photos (by-eye labels), always with the sample size and the D24 label.
 ### L-059 · 2026-12-22 23:55 IST · T29 cleanup credit cap · claude/project-thread-pmr0gn
 - **Files:** `backend/db/migrations/015_cleanup_credit_cap.sql`, `backend/src/cleanupCredits.js`, `backend/test/cleanup-credits.test.js`, `frontend/src/components/CleanupCredits.jsx`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`
 - **What:** A cleanup credit is now `least(received, collected) × site factor`, so a receipt above the collected weight can't inflate it (10 kg collected + 900 kg receipt gave 900 kg; now 10 kg). The receipt still stores the typed-in weight. Migration 015 replaces the credit trigger function to enforce the capped value (014 untouched). Dashboard: panel text says "never more than was collected", a capped row and its activity line say the credit was capped.
@@ -452,5 +495,14 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Why:** T30; decisions.md D45 (new), building on D24, D33 and the T27 real-photo test (D43, PR 17). Sidh's request of 23 Dec. The wording lives in `/api/meta` so PR 16's Scan page can show the same text.
 - **Tests:** New `/api/meta` assertions in `api.test.js` (added to an existing test, so the count stays 193; not run red first). Backend 193/193 (fresh Postgres 16, Linux), `npm run build` OK. No behaviour change, no new figure: the UI quotes no accuracy number.
 - **Claims affected:** Deck and narration may quote the 21-photo result only with "21 web photos, labelled by eye" (PR 17 RESULTS.md). Never say the MRF receipt checks quality (D33).
+- **Verifier:** Not run.
+- **Reviewed by:** —
+
+### L-061 · 2026-12-23 13:20 IST · T27 wording · claude/project-thread-aexf9x
+- **Files:** `README.md`, `backend/scripts/photo-scan-eval.js`, `data/photo-scan-eval/RESULTS.md`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/change-ledger.md`
+- **What:** The real-photo test is worded everywhere as "21 web photos, labelled by eye" and "a small test, not a validation": RESULTS.md's quotable line, D43's "What may be claimed", D45's context line and the D43 index line. The harness header no longer calls the photos "open-licence" (D43 says their rights are unclear). README points to RESULTS.md with the same wording.
+- **Why:** T27; decisions.md D43, D45. Sidh's request of 23 Dec before merging PR 17. No figure changed.
+- **Tests:** Wording only. Engine and backend suites and `demo:rehearse` run before merging (numbers in the PR thread).
+- **Claims affected:** The 14-of-21 result is quoted only as "21 web photos, labelled by eye", never as a validation.
 - **Verifier:** Not run.
 - **Reviewed by:** —
