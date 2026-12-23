@@ -20,7 +20,7 @@ import {
 import { NotFoundError, ValidationError, parseId, parseTimestamp, rejectNul } from './errors.js';
 import { STUB_RATE_INR_PER_CREDIT, STUB_LABEL, PREMIUM_SHARES, SPLIT_LABEL } from './payouts.js';
 import {
-  DEMO_SAMPLES, METHOD_LABEL, SOURCE_LABELS, STREAMS, VisionUnavailableError, photoUploadEnabled, scanPhoto, scanSample,
+  DEMO_SAMPLES, METHOD_LABEL, SOURCE_LABELS, SPOT_CHECK_LABEL, STREAMS, VisionUnavailableError, photoUploadEnabled, scanPhoto, scanSample,
   visionKeySet, visionModel, visionProvider, visionTimeoutMs,
 } from './photoScan.js';
 
@@ -36,7 +36,7 @@ export const PLACEHOLDERS = {
   creditUnit: { value: CREDIT_UNIT, label: 'placeholder unit (quality-weighted kg), not a traded or regulatory unit' },
   pricingVersion: PRICING_VERSION,
   escrowHoldDays: { value: ESCROW_HOLD_DAYS, label: 'placeholder hold, not a regulatory figure' },
-  photoScan: { method: METHOD_LABEL, sources: SOURCE_LABELS, streams: STREAMS },
+  photoScan: { method: METHOD_LABEL, spotCheck: SPOT_CHECK_LABEL, sources: SOURCE_LABELS, streams: STREAMS },
   stubPayoutRate: { value: STUB_RATE_INR_PER_CREDIT, unit: 'INR per credit', label: `${STUB_LABEL}; not a market price or subsidy rate` },
   payoutSplit: { premiumSharesPct: PREMIUM_SHARES, label: SPLIT_LABEL },
   swmStreams: { values: SWM_STREAMS, default: 'dry', label: SWM_STREAM_LABEL },
