@@ -497,3 +497,12 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Claims affected:** Deck and narration may quote the 21-photo result only with "21 web photos, labelled by eye" (PR 17 RESULTS.md). Never say the MRF receipt checks quality (D33).
 - **Verifier:** Not run.
 - **Reviewed by:** —
+
+### L-061 · 2026-12-23 13:20 IST · T27 wording · claude/project-thread-aexf9x
+- **Files:** `README.md`, `backend/scripts/photo-scan-eval.js`, `data/photo-scan-eval/RESULTS.md`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/change-ledger.md`
+- **What:** The real-photo test is worded everywhere as "21 web photos, labelled by eye" and "a small test, not a validation": RESULTS.md's quotable line, D43's "What may be claimed", D45's context line and the D43 index line. The harness header no longer calls the photos "open-licence" (D43 says their rights are unclear). README points to RESULTS.md with the same wording.
+- **Why:** T27; decisions.md D43, D45. Sidh's request of 23 Dec before merging PR 17. No figure changed.
+- **Tests:** Wording only. Engine and backend suites and `demo:rehearse` run before merging (numbers in the PR thread).
+- **Claims affected:** The 14-of-21 result is quoted only as "21 web photos, labelled by eye", never as a validation.
+- **Verifier:** Not run.
+- **Reviewed by:** —

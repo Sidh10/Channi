@@ -30,7 +30,7 @@ Estimate vs label: mean absolute error 10.2 points, median 11.3, mean signed err
 
 **Where the scan stops being reliable.** On single items and sorted lots, 7 of 8 bands were right and the estimates were within a few points. On dense piles, 7 of 10 bands were right, but the estimate was off by about 16 points on average. On distant shots and sparse litter, 0 of 3 were right. A photo of a dense or distant pile shows only its surface, and the model gives the main material a rough round total, so the share by count is not a measurement of the lot. For MCD office review, the scan can triage photos of single items and sorted lots. For dense piles and distant shots, it should flag the photo for a person to check rather than set the band.
 
-**What the deck may say** (if it mentions this at all): "On 21 held-out web photos, labelled by eye before scanning, the scan put 14 in the right contamination band. For single items and sorted lots it was 7 of 8; for dense piles and distant shots it was much less reliable." Always say that the photos come from the web, that the labels are by eye, and that this is not a validated classifier (D24). Don't quote a percentage without the "21 photos".
+**What the deck may say** (if it mentions this at all): "On 21 web photos, labelled by eye, the scan put 14 in the right contamination band. For single items and sorted lots it was 7 of 8; for dense piles and distant shots it was much less reliable." Always say that the photos come from the web, that the labels are by eye, and that this is not a validated classifier (D24): it is a small test, not a validation. Don't quote a percentage without "21 web photos, labelled by eye".
 
 ## Round 0: original prompt, tuning set (30 photos), 22 Dec 2026
 

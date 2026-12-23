@@ -1,4 +1,4 @@
-// Photo-scan accuracy check on real, open-licence photos (decisions.md D43).
+// Photo-scan accuracy check on web photos, labelled by eye (decisions.md D43). A small test, not a validation.
 //
 // Runs the REAL upload path (scanPhoto in src/photoScan.js: same prompt, same model, same saved-answer
 // cache, same item-count estimate) on every photo in data/photo-scan-eval/labels.csv, with a stub in
