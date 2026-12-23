@@ -445,3 +445,12 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Claims affected:** None new; no figures. Deck or script lines saying a cleanup credit counts "the received weight" should add "capped at what was collected".
 - **Verifier:** Not run.
 - **Reviewed by:** —
+
+### L-060 · 2026-12-23 12:15 IST · T30 photo scan as a spot check, README count · claude/project-thread-hlvt44
+- **Files:** `backend/src/photoScan.js`, `backend/src/app.js`, `backend/test/api.test.js`, `frontend/src/components/PhotoScan.jsx`, `frontend/src/styles.css`, `README.md`, `docs/demo-script.md`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`
+- **What:** `SPOT_CHECK_LABEL` in `/api/meta` (`placeholders.photoScan.spotCheck`); the scan panel is titled "Spot check by photo", shows that wording, and after a vision-model answer says a dense pile or distant shot is for the person to check and set by hand. README describes the scan the same way and its backend test count goes from 191 to 193 (the count after PR 19). Run sheet Q&A gets the spot-check line and "the MRF receipt checks weight, not quality".
+- **Why:** T30; decisions.md D45 (new), building on D24, D33 and the T27 real-photo test (D43, PR 17). Sidh's request of 23 Dec. The wording lives in `/api/meta` so PR 16's Scan page can show the same text.
+- **Tests:** New `/api/meta` assertions in `api.test.js` (added to an existing test, so the count stays 193; not run red first). Backend 193/193 (fresh Postgres 16, Linux), `npm run build` OK. No behaviour change, no new figure: the UI quotes no accuracy number.
+- **Claims affected:** Deck and narration may quote the 21-photo result only with "21 web photos, labelled by eye" (PR 17 RESULTS.md). Never say the MRF receipt checks quality (D33).
+- **Verifier:** Not run.
+- **Reviewed by:** —
