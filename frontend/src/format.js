@@ -44,6 +44,16 @@ export function fmtQ(q) {
   return `${mantissa} × 10${sup}`;
 }
 
+// The same q split for markup: mantissa and exponent apart, so the exponent can be a real <sup>
+// (fmtQ's Unicode superscripts spread out across monospace cells). Same value, same text when read aloud.
+export function qParts(q) {
+  if (q === null || q === undefined || Number.isNaN(q)) return { text: '—' };
+  if (q === 0) return { prefix: '< 10', exp: '−300' };
+  if (q >= 0.001) return { text: q.toFixed(3) };
+  const [mantissa, exp] = q.toExponential(1).split('e');
+  return { prefix: `${mantissa} × 10`, exp: String(Number(exp)).replace('-', '−') };
+}
+
 const IST = { timeZone: 'Asia/Kolkata' };
 
 // The simulated demo clock, shown as an IST calendar date and time.

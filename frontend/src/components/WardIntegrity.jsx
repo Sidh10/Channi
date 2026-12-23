@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react';
-import { CHECK_LABEL, FLAG_STATUS_LABEL, fmtDemoDate, fmtNum, fmtQ } from '../format.js';
+import { CHECK_LABEL, FLAG_STATUS_LABEL, fmtDemoDate, fmtNum, fmtQ, qParts } from '../format.js';
 
 const KIND_LABEL = {
   round: 'Rounded phantom entries',
@@ -66,6 +66,13 @@ function ConfirmPicker({ flag, held, onAction, onCancel, busy }) {
   );
 }
 
+// q with a real superscript exponent; aria-label keeps fmtQ's wording for screen readers.
+function QValue({ q }) {
+  const p = qParts(q);
+  if (p.text !== undefined) return <span className="qv">{p.text}</span>;
+  return <span className="qv" aria-label={fmtQ(q)}>{p.prefix}<sup>{p.exp}</sup></span>;
+}
+
 function FlagRow({ flag, metrics, credits, onAction, busy }) {
   const active = flag.status === 'open' || flag.status === 'under_inspection';
   const [picking, setPicking] = useState(false);
@@ -74,7 +81,7 @@ function FlagRow({ flag, metrics, credits, onAction, busy }) {
     <div className={`flag flag-${flag.status}`}>
       <div className="flag-line">
         <strong>#{flag.id} {CHECK_LABEL[flag.check_type] ?? flag.check_type}</strong>
-        <span className="mono">q = {fmtQ(flag.score)}</span>
+        <span className="mono">q = <QValue q={flag.score} /></span>
         <span className={`fstatus fstatus-${flag.status}`}>{FLAG_STATUS_LABEL[flag.status]}</span>
       </div>
       <Hints hints={flag.hints} />
@@ -151,7 +158,7 @@ export default function WardIntegrity({ audit, wards, credits = [], defaultWard,
                       <td>{audit.wards.indexOf(w) + 1}</td>
                       <td className="nowrap" title={w.name}><strong>{w.ward_code}</strong></td>
                       <td className="nowrap">{w.zone}</td>
-                      <td className="num mono">{fmtQ(wardQ(w))}</td>
+                      <td className="num mono"><QValue q={wardQ(w)} /></td>
                       <td>
                         {w.flagged
                           ? <span className="flagged-note">Flagged · {w.flags.length} check{w.flags.length === 1 ? '' : 's'} below</span>

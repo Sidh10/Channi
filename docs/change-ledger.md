@@ -506,3 +506,12 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Claims affected:** The 14-of-21 result is quoted only as "21 web photos, labelled by eye", never as a validation.
 - **Verifier:** Not run.
 - **Reviewed by:** —
+
+### L-062 · 2026-12-23 21:20 IST · T31 dashboard tidy and slide 5 picture · claude/project-thread-wwf4rw
+- **Files:** `frontend/src/styles.css`, `frontend/src/format.js`, `frontend/src/components/WardIntegrity.jsx`, `docs/tasklist.md`, `docs/change-ledger.md`
+- **What:** Flag-card actions: inspect and clear share one row, the confirm button sits last at full width (capped at 560 px), instead of three buttons wrapping into a ragged stack; the confirm picker keeps confirm and cancel side by side. Demo tampering controls sit in two even rows from 1100 px, so "Inject into log" no longer wraps alone. q in scientific form renders as `6.7 × 10<sup>−46</sup>` (new `qParts` in format.js, `QValue` in WardIntegrity; `aria-label` keeps `fmtQ`'s text), because Unicode superscripts spread out across monospace cells. Ledger headers and the one-line notes under a figure stay on one line. Both beat cards' heads share one height; the spot-check subtitle wraps without an extra gap. The ledger's own lot-flag link buttons are untouched.
+- **Why:** T31; decisions.md D36 (CSS-level polish, no behaviour or wording change), D38 layout kept. Sidh, 23 Dec: the UI graphics and the deck picture looked sloppy.
+- **Tests:** 158 engine, 195/195 backend, frontend build, `demo:rehearse` passed (cloud container, PHOTO_UPLOAD=off). Screenshots at 1440 and 1100 px before and after, in project files `ui-polish/`.
+- **Claims affected:** None. Same values and wording; slide 5 picture refreshed from the same synthetic beat-2 run (seed 2026, 1 of 40 wards flagged, q = 6.7 × 10⁻⁴⁶).
+- **Verifier:** Not run.
+- **Reviewed by:** —
