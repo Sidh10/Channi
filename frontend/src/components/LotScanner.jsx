@@ -107,8 +107,8 @@ export default function LotScanner({ wards, meta, demoNow, defaultWard, onScanne
         </label>
         <label title={meta?.placeholders.pickerId?.label}>
           Picker ID (synthetic)
-          <input type="text" className="mono" value={pickerId} maxLength={32} onChange={(e) => setPickerId(e.target.value.toUpperCase())}
-            placeholder="optional" spellCheck={false} />
+          <input type="text" className="mono" value={pickerId} maxLength={13} onChange={(e) => setPickerId(e.target.value.toUpperCase())}
+            placeholder="SYN-WP-0001 (optional)" pattern="SYN-WP-[0-9]{4,6}" title="SYN-WP- and 4-6 digits; no names or personal details" spellCheck={false} />
         </label>
       </div>
       <p className="fine scanner-fields-note">

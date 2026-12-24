@@ -515,3 +515,12 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Claims affected:** None. Same values and wording; slide 5 picture refreshed from the same synthetic beat-2 run (seed 2026, 1 of 40 wards flagged, q = 6.7 × 10⁻⁴⁶).
 - **Verifier:** Not run.
 - **Reviewed by:** —
+
+### L-063 · 2026-12-24 12:27 IST · T32 picker ID synthetic format only · claude/project-thread-yk900f
+- **Files:** `backend/src/lots.js`, `backend/db/migrations/016_picker_id_synthetic_only.sql`, `backend/test/lot-label.test.js`, `frontend/src/components/LotScanner.jsx`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`, `README.md`, `docs/change-ledger.md`
+- **What:** `parsePickerId` accepts only `SYN-WP-` and 4-6 digits (still trims and upper-cases) and refuses anything else with a 400 that says names and personal details are not accepted; `PICKER_ID_LABEL` in `/api/meta` names the format. Migration 016 replaces `lots_picker_id_check` with the same pattern, `NOT VALID` so earlier lots keep their frozen ID. Dashboard field: max 13 characters, `SYN-WP-0001` placeholder and pattern hint. Tests: names, phone and ID-card numbers, emails and near-misses refused by the parser, the API and the database; `SYN-WP-0001` / `syn-wp-0042` still accepted. README backend test count 193 → 197 (it was already stale at 193 on main).
+- **Why:** T32; decisions.md D39 (amended 24 Dec). The 23 Dec feature check found "Ramesh" accepted as a picker ID; whatever is typed is stored, printed on the QR label and used as the payout recipient. Sidh said "go" on 24 Dec.
+- **Tests:** 158 engine, 197/197 backend (4 new test cases plus 3 new bad inputs in the existing 400 test), frontend build, migrate on the demo DB (016 applied), `demo:rehearse` passed (cloud container, Postgres 16, PHOTO_UPLOAD=off; rehearsal still uses `SYN-WP-0001`). The first full run had 1 failure in a new test (wrong error-name assertion); fixed and the whole suite re-run.
+- **Claims affected:** None added. Format rule only: not personal-data detection, not registry-checked (D39 wording stands). `collectorRef` unchanged.
+- **Verifier:** Not run.
+- **Reviewed by:** —
