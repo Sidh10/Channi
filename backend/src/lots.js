@@ -15,10 +15,13 @@ export const SWM_STREAMS = {
   wet: 'Wet waste', dry: 'Dry waste', sanitary: 'Sanitary waste', special_care: 'Special care waste',
 };
 export const SWM_STREAM_LABEL = 'SWM Rules 2026 source stream, as declared at scan; not used in banding or pricing';
-export const PICKER_ID_LABEL = 'synthetic picker ID typed at scan; not checked against any registry or portal';
+export const PICKER_ID_LABEL =
+  'synthetic picker ID typed at scan (SYN-WP- and 4-6 digits; no names or personal details); not checked against any registry or portal';
 export const LOT_LABEL_NOTE =
   'QR label: a pointer to this lot\'s record in the demo database, not a custody trail, seal or certificate (SPEC "Out of scope")';
-const PICKER_ID_RE = /^[A-Z0-9][A-Z0-9-]{2,31}$/;
+// Only the anonymised synthetic format is accepted, so a name, phone number or ID-card number can't be
+// stored on a lot, printed on its label or used as a payout recipient (D39, amended 24 Dec).
+const PICKER_ID_RE = /^SYN-WP-[0-9]{4,6}$/;
 const LOT_CODE_RE = /^LOT-[A-Z0-9-]{1,60}$/;
 
 export function parseSwmStream(value) {
@@ -33,7 +36,7 @@ export function parsePickerId(value) {
   if (value === undefined || value === null || value === '') return null;
   const id = typeof value === 'string' ? value.trim().toUpperCase() : null;
   if (id === null || !PICKER_ID_RE.test(id)) {
-    throw new ValidationError('pickerId must be 3-32 letters, digits or hyphens, starting with a letter or digit');
+    throw new ValidationError('pickerId must be a synthetic ID: SYN-WP- and 4-6 digits, e.g. SYN-WP-0001. Names and personal details are not accepted');
   }
   return id;
 }

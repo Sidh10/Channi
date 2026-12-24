@@ -27,7 +27,7 @@ Or build the dashboard once (`cd frontend && npm run build`) and skip terminal 3
 To rehearse both demo beats with every outcome asserted, run `cd backend && npm run demo:rehearse`. `-- --runs 3` repeats it; `-- --check-upload` makes one real vision call. `npm run demo:reset` restores the clean demo data in about a second without the API. For a stage with no network, set `PHOTO_UPLOAD=off` in `.env`. The presenter's run sheet is **`docs/demo-script.md`**.
 
 Tests:
-- `cd backend && npm test` (193 tests, on a separate `chhanni_test` database; needs the database server up);
+- `cd backend && npm test` (197 tests, on a separate `chhanni_test` database; needs the database server up);
 - `cd audit-engine && .venv\Scripts\python.exe -m pytest` (158 tests).
 
 GitHub Actions (`.github/workflows/ci.yml`, D37) runs both suites and the dashboard build on every pull request and every push to `main`; `change-ledger.yml` checks the ledger (D25).
