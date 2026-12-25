@@ -56,8 +56,14 @@ function ConfirmPicker({ flag, held, onAction, onCancel, busy }) {
           ))}
         </ul>
       )}
+      {held.length > 0 && chosen.length === 0 && (
+        <div className="fine warn-text">Tick at least one credit to confirm. If the data is genuine, cancel and use Clear instead.</div>
+      )}
       <div className="flag-actions">
-        <button className="danger" onClick={() => onAction('confirm', flag, chosen)} disabled={busy}>
+        {/* With credits held and none ticked, confirming would claw back nothing and release them all:
+            on stage that is a mis-click, not a decision, so it needs a tick first (D46). The API still
+            accepts an empty list (D34). */}
+        <button className="danger" onClick={() => onAction('confirm', flag, chosen)} disabled={busy || (held.length > 0 && chosen.length === 0)}>
           Confirm flag · claw back {chosen.length} credit{chosen.length === 1 ? '' : 's'}
         </button>
         <button onClick={onCancel} disabled={busy}>Cancel</button>

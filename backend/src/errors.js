@@ -2,9 +2,11 @@
 // Anything untyped is a server bug and becomes a 500.
 
 export class HttpError extends Error {
-  constructor(status, message) {
+  // body: extra JSON fields for the response (e.g. duplicateOf), next to { error }.
+  constructor(status, message, body = undefined) {
     super(message);
     this.status = status;
+    if (body) this.body = body;
   }
 }
 
@@ -23,8 +25,8 @@ export class NotFoundError extends HttpError {
 }
 
 export class ConflictError extends HttpError {
-  constructor(message) {
-    super(409, message);
+  constructor(message, body) {
+    super(409, message, body);
   }
 }
 

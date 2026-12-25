@@ -16,8 +16,8 @@ function codeFromPath() {
 }
 
 const source = (s) => (s === 'vision_llm' ? 'from a photo scan (vision model, a spot check)' : s === 'demo_sample' ? 'from a photo scan (illustrated sample)' : 'set with the slider');
-// The ward-log checks the audit runs (the MRF receipt check is per lot and shown above).
-const WARD_CHECKS = Object.entries(CHECK_LABEL).filter(([k]) => k !== 'mrf_receipt').map(([, v]) => v);
+// The ward-log checks the audit runs (the MRF receipt and spot check are per lot and shown above).
+const WARD_CHECKS = Object.entries(CHECK_LABEL).filter(([k]) => k !== 'mrf_receipt' && k !== 'spot_check').map(([, v]) => v);
 
 export default function EvidencePage() {
   const code = codeFromPath();
@@ -59,6 +59,9 @@ export default function EvidencePage() {
             <dt>SWM stream</dt><dd>{STREAM_SHORT[e.lot.swm_stream] ?? e.lot.swm_stream}, as declared at scan</dd>
             <dt>Declared weight</dt><dd className="mono">{fmtNum(e.lot.weight_kg)} kg</dd>
             <dt>Band</dt><dd>{BAND_LABEL[e.lot.band]} · {fmtNum(e.lot.contamination_pct, 1)}% contamination estimate {source(e.lot.photo_scan_source)}; placeholder rule, coarse bands only</dd>
+            <dt>Spot check</dt>
+            <dd>{!e.spotCheck?.selected ? 'Not drawn for a random spot check (lots without a photo are drawn at a placeholder rate)'
+              : `Drawn at random; simulated check found ${BAND_LABEL[e.spotCheck.found_band] ?? '—'}${e.spotCheck.worse ? ', worse than declared' : ', no worse than declared'}`}</dd>
             <dt>Picker ID</dt><dd className="mono">{e.lot.picker_id ?? '—'}</dd>
             <dt>Scanned</dt><dd>{fmtDemo(e.lot.scanned_at)} (demo clock)</dd>
           </dl>

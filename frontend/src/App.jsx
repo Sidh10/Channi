@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './api.js';
-import { fmtDemo, fmtDemoDate, fmtNum, fmtSystem, receiptLog } from './format.js';
+import { fmtDemo, fmtDemoDate, fmtNum, fmtSystem, receiptLog, spotCheckLog } from './format.js';
 import LotScanner from './components/LotScanner.jsx';
 import EscrowLedger from './components/EscrowLedger.jsx';
 import WardIntegrity from './components/WardIntegrity.jsx';
@@ -156,6 +156,12 @@ export default function App() {
     log(...receiptLog(credit.lot_code, r));
   });
 
+  // Simulated spot check (D47) for a lot already in escrow: the inspector's contamination estimate.
+  const recordSpotCheck = (credit, contaminationPct) => act(async () => {
+    const r = await api.spotCheck(credit.lot_id, { contaminationPct, checkedAt: demoNow });
+    log(...spotCheckLog(credit.lot_code, r));
+  });
+
   const reset = () => {
     if (!window.confirm('Reset the demo? This wipes all lots, credits and audits and reloads the clean synthetic dataset.')) return;
     act(async () => {
@@ -204,7 +210,7 @@ export default function App() {
         {/* Full width so every ledger column fits without sideways scrolling at 1100 px and up. */}
         <div className="area-ledger">
           <EscrowLedger key={`ledger-${resetKey}`} credits={credits} meta={meta} demoNow={demoNow} onCycle={advance} busy={busy}
-            onReceipt={recordReceipt} onFlagAction={flagAction} />
+            onReceipt={recordReceipt} onSpotCheck={recordSpotCheck} onFlagAction={flagAction} />
         </div>
         <section className="card area-activity" aria-live="polite">
           <header className="card-head"><h2>Activity</h2></header>

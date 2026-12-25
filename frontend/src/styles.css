@@ -437,6 +437,10 @@ a:hover { color: var(--accent-hover); text-decoration-thickness: 2px; }
 /* Confirm picker (D34): its confirm and cancel sit side by side, confirm first. */
 .flag .confirm-picker .flag-actions > button.danger { order: 0; flex: 2 1 auto; }
 
+/* Random spot check of the declared band (D47): due reads like a hold, a quiet second line otherwise. */
+.warn-text { color: var(--held-ink); font-weight: 500; }
+.spot-due { margin-top: 4px; }
+td .spot-due .warn-text { white-space: nowrap; }
 /* Buyer view and audit evidence summary (D49): same quiet chrome as the cleanup panel and lot page. */
 .buyer-form { display: grid; max-width: 960px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr); gap: 12px; align-items: end; margin: 12px 0; }
 .buyer-form label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 500; color: var(--ink-2); }

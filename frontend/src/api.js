@@ -30,6 +30,7 @@ async function request(method, path, body) {
   if (!res.ok) {
     const err = new Error(data.error || `${res.status} ${res.statusText}`);
     err.status = res.status;
+    if (data.duplicateOf) err.duplicateOf = data.duplicateOf;
     throw err;
   }
   return data;
@@ -56,6 +57,8 @@ export const api = {
   confirmFlag: (id, creditIds) => request('POST', `/api/flags/${id}/confirm`, { creditIds }),
   // Simulated MRF receipt (D33): the operator types the received weight.
   mrfReceipt: (lotId, body) => request('POST', `/api/lots/${lotId}/mrf-receipt`, body),
+  // Simulated spot check of the declared band (D47): the operator types the inspector's estimate.
+  spotCheck: (lotId, body) => request('POST', `/api/lots/${lotId}/spot-check`, body),
   clearFlag: (id) => request('POST', `/api/flags/${id}/clear`),
   // Cleanup credits (D40): separate ledger; receipt and resolve are operator routes.
   cleanup: () => request('GET', '/api/cleanup'),

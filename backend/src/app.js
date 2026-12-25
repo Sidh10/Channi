@@ -1,7 +1,7 @@
 import path from 'node:path';
 import express from 'express';
 import { pool } from './db.js';
-import { quoteLot, submitLot, getLotByCode, SWM_STREAMS, SWM_STREAM_LABEL, PICKER_ID_LABEL, LOT_LABEL_NOTE } from './lots.js';
+import { quoteLot, submitLot, getLotByCode, DUPLICATE_WINDOW_MIN, SWM_STREAMS, SWM_STREAM_LABEL, PICKER_ID_LABEL, LOT_LABEL_NOTE } from './lots.js';
 import { listCredits, runEscrowCycle, startInspection, confirmFlag, clearFlag } from './escrow.js';
 import { runAudit, latestAudit } from './auditRun.js';
 import { AUDIT_WINDOW_DAYS, auditWindow, injectTamper } from './syntheticData.js';
@@ -11,6 +11,9 @@ import { SOURCE_LABEL, THRESHOLDS } from './banding.js';
 import { QUALITY_FACTORS, CREDIT_UNIT, PRICING_VERSION } from './pricing.js';
 import { ESCROW_HOLD_DAYS } from './escrow.js';
 import { operatorGuard } from './operatorToken.js';
+import {
+  recordSpotCheck, spotCheckRate, SPOT_CHECK_RATE_LABEL, SPOT_CHECK_RECORD_LABEL, SPOT_CHECK_DRAW_LABEL,
+} from './spotChecks.js';
 import { recordMrfReceipt, MRF_TOLERANCE_PCT, MRF_TOLERANCE_LABEL, MRF_RECEIPT_LABEL } from './mrfReceipts.js';
 import { withTransaction } from './db.js';
 import {
@@ -46,6 +49,11 @@ export const PLACEHOLDERS = {
   pickerId: { label: PICKER_ID_LABEL },
   lotLabel: { label: LOT_LABEL_NOTE },
   mrfReceipt: { tolerancePct: MRF_TOLERANCE_PCT, toleranceLabel: MRF_TOLERANCE_LABEL, label: MRF_RECEIPT_LABEL },
+  // rate is read when /api/meta is called, so it follows SPOT_CHECK_RATE (D47).
+  get lotSpotCheck() {
+    return { rate: spotCheckRate(), rateLabel: SPOT_CHECK_RATE_LABEL, label: SPOT_CHECK_RECORD_LABEL, drawLabel: SPOT_CHECK_DRAW_LABEL };
+  },
+  duplicateWindowMin: DUPLICATE_WINDOW_MIN,
 };
 
 function cleanupMeta(enabled) {
@@ -140,9 +148,9 @@ export function createApp({
   }));
 
   app.post('/api/lots', wrap(async (req, res) => {
-    const { wardCode, weightKg, contaminationPct, scannedAt, collectorRef, photoScanId, swmStream, pickerId } = req.body ?? {};
+    const { wardCode, weightKg, contaminationPct, scannedAt, collectorRef, photoScanId, swmStream, pickerId, confirmDuplicate } = req.body ?? {};
     res.status(201).json(await submitLot(db, {
-      wardCode, weightKg, contaminationPct, scannedAt, collectorRef, photoScanId, swmStream, pickerId,
+      wardCode, weightKg, contaminationPct, scannedAt, collectorRef, photoScanId, swmStream, pickerId, confirmDuplicate,
     }));
   }));
 
@@ -159,6 +167,15 @@ export function createApp({
     const { receivedKg, receivedAt } = req.body ?? {};
     const r = await withTransaction((client) => recordMrfReceipt(client, { lotId, receivedKg, receivedAt }), db);
     res.status(201).json({ ...r, label: MRF_RECEIPT_LABEL });
+  }));
+
+  // Simulated spot check of a lot's declared band (D47): the operator types the inspector's estimate.
+  // A worse band opens a lot-level flag holding that credit; a drawn lot needs one to become tradable.
+  app.post('/api/lots/:id/spot-check', operator, wrap(async (req, res) => {
+    const lotId = parseId(req.params.id, 'lot id');
+    const { contaminationPct, checkedAt } = req.body ?? {};
+    const r = await withTransaction((client) => recordSpotCheck(client, { lotId, contaminationPct, checkedAt }), db);
+    res.status(201).json({ ...r, label: SPOT_CHECK_RECORD_LABEL });
   }));
 
   // Cleanup credits for low-value waste (D40): own ledger in kg received at an end-of-life facility.
@@ -275,7 +292,7 @@ export function createApp({
   app.use((err, _req, res, _next) => {
     const status = err.status ?? err.statusCode;
     if (Number.isInteger(status) && status >= 400 && status < 500) {
-      return res.status(status).json({ error: err.message });
+      return res.status(status).json({ ...(err.body ?? {}), error: err.message });
     }
     // An optional outside service (the photo-scan vision model) is unavailable; the demo can go on.
     if (err instanceof VisionUnavailableError) return res.status(503).json({ error: err.message });

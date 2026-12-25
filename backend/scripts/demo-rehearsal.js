@@ -17,6 +17,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createApp } from '../src/app.js';
 import { pool } from '../src/db.js';
+import { spotCheckRate } from '../src/spotChecks.js';
 
 // Keep in step with frontend/src/App.jsx (DEMO_START, DEMO_WARD) and docs/demo-script.md.
 const DEMO_START = '2026-08-02T10:00:00+05:30';
@@ -77,7 +78,22 @@ async function step(name, fn) {
 
 const creditFor = (credits, ward) => credits.find((c) => c.ward_code === ward);
 
+// Scans a lot as the dashboard does by default: if the lot is drawn at random for a spot check
+// (D47; about 1 in 5, so it varies run to run), the simulated inspector agrees with the declared
+// estimate, so the narration's outcomes don't depend on the draw. drawn counts them for the summary.
+let drawn = 0;
+async function scanLot(body) {
+  const r = await call('POST', '/api/lots', body);
+  if (r.lot.spot_check_selected) {
+    drawn++;
+    const sc = await call('POST', `/api/lots/${r.lot.id}/spot-check`, { contaminationPct: r.lot.contamination_pct, checkedAt: body.scannedAt });
+    assert.deepEqual([sc.spotCheck.worse, sc.flag], [false, null]);
+  }
+  return r;
+}
+
 async function rehearse(run) {
+  drawn = 0;
   console.log(`\nRun ${run}/${runs}`);
   const s = {};
 
@@ -116,8 +132,8 @@ async function rehearse(run) {
 
   await step('scan two lots into escrow (with simulated payouts)', async () => {
     // Stream and picker ID as the dashboard sends them by default (D39).
-    const a = await call('POST', '/api/lots', { wardCode: TARGET, weightKg: 250, contaminationPct: 12, scannedAt: DEMO_START, swmStream: 'dry', pickerId: 'SYN-WP-0001' });
-    const b = await call('POST', '/api/lots', { wardCode: CONTRAST, weightKg: 80, contaminationPct: 4, scannedAt: DEMO_START });
+    const a = await scanLot({ wardCode: TARGET, weightKg: 250, contaminationPct: 12, scannedAt: DEMO_START, swmStream: 'dry', pickerId: 'SYN-WP-0001' });
+    const b = await scanLot({ wardCode: CONTRAST, weightKg: 80, contaminationPct: 4, scannedAt: DEMO_START });
     assert.deepEqual([a.credit.state, a.credit.credit_value, b.credit.state, b.credit.credit_value], ['pending', 125, 'pending', 80]);
     assert.deepEqual([a.payout.status, a.payout.amount_inr, b.payout.amount_inr], ['simulated', 125, 80]);
     s.a = a.credit.id;
@@ -180,7 +196,7 @@ async function rehearse(run) {
   });
 
   await step(`another collector's lot in ${TARGET} is held by the same ward flag`, async () => {
-    const h = await call('POST', '/api/lots', { wardCode: TARGET, weightKg: 100, contaminationPct: 4, scannedAt: DEMO_START, collectorRef: 'SYN-COLLECTOR-02' });
+    const h = await scanLot({ wardCode: TARGET, weightKg: 100, contaminationPct: 4, scannedAt: DEMO_START, collectorRef: 'SYN-COLLECTOR-02' });
     await call('POST', `/api/lots/${h.lot.id}/mrf-receipt`, { receivedKg: 100, receivedAt: DEMO_START });
     s.h = h.credit.id;
     const { credits } = await call('GET', '/api/credits');
@@ -225,7 +241,7 @@ async function rehearse(run) {
   }
 
   await step(`a simulated MRF receipt 20% short holds only that lot; inspector claws it back`, async () => {
-    const c = await call('POST', '/api/lots', { wardCode: CONTRAST, weightKg: 200, contaminationPct: 4, scannedAt: DEMO_START });
+    const c = await scanLot({ wardCode: CONTRAST, weightKg: 200, contaminationPct: 4, scannedAt: DEMO_START });
     const r = await call('POST', `/api/lots/${c.lot.id}/mrf-receipt`, { receivedKg: 160, receivedAt: DEMO_START });
     assert.deepEqual([r.receipt.within_tolerance, r.receipt.shortfall_pct, r.flag.check_type], [false, 20, 'mrf_receipt']);
     const cycle = await call('POST', '/api/escrow/cycle', { now: AFTER_HOLD });
@@ -236,6 +252,34 @@ async function rehearse(run) {
     const done = await call('POST', `/api/flags/${r.flag.id}/confirm`, { creditIds: [c.credit.id] });
     assert.deepEqual(done.clawedBack, [c.credit.id]);
     return `flag #${r.flag.id} on lot ${c.lot.lot_code}: declared 200 kg, received 160 kg (simulated)`;
+  });
+
+  await step('a spot check that finds a worse band than declared holds only that lot (D47)', async () => {
+    // Checked by hand, whether or not the draw picked it: an inspector may check any lot.
+    const c = await call('POST', '/api/lots', { wardCode: CONTRAST, weightKg: 150, contaminationPct: 4, scannedAt: DEMO_START });
+    await call('POST', `/api/lots/${c.lot.id}/mrf-receipt`, { receivedKg: 150, receivedAt: DEMO_START });
+    const r = await call('POST', `/api/lots/${c.lot.id}/spot-check`, { contaminationPct: 40, checkedAt: DEMO_START });
+    assert.deepEqual([r.spotCheck.declared_band, r.spotCheck.found_band, r.flag.check_type], ['clean', 'heavily_contaminated', 'spot_check']);
+    assert.match(r.label, /Simulated spot check/);
+    const cycle = await call('POST', '/api/escrow/cycle', { now: AFTER_HOLD });
+    assert.deepEqual(cycle.released, []);
+    const { credits } = await call('GET', '/api/credits');
+    assert.deepEqual(credits.find((x) => x.id === c.credit.id).holding_flag_ids, [r.flag.id]);
+    assert.equal(credits.find((x) => x.id === s.b).state, 'tradable', 'the same ward-day lot is untouched');
+    const done = await call('POST', `/api/flags/${r.flag.id}/confirm`, { creditIds: [c.credit.id] });
+    assert.deepEqual(done.clawedBack, [c.credit.id]);
+    const meta = await call('GET', '/api/meta');
+    assert.match(meta.placeholders.lotSpotCheck.rateLabel, /placeholder/);
+    return `flag #${r.flag.id}: declared clean, inspector found heavily contaminated (simulated); ${drawn} lot(s) drawn by the 1-in-5 draw this run`;
+  });
+
+  await step('the same lot entered twice is refused as a likely duplicate (D46)', async () => {
+    const body = { wardCode: CONTRAST, weightKg: 61, contaminationPct: 4, scannedAt: DEMO_START };
+    const first = await call('POST', '/api/lots', body);
+    const again = await raw('POST', '/api/lots', body);
+    assert.equal(again.status, 409);
+    assert.equal(again.body.duplicateOf, first.lot.lot_code);
+    return `second entry → 409, matches ${first.lot.lot_code}`;
   });
 
   await step(`own history: phantom trips copied from ${HISTORY_TARGET}'s own loads (+50%) are caught by the history check alone`, async () => {
@@ -255,6 +299,10 @@ async function rehearse(run) {
 // Stage setup, checked once before the runs.
 async function preflight() {
   console.log('\nPreflight');
+  await step('spot-check rate (SPOT_CHECK_RATE) is valid (D47)', async () => {
+    const rate = spotCheckRate();
+    return rate === 0 ? 'off' : `${Math.round(rate * 100)}% of lots without a photo drawn (placeholder)`;
+  });
   await step('database: every migration applied', async () => {
     const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../db/migrations');
     const files = (await readdir(dir)).filter((f) => f.endsWith('.sql')).sort();

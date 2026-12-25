@@ -131,8 +131,10 @@ export async function auditEvidence(client, lotCode) {
   const detail = (await client.query(
     `SELECT c.pricing_version, c.created_at AS credit_created_at, l.picker_id, l.collector_ref, ps.source AS photo_scan_source,
             r.declared_kg::float8 AS declared_kg, r.tolerance_pct::float8 AS tolerance_pct, r.within_tolerance, r.received_at,
-            run.engine_version, run.finished_at AS audit_finished_at
+            run.engine_version, run.finished_at AS audit_finished_at,
+            l.spot_check_selected, sc.found_band AS spot_check_found_band, sc.worse AS spot_check_worse, sc.checked_at AS spot_checked_at
      FROM credits c JOIN lots l ON l.id = c.lot_id
+     LEFT JOIN spot_checks sc ON sc.lot_id = l.id
      LEFT JOIN photo_scans ps ON ps.id = l.photo_scan_id
      LEFT JOIN mrf_receipts r ON r.lot_id = l.id
      LEFT JOIN audit_runs run ON run.id = ${RELEASE_RUN}
@@ -154,6 +156,11 @@ export async function auditEvidence(client, lotCode) {
       lot_code: offer.lot_code, ward_code: offer.ward_code, swm_stream: offer.swm_stream, weight_kg: offer.weight_kg,
       band: offer.band, band_source: offer.band_source, contamination_pct: offer.contamination_pct,
       photo_scan_source: detail.photo_scan_source, scanned_at: offer.scanned_at, picker_id: detail.picker_id,
+    },
+    // Random spot check of the declared band (D47): drawn or not, and what the simulated check found.
+    spotCheck: {
+      selected: detail.spot_check_selected,
+      found_band: detail.spot_check_found_band, worse: detail.spot_check_worse, checked_at: detail.spot_checked_at,
     },
     credit: {
       id: creditId, state: offer.state, credit_value: offer.credit_value, pricing_version: detail.pricing_version,

@@ -194,6 +194,7 @@ describe('audit evidence summary', () => {
       assert.equal(e.credit.state, 'tradable');
       assert.equal(e.mrfReceipt.received_kg, 98);
       assert.equal(e.mrfReceipt.within_tolerance, true);
+      assert.equal(e.spotCheck.selected, false); // inserted directly, so never drawn (D47)
       assert.equal(e.audit.run_id, runId);
       assert.deepEqual([e.audit.period_start, e.audit.period_end], [PERIOD.start, PERIOD.end]);
       assert.equal(e.audit.ward_flagged, false);
