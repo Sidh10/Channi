@@ -91,7 +91,8 @@ describe('the audit sees the lots (SYNTHETIC small city)', () => {
     const at = '2026-07-20T10:00:00+05:30';
     const ids = [];
     for (let i = 0; i < 30; i += 1) {
-      ids.push((await submitLot(pool, { wardCode: target, weightKg: 10000, contaminationPct: 5, scannedAt: at })).credit.id);
+      // Identical lots at the same time would be refused as duplicates (D46), so they are entered as different lots.
+      ids.push((await submitLot(pool, { wardCode: target, weightKg: 10000, contaminationPct: 5, scannedAt: at, confirmDuplicate: true })).credit.id);
     }
     const n = await pool.query(
       `SELECT count(*)::int AS n FROM lots l JOIN ward_tonnage_logs t ON t.id = l.log_entry_id

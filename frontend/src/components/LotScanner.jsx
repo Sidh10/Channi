@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
-import { BAND_LABEL, fmtNum, receiptLog } from '../format.js';
+import { BAND_LABEL, SPOT_HEAVY_PCT, fmtNum, receiptLog, spotCheckLog } from '../format.js';
 import PhotoScan from './PhotoScan.jsx';
 
 // Simulated MRF receipt to record right after the scan (D33). 'short' = the demo's 20%-short case.
@@ -10,6 +10,13 @@ const RECEIPT_OPTIONS = {
   later: 'Record the receipt later (from the ledger)',
 };
 const SHORT_FACTOR = 0.8; // demo choice for the "short" case, not a measured figure
+
+// Simulated spot check if the lot is drawn (D47). 'heavy' = the inspector finds 40%, a demo choice.
+const SPOT_OPTIONS = {
+  agree: 'Inspector agrees with the declared estimate',
+  heavy: 'Inspector finds it heavily contaminated (40%)',
+  later: 'Record the spot check later (from the ledger)',
+};
 
 // Rupee amount of one share of a scan's simulated payout (D26).
 const shareInr = (scan, role) => (scan.payout.shares.find((x) => x.role === role)?.amount_inr ?? 0).toFixed(2);
@@ -26,6 +33,9 @@ export default function LotScanner({ wards, meta, demoNow, defaultWard, onScanne
   // A stored photo scan backing the current estimate (D24). Moving the slider makes it a manual estimate.
   const [photoScan, setPhotoScan] = useState(null);
   const [receipt, setReceipt] = useState('match');
+  const [spot, setSpot] = useState('agree');
+  // Set when the API refused the lot as a likely duplicate (D46): the lot code it matched.
+  const [duplicateOf, setDuplicateOf] = useState(null);
   // SWM Rules 2026 stream and synthetic picker ID, recorded on the lot and its QR label (D39).
   const [swmStream, setSwmStream] = useState('dry');
   const [pickerId, setPickerId] = useState('SYN-WP-0001');
@@ -52,11 +62,13 @@ export default function LotScanner({ wards, meta, demoNow, defaultWard, onScanne
   const cut = meta?.placeholders.bandCutoffsPct;
   const band = quote?.classification.band;
 
-  async function scan() {
+  async function scan({ confirmDuplicate = false } = {}) {
     setBusy(true);
+    setDuplicateOf(null);
     try {
       const r = await api.submitLot({
         wardCode, weightKg: Number(weightKg), scannedAt: demoNow, swmStream,
+        ...(confirmDuplicate ? { confirmDuplicate: true } : {}),
         ...(pickerId.trim() ? { pickerId: pickerId.trim() } : {}),
         ...(photoScan ? { photoScanId: photoScan.scanId } : { contaminationPct: Number(pct) }),
       });
@@ -73,9 +85,23 @@ export default function LotScanner({ wards, meta, demoNow, defaultWard, onScanne
           log(`Lot scanned, but the simulated MRF receipt was not recorded: ${e.message}. Record it from the ledger.`, 'error');
         }
       }
+      if (r.lot.spot_check_selected) {
+        if (spot === 'later') {
+          log(`Lot …${r.lot.lot_code.split('-').at(-1)} was drawn at random for a spot check; record it from the ledger before the credit can trade.`, 'warn');
+        } else {
+          const pctFound = spot === 'heavy' ? SPOT_HEAVY_PCT : r.lot.contamination_pct;
+          try {
+            log(`Lot …${r.lot.lot_code.split('-').at(-1)} was drawn at random for a spot check.`, 'warn');
+            log(...spotCheckLog(r.lot.lot_code, await api.spotCheck(r.lot.id, { contaminationPct: pctFound, checkedAt: demoNow })));
+          } catch (e) {
+            log(`Lot drawn for a spot check, but the simulated check was not recorded: ${e.message}. Record it from the ledger.`, 'error');
+          }
+        }
+      }
       onScanned();
     } catch (e) {
       setError(e.message);
+      if (e.duplicateOf) setDuplicateOf(e.duplicateOf);
     } finally {
       setBusy(false);
     }
@@ -165,11 +191,26 @@ export default function LotScanner({ wards, meta, demoNow, defaultWard, onScanne
           ({meta?.placeholders.mrfReceipt?.toleranceLabel}) holds the lot's credit; a credit needs its receipt to become tradable.</span>
       </label>
 
+      {meta?.placeholders.lotSpotCheck && (
+        <label className="receipt-choice">
+          Simulated spot check, if drawn:{' '}
+          <select value={spot} onChange={(e) => setSpot(e.target.value)}>
+            {Object.entries(SPOT_OPTIONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+          <span className="fine receipt-note">About {Math.round(meta.placeholders.lotSpotCheck.rate * 100)}% of lots without a photo
+            ({meta.placeholders.lotSpotCheck.rateLabel}) are {meta.placeholders.lotSpotCheck.drawLabel}. A drawn lot needs its spot check to
+            become tradable; a worse band than declared holds the lot's credit. {meta.placeholders.lotSpotCheck.label}.</span>
+        </label>
+      )}
+
       <div className="actions">
-        <button className="primary" onClick={scan} disabled={busy || appBusy || !quote || !wardCode}>
+        <button className="primary" onClick={() => scan()} disabled={busy || appBusy || !quote || !wardCode}>
           {busy ? 'Scanning…' : 'Scan lot into escrow'}
         </button>
         {error && quote && <span className="error">{error}</span>}
+        {duplicateOf && (
+          <button onClick={() => scan({ confirmDuplicate: true })} disabled={busy || appBusy}>It's a different lot: scan anyway</button>
+        )}
       </div>
       {lastScan && (
         <div className="receipt">

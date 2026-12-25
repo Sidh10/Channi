@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from 'react';
 import { api } from '../api.js';
-import { BAND_LABEL, CHECK_LABEL, STATE_LABEL, fmtDemoDate, fmtNum, fmtSystem } from '../format.js';
+import { BAND_LABEL, CHECK_LABEL, SPOT_HEAVY_PCT, STATE_LABEL, fmtDemoDate, fmtNum, fmtSystem } from '../format.js';
 
 function Timeline({ credit }) {
   const [events, setEvents] = useState(null);
@@ -56,25 +56,58 @@ function ReceiptCell({ credit: c, busy, onReceipt, onFlagAction }) {
       </div>
     );
   }
-  const lotFlag = c.holding_flags.find((f) => f.lot_level && f.id === r.flag_id);
   return (
     <div>
       {r.within_tolerance
         ? <span className="ok" title="Simulated receipt">✓ {fmtNum(r.received_kg)} kg</span>
         : <span className="error" title="Simulated receipt">{fmtNum(r.received_kg)} kg · {fmtNum(r.shortfall_pct)}% short</span>}
       <div className="fine">simulated · flag {r.flag_id ? `#${r.flag_id}` : 'none'}</div>
-      {lotFlag && c.held && (
-        <div className="flag-actions">
-          {lotFlag.status === 'open' && <button className="link" onClick={() => onFlagAction('inspect', lotFlag)} disabled={busy}>Inspect</button>}
-          <button className="link danger" onClick={() => onFlagAction('confirm', lotFlag, [c.id])} disabled={busy}>Confirm → claw back</button>
-          <button className="link" onClick={() => onFlagAction('clear', lotFlag)} disabled={busy}>Clear</button>
-        </div>
-      )}
+      {r.flag_id && <LotFlagActions credit={c} flagId={r.flag_id} busy={busy} onFlagAction={onFlagAction} />}
     </div>
   );
 }
 
-export default function EscrowLedger({ credits, meta, demoNow, onCycle, busy, onReceipt, onFlagAction }) {
+// Lot-level flag actions (a short MRF receipt, D33, or a worse spot check, D47): the flag is not in the ward table.
+function LotFlagActions({ credit: c, flagId, busy, onFlagAction }) {
+  const lotFlag = c.holding_flags.find((f) => f.lot_level && f.id === flagId);
+  if (!lotFlag || !c.held) return null;
+  return (
+    <div className="flag-actions">
+      {lotFlag.status === 'open' && <button className="link" onClick={() => onFlagAction('inspect', lotFlag)} disabled={busy}>Inspect</button>}
+      <button className="link danger" onClick={() => onFlagAction('confirm', lotFlag, [c.id])} disabled={busy}>Confirm → claw back</button>
+      <button className="link" onClick={() => onFlagAction('clear', lotFlag)} disabled={busy}>Clear</button>
+    </div>
+  );
+}
+
+// Random spot check of the declared band (D47): not drawn, due (buttons to record the simulated
+// inspector's finding), or its result. A drawn lot can't become tradable until it is checked.
+function SpotCheckCell({ credit: c, busy, onSpotCheck, onFlagAction }) {
+  const sc = c.spot_check;
+  const terminal = c.state === 'tradable' || c.state === 'clawed_back';
+  if (!sc) {
+    if (c.photo_scan_id) return <div className="fine">spot check: photo at entry</div>;
+    if (!c.spot_check_selected) return <div className="fine">spot check: not drawn</div>;
+    if (terminal) return <div className="fine">spot check: none</div>;
+    return (
+      <div className="receipt-actions spot-due" title="Drawn at random for a spot check; the credit can't become tradable until it is checked">
+        <span className="warn-text">Spot check due</span>
+        <button className="link" onClick={() => onSpotCheck(c, c.contamination_pct)} disabled={busy}>agrees</button>
+        <button className="link" onClick={() => onSpotCheck(c, SPOT_HEAVY_PCT)} disabled={busy}>heavy</button>
+      </div>
+    );
+  }
+  return (
+    <div>
+      {sc.worse
+        ? <span className="error" title="Simulated spot check">spot check: {BAND_LABEL[sc.found_band]} · flag #{sc.flag_id}</span>
+        : <span className="ok fine" title="Simulated spot check">✓ spot check: {BAND_LABEL[sc.found_band]}</span>}
+      {sc.worse && <LotFlagActions credit={c} flagId={sc.flag_id} busy={busy} onFlagAction={onFlagAction} />}
+    </div>
+  );
+}
+
+export default function EscrowLedger({ credits, meta, demoNow, onCycle, busy, onReceipt, onSpotCheck, onFlagAction }) {
   // Moving time with nothing in escrow does nothing useful, and the app rewinds the clock on a
   // fresh dataset, so keep the time buttons off until a credit exists.
   const timeOff = busy || credits.length === 0;
@@ -95,7 +128,9 @@ export default function EscrowLedger({ credits, meta, demoNow, onCycle, busy, on
         Credits wait in escrow for {hold?.value} days ({hold?.label}) before maturing, and become tradable only after an
         audit covering the lot's ward and date has run and the lot has its MRF receipt (simulated; one more than{' '}
         {meta?.placeholders.mrfReceipt?.tolerancePct}% short opens a flag on that lot alone). An open or under-inspection audit flag
-        puts them on hold (badge "Held").
+        puts them on hold (badge "Held"). {meta?.placeholders.lotSpotCheck && <>About {Math.round(meta.placeholders.lotSpotCheck.rate * 100)}% of lots
+        ({meta.placeholders.lotSpotCheck.rateLabel}) are {meta.placeholders.lotSpotCheck.drawLabel}; a drawn lot also needs its spot check
+        (simulated) to become tradable, and one that finds a worse band than declared holds that lot alone.</>}{' '}
         Time buttons move the <em>simulated</em> demo clock and run the escrow cycle.
       </p>
 
@@ -105,7 +140,7 @@ export default function EscrowLedger({ credits, meta, demoNow, onCycle, busy, on
         <div className="table-scroll">
           <table>
             <thead>
-              <tr><th>#</th><th>Lot</th><th>Ward</th><th title={meta?.placeholders.bandingSource}>Band (placeholder rule)</th><th className="num">Credits</th><th>State</th><th title="Simulated MRF receipt (D33)">MRF receipt</th><th>Matures</th><th><span className="sr-only">Details</span></th></tr>
+              <tr><th>#</th><th>Lot</th><th>Ward</th><th title={meta?.placeholders.bandingSource}>Band (placeholder rule)</th><th className="num">Credits</th><th>State</th><th title="Simulated MRF receipt (D33) and random spot check (D47)">Lot checks</th><th>Matures</th><th><span className="sr-only">Details</span></th></tr>
             </thead>
             <tbody>
               {[...credits].reverse().map((c) => (
@@ -133,7 +168,8 @@ export default function EscrowLedger({ credits, meta, demoNow, onCycle, busy, on
                       {c.held && <span className="state state-held" title="An open or under-inspection audit flag covers this lot">Held · flag #{c.holding_flag_ids.join(', #')}</span>}
                       {c.state === 'clawed_back' && <span className="fine"> flag #{c.clawback_flag_id}</span>}
                     </td>
-                    <td><ReceiptCell credit={c} busy={busy} onReceipt={onReceipt} onFlagAction={onFlagAction} /></td>
+                    <td><ReceiptCell credit={c} busy={busy} onReceipt={onReceipt} onFlagAction={onFlagAction} />
+                      <SpotCheckCell credit={c} busy={busy} onSpotCheck={onSpotCheck} onFlagAction={onFlagAction} /></td>
                     <td className={`nowrap ${new Date(c.matures_at) <= new Date(demoNow) ? '' : 'muted'}`}>{fmtDemoDate(c.matures_at)}</td>
                     <td>
                       <button className="link" onClick={() => setOpen(open === c.id ? null : c.id)} aria-expanded={open === c.id}>
