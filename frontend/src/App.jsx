@@ -6,6 +6,7 @@ import EscrowLedger from './components/EscrowLedger.jsx';
 import WardIntegrity from './components/WardIntegrity.jsx';
 import OperatorToken from './components/OperatorToken.jsx';
 import CleanupCredits from './components/CleanupCredits.jsx';
+import BuyerView from './components/BuyerView.jsx';
 
 // Simulated demo clock: starts on the last day of the synthetic log window (2026-07-06..08-02), so
 // "today" matches the audit window and scanned lots fall inside the audited period. Real wall-clock
@@ -217,6 +218,10 @@ export default function App() {
             </ul>
           )}
         </section>
+        {/* Buyer view (D46): after the activity log, so the two beats and the ledger keep their places; off with MARKET_VIEW=off. */}
+        <div className="area-market">
+          <BuyerView key={`market-${resetKey}`} meta={meta} credits={credits} appBusy={busy} log={log} />
+        </div>
         {/* Cleanup credits (D40): last, so the two beats and the ledger keep their places; off with CLEANUP_CREDITS=off. */}
         <div className="area-cleanup">
           <CleanupCredits key={`cleanup-${resetKey}`} meta={meta} wards={wards} defaultWard={defaultWard} demoNow={demoNow}

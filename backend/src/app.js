@@ -17,6 +17,9 @@ import {
   CLEANUP_FACILITY_KINDS, CLEANUP_LABELS, CLEANUP_SITE_FACTOR, CLEANUP_TOLERANCE_PCT, CLEANUP_UNIT, CLEANUP_WASTE_KINDS,
   cleanupEnabled, listCleanup, recordCleanupLot, recordCleanupReceipt, resolveCleanupHold,
 } from './cleanupCredits.js';
+import {
+  BUYER_KINDS, MARKET_LABELS, auditEvidence, cancelReservation, listMarket, marketEnabled, purchaseReservation, reserveLot,
+} from './market.js';
 import { NotFoundError, ValidationError, parseId, parseTimestamp, rejectNul } from './errors.js';
 import { STUB_RATE_INR_PER_CREDIT, STUB_LABEL, PREMIUM_SHARES, SPLIT_LABEL } from './payouts.js';
 import {
@@ -62,8 +65,9 @@ const flagId = (req) => parseId(req.params.id, 'flag id');
 // needs no Vite dev server (D30). API routes still take precedence.
 // demoToken: the operator token (DEMO_TOKEN) for routes that change audit or escrow state (D32).
 // cleanupCredits: the cleanup-credit track (D40); CLEANUP_CREDITS=off hides its routes and panel.
+// marketView: the buyer view (D46); MARKET_VIEW=off hides its routes and panel.
 export function createApp({
-  db = pool, staticDir = null, demoToken = process.env.DEMO_TOKEN, cleanupCredits = cleanupEnabled(),
+  db = pool, staticDir = null, demoToken = process.env.DEMO_TOKEN, cleanupCredits = cleanupEnabled(), marketView = marketEnabled(),
 } = {}) {
   const operator = operatorGuard(demoToken);
   const app = express();
@@ -104,6 +108,7 @@ export function createApp({
         keySet: visionKeySet(),
       },
       cleanupCredits: cleanupMeta(cleanupCredits),
+      market: marketView ? { enabled: true, buyerKinds: BUYER_KINDS, labels: MARKET_LABELS } : { enabled: false },
     });
   }));
 
@@ -178,6 +183,24 @@ export function createApp({
       const credit = await withTransaction((c) => resolveCleanupHold(c, { cleanupLotId, outcome: req.body?.outcome }), db);
       res.json({ credit });
     }));
+  }
+
+  // Buyer view (D46): only tradable lots are offered. Reserve, buy and cancel are SIMULATED (no price,
+  // no money, the credit stays tradable) and change no audit or escrow state, so they are open routes
+  // like POST /api/lots (D32). The evidence summary is read-only and never a certificate.
+  if (marketView) {
+    app.get('/api/market', wrap(async (_req, res) => {
+      res.json({ dataNotice: DATA_NOTICE, labels: MARKET_LABELS, buyerKinds: BUYER_KINDS, ...(await listMarket(db)) });
+    }));
+    app.get('/api/market/evidence/:code', wrap(async (req, res) => {
+      res.json({ dataNotice: DATA_NOTICE, ...(await auditEvidence(db, req.params.code)) });
+    }));
+    app.post('/api/market/reservations', wrap(async (req, res) => {
+      const { creditId, buyerKind, buyerRef } = req.body ?? {};
+      res.status(201).json(await withTransaction((c) => reserveLot(c, { creditId, buyerKind, buyerRef }), db));
+    }));
+    app.post('/api/market/reservations/:id/purchase', wrap(async (req, res) => res.json(await purchaseReservation(db, req.params.id))));
+    app.post('/api/market/reservations/:id/cancel', wrap(async (req, res) => res.json(await cancelReservation(db, req.params.id))));
   }
 
   app.get('/api/credits', wrap(async (_req, res) => {
