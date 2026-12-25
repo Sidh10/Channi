@@ -47,3 +47,4 @@ One line per entry in `docs/decisions.md`. CLAUDE.md loads this index instead of
 - D46: Stage safeguards: an identical lot within 10 min is a 409 unless confirmed as a different lot; the dashboard's confirm needs at least one credit ticked (API unchanged).
 - D47: Random spot check: 1 in 5 lots without a photo (placeholder) drawn by a hash of the random lot code; a drawn lot needs its simulated check to trade; a worse band holds that lot alone (migration 017).
 - D48: Pitch wording: lots graded as handed over (households not assumed to sort); premium funder not agreed; MCD gains avoided cost + data, not revenue; MRF receipt weight only; not EPR/EBWGR/RDF certificates, nothing tokenised.
+- D49: Buyer view lists only tradable lots; synthetic buyer IDs reserve/buy (simulated, no price, migration 018); audit evidence summary is never a certificate; `MARKET_VIEW=off`.

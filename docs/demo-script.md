@@ -109,6 +109,12 @@ Point at the dark banner.
 
    The QR holds a 127.0.0.1 address, so a judge's phone can read it but not open it. Say so if anyone scans it.
 
+9. *Optional (adds ~25 s): the buyer view (D49).* Scroll to **Buyer view**. Once the clock has jumped past the hold in beat 2, it lists the clean SYN-W01 lot and no SYN-W27 lot: only tradable lots are offered. Keep **Bulk generator** and **SYN-BUYER-0001**, click **Reserve** on the SYN-W01 lot, then **Mark bought**, then click its lot code to open the audit evidence summary.
+
+   > "This is what the other side sees: only lots that passed the audit and have a receipt. A bulk generator or a recycler can take one and attach this page, which lists what was checked. **It's not a certificate: only the local body issues EBWGR certificates, and only registered processors issue EPR ones.** There's no price here, because no buyer has agreed one yet; that's what a pilot has to find out."
+
+   Don't say anyone has agreed to buy, that this meets an EBWGR or EPR obligation, or name a real company.
+
 ### Close (20 s), both sentences required
 > "So the audit layer checks the ward's reported tonnage that each credit sits on, before the credit can trade. A scanner can't do that, because a scanner never sees the ward's log."
 
@@ -160,6 +166,7 @@ Point at the dark banner.
 - **"Who checks the contamination band?"** The band is declared at handover. One lot in five without a photo is drawn at random, from a hash of its random lot code, so nobody can choose which lots get checked. A drawn lot's credit can't trade until an inspector's spot check is recorded, and a worse band than declared holds that lot alone (D47). **The rate is a placeholder and the inspector's finding is typed in for the demo.** If asked how strong that is: by arithmetic, a collector over-declaring 10 lots has about an 89% chance that at least one is drawn (1 − 0.8¹⁰); that's not a measured detection rate.
 - **"Do households have to segregate?"** No. We grade the lot as it is handed over by a collector, picker or bulk generator. Mixed waste is accepted and earns only the flat, worst-band part; cleaner lots earn the premium.
 - **"What does MCD get out of it?"** Not revenue from us. Cleaner lots mean less to dispose of, and every credit comes with data that has passed an audit. Who funds the premium is not agreed yet; that's a pilot question.
+- **"Who actually pays for these credits?"** Not decided, and we don't claim a buyer. The buyer view shows who has a reason to want audited lots: bulk generators, which carry their own duties under the SWM Rules 2026 (EBWGR), recyclers that want cleaner input, and producers with plastic EPR targets. It shows no price and moves no money; reserve and buy are simulated with synthetic buyer IDs. The evidence page is a summary of what the demo checked, not an EBWGR or EPR certificate (D49).
 - **"Where does the 40 / 40 / 20 split come from?"** It's our placeholder design (D26), not a statutory, CPCB or EBWGR rate, and the flat part is simply the worst-band value. The real rates and who funds the premium are open questions for a pilot.
 
 ---

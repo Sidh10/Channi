@@ -223,6 +223,23 @@ async function rehearse(run) {
     return `${s.codeA} → credit #${s.a} clawed back, picker SYN-WP-0001`;
   });
 
+  // Buyer view (D49): only tradable lots are offered; reserve and buy are simulated (no price, the
+  // credit stays tradable); the evidence summary is refused for a clawed-back lot. Skipped when MARKET_VIEW=off.
+  if ((await call('GET', '/api/meta')).market?.enabled) {
+    await step('buyer view offers only the tradable lots; a bulk generator reserves and buys one (simulated)', async () => {
+      const m = await call('GET', '/api/market');
+      assert.deepEqual(m.lots.map((l) => l.credit_id).sort((x, y) => x - y), [s.b, s.h].sort((x, y) => x - y));
+      const lot = m.lots.find((l) => l.credit_id === s.b);
+      const r = await call('POST', '/api/market/reservations', { creditId: s.b, buyerKind: 'bulk_generator', buyerRef: 'SYN-BUYER-0001' });
+      await call('POST', `/api/market/reservations/${r.id}/purchase`);
+      const e = await call('GET', `/api/market/evidence/${lot.lot_code}`);
+      assert.deepEqual([e.reservation.status, e.credit.state, e.audit.ward_flagged, e.flags.length], ['purchased', 'tradable', false, 0]);
+      assert.match(e.labels.notCertificate, /not a certificate/);
+      assert.equal((await raw('GET', `/api/market/evidence/${s.codeA}`)).status, 409, 'no evidence summary for a clawed-back lot');
+      return `${m.lots.length} lots offered; ${lot.lot_code} bought by SYN-BUYER-0001 (simulated), evidence from audit run #${e.audit.run_id}`;
+    });
+  }
+
   await step(`a simulated MRF receipt 20% short holds only that lot; inspector claws it back`, async () => {
     const c = await scanLot({ wardCode: CONTRAST, weightKg: 200, contaminationPct: 4, scannedAt: DEMO_START });
     const r = await call('POST', `/api/lots/${c.lot.id}/mrf-receipt`, { receivedKg: 160, receivedAt: DEMO_START });
