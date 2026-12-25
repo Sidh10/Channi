@@ -14,7 +14,7 @@ import './styles.css';
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     {/* /lot/<code> is what a lot's QR label points to (D39); /evidence/<code> is a lot's audit evidence
-        summary for a buyer (D46); everything else is the dashboard. */}
+        summary for a buyer (D49); everything else is the dashboard. */}
     {/^\/lot(\/|$)/.test(window.location.pathname) ? <LotPage />
       : /^\/evidence(\/|$)/.test(window.location.pathname) ? <EvidencePage /> : <App />}
   </StrictMode>

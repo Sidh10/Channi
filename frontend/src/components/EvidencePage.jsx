@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { BAND_LABEL, CHECK_LABEL, FLAG_STATUS_LABEL, STATE_LABEL, fmtDemo, fmtDemoDate, fmtNum } from '../format.js';
 
-// Audit evidence summary for one tradable lot (decisions.md D46): /evidence/<lot code>. A printable
+// Audit evidence summary for one tradable lot (decisions.md D49): /evidence/<lot code>. A printable
 // page of what the demo checked: lot, credit history, simulated MRF receipt, the audit run that
 // released it, and every flag that covered it. Never a certificate: the label says who issues those.
 // Every value here is synthetic or simulated (D5).

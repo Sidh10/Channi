@@ -1,4 +1,4 @@
-// Buyer view (decisions.md D46, migration 017): only tradable credits are offered, a synthetic buyer
+// Buyer view (decisions.md D49, migration 018): only tradable credits are offered, a synthetic buyer
 // can reserve and then buy one (simulated: no price, no money, the credit stays tradable), and an
 // audit evidence summary lists what the demo checked for that lot. It is never a certificate.
 // Every weight, receipt, audit result and buyer here is SYNTHETIC or SIMULATED.

@@ -65,7 +65,7 @@ const flagId = (req) => parseId(req.params.id, 'flag id');
 // needs no Vite dev server (D30). API routes still take precedence.
 // demoToken: the operator token (DEMO_TOKEN) for routes that change audit or escrow state (D32).
 // cleanupCredits: the cleanup-credit track (D40); CLEANUP_CREDITS=off hides its routes and panel.
-// marketView: the buyer view (D46); MARKET_VIEW=off hides its routes and panel.
+// marketView: the buyer view (D49); MARKET_VIEW=off hides its routes and panel.
 export function createApp({
   db = pool, staticDir = null, demoToken = process.env.DEMO_TOKEN, cleanupCredits = cleanupEnabled(), marketView = marketEnabled(),
 } = {}) {
@@ -185,7 +185,7 @@ export function createApp({
     }));
   }
 
-  // Buyer view (D46): only tradable lots are offered. Reserve, buy and cancel are SIMULATED (no price,
+  // Buyer view (D49): only tradable lots are offered. Reserve, buy and cancel are SIMULATED (no price,
   // no money, the credit stays tradable) and change no audit or escrow state, so they are open routes
   // like POST /api/lots (D32). The evidence summary is read-only and never a certificate.
   if (marketView) {

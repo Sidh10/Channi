@@ -218,7 +218,7 @@ export default function App() {
             </ul>
           )}
         </section>
-        {/* Buyer view (D46): after the activity log, so the two beats and the ledger keep their places; off with MARKET_VIEW=off. */}
+        {/* Buyer view (D49): after the activity log, so the two beats and the ledger keep their places; off with MARKET_VIEW=off. */}
         <div className="area-market">
           <BuyerView key={`market-${resetKey}`} meta={meta} credits={credits} appBusy={busy} log={log} />
         </div>

@@ -207,7 +207,7 @@ async function rehearse(run) {
     return `${s.codeA} → credit #${s.a} clawed back, picker SYN-WP-0001`;
   });
 
-  // Buyer view (D46): only tradable lots are offered; reserve and buy are simulated (no price, the
+  // Buyer view (D49): only tradable lots are offered; reserve and buy are simulated (no price, the
   // credit stays tradable); the evidence summary is refused for a clawed-back lot. Skipped when MARKET_VIEW=off.
   if ((await call('GET', '/api/meta')).market?.enabled) {
     await step('buyer view offers only the tradable lots; a bulk generator reserves and buys one (simulated)', async () => {

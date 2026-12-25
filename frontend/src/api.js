@@ -62,7 +62,7 @@ export const api = {
   cleanupLot: (body) => request('POST', '/api/cleanup/lots', body),
   cleanupReceipt: (id, body) => request('POST', `/api/cleanup/lots/${id}/receipt`, body),
   cleanupResolve: (id, outcome) => request('POST', `/api/cleanup/lots/${id}/resolve`, { outcome }),
-  // Buyer view (D46): simulated reserve / buy, no price; evidence summary is read-only.
+  // Buyer view (D49): simulated reserve / buy, no price; evidence summary is read-only.
   market: () => request('GET', '/api/market'),
   evidence: (code) => request('GET', `/api/market/evidence/${encodeURIComponent(code)}`),
   reserveLot: (body) => request('POST', '/api/market/reservations', body),

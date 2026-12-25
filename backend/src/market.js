@@ -1,4 +1,4 @@
-// Buyer view (decisions.md D46, migration 017). A buyer sees only lots whose credit is tradable: the
+// Buyer view (decisions.md D49, migration 018). A buyer sees only lots whose credit is tradable: the
 // escrow hold elapsed, a finished audit run scored the ward and nothing holds the lot, and it has a
 // simulated MRF receipt (D17, D33). A synthetic buyer can reserve one lot and then mark it bought.
 // For each offered lot, an audit evidence summary lists what the demo checked.
@@ -12,7 +12,7 @@ import { ConflictError, NotFoundError, ValidationError, parseId } from './errors
 import { LOCAL_TZ } from './escrow.js';
 import { CREDIT_UNIT } from './pricing.js';
 
-// Order matters: the payer story leads with bulk generators (D46).
+// Order matters: the payer story leads with bulk generators (D49).
 export const BUYER_KINDS = Object.freeze({
   bulk_generator: 'Bulk waste generator wanting audited evidence of where its dry waste went',
   recycler: 'Recycler or aggregator buying the sorted material',

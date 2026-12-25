@@ -1,5 +1,5 @@
--- 017: Buyer view, simulated reservations of tradable lots (decisions.md D46; tasklist T33).
--- Numbered 017 because open PR 22 holds 016.
+-- 018: Buyer view, simulated reservations of tradable lots (decisions.md D49; tasklist T34).
+-- Numbered 018 because open PR 22 holds 016 and PR 24 took 017.
 --
 -- A buyer (bulk waste generator, recycler, or producer with plastic EPR targets) can reserve a lot
 -- whose credit is tradable, then mark it bought. SIMULATED: the buyer ID is synthetic, no price is

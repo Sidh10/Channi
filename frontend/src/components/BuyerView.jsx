@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { BAND_LABEL, fmtDemoDate, fmtNum } from '../format.js';
 
-// Buyer view (decisions.md D46). Lists only lots whose credit is tradable (audit passed, nothing holds
+// Buyer view (decisions.md D49). Lists only lots whose credit is tradable (audit passed, nothing holds
 // them, MRF receipt recorded). A synthetic buyer can reserve one and then mark it bought: SIMULATED,
 // no price, no money, and the credit stays tradable. Each lot has an audit evidence summary, never a
 // certificate. Hidden when the API reports it switched off (MARKET_VIEW=off).
