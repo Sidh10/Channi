@@ -3,7 +3,8 @@
 // transitions are legal; this module decides *when* each one happens.
 //
 //   pending  --(hold elapsed, not held)-->               matured
-//   matured  --(covered by a finished audit, lot has an MRF receipt (simulated, D33), not held)--> tradable
+//   matured  --(covered by a finished audit, lot has an MRF receipt (simulated, D33), a lot drawn for a
+//               spot check has one (simulated, D47), not held)--> tradable
 //   pending|matured --(inspector confirms an audit flag and names this credit, D34)--> clawed_back
 //
 // "Held" is derived, not a state: a credit is held while an open or under-inspection audit
@@ -67,7 +68,8 @@ export async function matureDueCredits(client, now = new Date()) {
 }
 
 // Matured credits whose lot falls inside a finished audit run that scored the lot's ward, whose
-// lot has an MRF receipt (simulated, D33; a short receipt opens its own holding flag), and that no
+// lot has an MRF receipt (simulated, D33; a short receipt opens its own holding flag), whose lot, if
+// drawn for a spot check, has one (simulated, D47; a worse band opens its own holding flag), and that no
 // open/under-inspection flag holds, become tradable.
 export async function releaseAuditedCredits(client) {
   const { rows } = await client.query(
@@ -82,6 +84,7 @@ export async function releaseAuditedCredits(client) {
      ) cover
      WHERE l.id = c.lot_id AND c.state = 'matured' AND cover.run_id IS NOT NULL
        AND EXISTS (SELECT 1 FROM mrf_receipts r WHERE r.lot_id = l.id)
+       AND (NOT l.spot_check_selected OR EXISTS (SELECT 1 FROM spot_checks sc WHERE sc.lot_id = l.id))
        AND NOT ${isHeld('$1', '$2')}
      RETURNING c.id`,
     [LOCAL_TZ, HOLDING_FLAG_STATUSES]
@@ -187,6 +190,11 @@ export async function listCredits(client, { lotCode = null } = {}) {
               'shortfall_pct', r.shortfall_pct::float8, 'tolerance_pct', r.tolerance_pct::float8,
               'within_tolerance', r.within_tolerance, 'flag_id', r.flag_id, 'source', r.source,
               'received_at', r.received_at) END AS mrf_receipt,
+            l.spot_check_selected, l.spot_check_rate::float8 AS spot_check_rate,
+            CASE WHEN sc.id IS NOT NULL THEN json_build_object(
+              'id', sc.id, 'declared_band', sc.declared_band, 'found_band', sc.found_band,
+              'contamination_pct', sc.contamination_pct::float8, 'worse', sc.worse, 'flag_id', sc.flag_id,
+              'source', sc.source, 'checked_at', sc.checked_at) END AS spot_check,
             (c.state IN ('pending', 'matured') AND h.flag_ids IS NOT NULL) AS held,
             CASE WHEN c.state IN ('pending', 'matured') THEN h.held_since END AS held_since
      FROM credits c
@@ -194,6 +202,7 @@ export async function listCredits(client, { lotCode = null } = {}) {
      JOIN wards w ON w.id = l.ward_id
      LEFT JOIN photo_scans ps ON ps.id = l.photo_scan_id
      LEFT JOIN mrf_receipts r ON r.lot_id = l.id
+     LEFT JOIN spot_checks sc ON sc.lot_id = l.id
      LEFT JOIN LATERAL (
        SELECT array_agg(f.id ORDER BY f.id) AS flag_ids, min(f.created_at) AS held_since,
               json_agg(json_build_object('id', f.id, 'check_type', f.check_type, 'status', f.status,
