@@ -482,3 +482,12 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Verifier:** Not run.
 - **Reviewed by:** —
 
+
+### L-068 · 2026-12-27 03:00 IST · T26 home card wording · claude/project-thread-uzk7c7
+- **Files:** `frontend/src/pages/Home.jsx`, `docs/change-ledger.md`
+- **What:** Two home feature cards reworded. Photo review: "Upload ward photos in bulk; each gets a contamination estimate." becomes "A spot check from ward photos; dense piles and distant shots go to a person." Ward audit: "Five statistical checks catch padded or invented trip logs." becomes "Five statistical checks look for rounded, invented or inflated trip logs."
+- **Why:** T26; D45 (the photo scan is a spot check, not a measurement; dense and distant photos go to a person), D14 and D28 (moderate inflation is caught only when wards are stable, so "catch padded" overclaimed), D48 (understate). Numbered L-068 because main already uses up to L-067.
+- **Tests:** `npm run build` (frontend) passes; text-only change, no logic touched.
+- **Claims affected:** Home page now claims less: no unconditional "catch", and the photo estimate is a spot check.
+- **Verifier:** Not run.
+- **Reviewed by:** —

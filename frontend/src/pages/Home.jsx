@@ -4,10 +4,10 @@ import { fmtNum } from '../format.js';
 
 // One title and one line each: the presenter explains the rest (Sidh, 22 Dec).
 const FEATURES = [
-  { to: '/scan', icon: ImageUp, title: 'Photo review', line: 'Upload ward photos in bulk; each gets a contamination estimate.' },
+  { to: '/scan', icon: ImageUp, title: 'Photo review', line: 'A spot check from ward photos; dense piles and distant shots go to a person.' },
   { to: '/scan', icon: Scale, title: 'Quality-weighted credits', line: 'Cleaner lots earn more credits per kilo.' },
   { to: '/scan', icon: IndianRupee, title: 'Earn-as-you-Sort', line: 'Every scan triggers a picker payout, simulated here.' },
-  { to: '/audit', icon: ChartNoAxesColumn, title: 'Ward audit', line: 'Five statistical checks catch padded or invented trip logs.' },
+  { to: '/audit', icon: ChartNoAxesColumn, title: 'Ward audit', line: 'Five statistical checks look for rounded, invented or inflated trip logs.' },
   { to: '/credits', icon: Lock, title: 'Escrow and clawback', line: 'Credits wait out a hold and can be clawed back.' },
   { to: '/credits', icon: Truck, title: 'MRF receipt check', line: 'A lot that arrives short is held on its own.' },
   { to: '/credits', icon: QrCode, title: 'Lot QR label', line: 'Every lot prints a label that opens its record.' },
