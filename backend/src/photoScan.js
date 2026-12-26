@@ -26,6 +26,12 @@ export const STREAMS = Object.freeze(['plastic', 'paper', 'metal', 'glass']);
 
 export const METHOD_LABEL =
   'Estimate by item count, not weight: share of visible items outside the declared stream';
+// How the photo scan is meant to be used (decisions.md D45). A photo shows only the surface of a lot,
+// so the scan is a sampled spot check; dense piles and distant shots go to a person.
+export const SPOT_CHECK_LABEL =
+  'Spot check, not a measurement: a photo shows only the items on top of a lot. Best on single items and sorted lots. '
+  + 'For a dense pile or a distant shot, a person checks the photo and sets the estimate by hand. '
+  + 'Either way the credit waits in escrow for the MRF receipt (weight) and the audit before it can trade';
 export const SOURCE_LABELS = Object.freeze({
   demo_sample: 'Illustrated sample lot with a fixed, pre-counted item list (no model run)',
   vision_llm: 'Item list from a general-purpose vision model (Gemini or Claude): not a trained or validated waste classifier',

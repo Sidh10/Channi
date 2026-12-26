@@ -1,7 +1,7 @@
 import path from 'node:path';
 import express from 'express';
 import { pool } from './db.js';
-import { quoteLot, submitLot, getLotByCode, SWM_STREAMS, SWM_STREAM_LABEL, PICKER_ID_LABEL, LOT_LABEL_NOTE } from './lots.js';
+import { quoteLot, submitLot, getLotByCode, DUPLICATE_WINDOW_MIN, SWM_STREAMS, SWM_STREAM_LABEL, PICKER_ID_LABEL, LOT_LABEL_NOTE } from './lots.js';
 import { listCredits, runEscrowCycle, startInspection, confirmFlag, clearFlag } from './escrow.js';
 import { runAudit, latestAudit } from './auditRun.js';
 import { AUDIT_WINDOW_DAYS, auditWindow, injectTamper } from './syntheticData.js';
@@ -11,16 +11,22 @@ import { SOURCE_LABEL, THRESHOLDS } from './banding.js';
 import { QUALITY_FACTORS, CREDIT_UNIT, PRICING_VERSION } from './pricing.js';
 import { ESCROW_HOLD_DAYS } from './escrow.js';
 import { operatorGuard } from './operatorToken.js';
+import {
+  recordSpotCheck, spotCheckRate, SPOT_CHECK_RATE_LABEL, SPOT_CHECK_RECORD_LABEL, SPOT_CHECK_DRAW_LABEL,
+} from './spotChecks.js';
 import { recordMrfReceipt, MRF_TOLERANCE_PCT, MRF_TOLERANCE_LABEL, MRF_RECEIPT_LABEL } from './mrfReceipts.js';
 import { withTransaction } from './db.js';
 import {
   CLEANUP_FACILITY_KINDS, CLEANUP_LABELS, CLEANUP_SITE_FACTOR, CLEANUP_TOLERANCE_PCT, CLEANUP_UNIT, CLEANUP_WASTE_KINDS,
   cleanupEnabled, listCleanup, recordCleanupLot, recordCleanupReceipt, resolveCleanupHold,
 } from './cleanupCredits.js';
+import {
+  BUYER_KINDS, MARKET_LABELS, auditEvidence, cancelReservation, listMarket, marketEnabled, purchaseReservation, reserveLot,
+} from './market.js';
 import { NotFoundError, ValidationError, parseId, parseTimestamp, rejectNul } from './errors.js';
 import { STUB_RATE_INR_PER_CREDIT, STUB_LABEL, PREMIUM_SHARES, SPLIT_LABEL } from './payouts.js';
 import {
-  DEMO_SAMPLES, METHOD_LABEL, SOURCE_LABELS, STREAMS, VisionUnavailableError, photoUploadEnabled, scanPhoto, scanSample,
+  DEMO_SAMPLES, METHOD_LABEL, SOURCE_LABELS, SPOT_CHECK_LABEL, STREAMS, VisionUnavailableError, photoUploadEnabled, scanPhoto, scanSample,
   visionKeySet, visionModel, visionProvider, visionTimeoutMs,
 } from './photoScan.js';
 
@@ -36,13 +42,18 @@ export const PLACEHOLDERS = {
   creditUnit: { value: CREDIT_UNIT, label: 'placeholder unit (quality-weighted kg), not a traded or regulatory unit' },
   pricingVersion: PRICING_VERSION,
   escrowHoldDays: { value: ESCROW_HOLD_DAYS, label: 'placeholder hold, not a regulatory figure' },
-  photoScan: { method: METHOD_LABEL, sources: SOURCE_LABELS, streams: STREAMS },
+  photoScan: { method: METHOD_LABEL, spotCheck: SPOT_CHECK_LABEL, sources: SOURCE_LABELS, streams: STREAMS },
   stubPayoutRate: { value: STUB_RATE_INR_PER_CREDIT, unit: 'INR per credit', label: `${STUB_LABEL}; not a market price or subsidy rate` },
   payoutSplit: { premiumSharesPct: PREMIUM_SHARES, label: SPLIT_LABEL },
   swmStreams: { values: SWM_STREAMS, default: 'dry', label: SWM_STREAM_LABEL },
   pickerId: { label: PICKER_ID_LABEL },
   lotLabel: { label: LOT_LABEL_NOTE },
   mrfReceipt: { tolerancePct: MRF_TOLERANCE_PCT, toleranceLabel: MRF_TOLERANCE_LABEL, label: MRF_RECEIPT_LABEL },
+  // rate is read when /api/meta is called, so it follows SPOT_CHECK_RATE (D47).
+  get lotSpotCheck() {
+    return { rate: spotCheckRate(), rateLabel: SPOT_CHECK_RATE_LABEL, label: SPOT_CHECK_RECORD_LABEL, drawLabel: SPOT_CHECK_DRAW_LABEL };
+  },
+  duplicateWindowMin: DUPLICATE_WINDOW_MIN,
 };
 
 function cleanupMeta(enabled) {
@@ -62,8 +73,9 @@ const flagId = (req) => parseId(req.params.id, 'flag id');
 // needs no Vite dev server (D30). API routes still take precedence.
 // demoToken: the operator token (DEMO_TOKEN) for routes that change audit or escrow state (D32).
 // cleanupCredits: the cleanup-credit track (D40); CLEANUP_CREDITS=off hides its routes and panel.
+// marketView: the buyer view (D49); MARKET_VIEW=off hides its routes and panel.
 export function createApp({
-  db = pool, staticDir = null, demoToken = process.env.DEMO_TOKEN, cleanupCredits = cleanupEnabled(),
+  db = pool, staticDir = null, demoToken = process.env.DEMO_TOKEN, cleanupCredits = cleanupEnabled(), marketView = marketEnabled(),
 } = {}) {
   const operator = operatorGuard(demoToken);
   const app = express();
@@ -104,6 +116,7 @@ export function createApp({
         keySet: visionKeySet(),
       },
       cleanupCredits: cleanupMeta(cleanupCredits),
+      market: marketView ? { enabled: true, buyerKinds: BUYER_KINDS, labels: MARKET_LABELS } : { enabled: false },
     });
   }));
 
@@ -135,9 +148,9 @@ export function createApp({
   }));
 
   app.post('/api/lots', wrap(async (req, res) => {
-    const { wardCode, weightKg, contaminationPct, scannedAt, collectorRef, photoScanId, swmStream, pickerId } = req.body ?? {};
+    const { wardCode, weightKg, contaminationPct, scannedAt, collectorRef, photoScanId, swmStream, pickerId, confirmDuplicate } = req.body ?? {};
     res.status(201).json(await submitLot(db, {
-      wardCode, weightKg, contaminationPct, scannedAt, collectorRef, photoScanId, swmStream, pickerId,
+      wardCode, weightKg, contaminationPct, scannedAt, collectorRef, photoScanId, swmStream, pickerId, confirmDuplicate,
     }));
   }));
 
@@ -154,6 +167,15 @@ export function createApp({
     const { receivedKg, receivedAt } = req.body ?? {};
     const r = await withTransaction((client) => recordMrfReceipt(client, { lotId, receivedKg, receivedAt }), db);
     res.status(201).json({ ...r, label: MRF_RECEIPT_LABEL });
+  }));
+
+  // Simulated spot check of a lot's declared band (D47): the operator types the inspector's estimate.
+  // A worse band opens a lot-level flag holding that credit; a drawn lot needs one to become tradable.
+  app.post('/api/lots/:id/spot-check', operator, wrap(async (req, res) => {
+    const lotId = parseId(req.params.id, 'lot id');
+    const { contaminationPct, checkedAt } = req.body ?? {};
+    const r = await withTransaction((client) => recordSpotCheck(client, { lotId, contaminationPct, checkedAt }), db);
+    res.status(201).json({ ...r, label: SPOT_CHECK_RECORD_LABEL });
   }));
 
   // Cleanup credits for low-value waste (D40): own ledger in kg received at an end-of-life facility.
@@ -178,6 +200,24 @@ export function createApp({
       const credit = await withTransaction((c) => resolveCleanupHold(c, { cleanupLotId, outcome: req.body?.outcome }), db);
       res.json({ credit });
     }));
+  }
+
+  // Buyer view (D49): only tradable lots are offered. Reserve, buy and cancel are SIMULATED (no price,
+  // no money, the credit stays tradable) and change no audit or escrow state, so they are open routes
+  // like POST /api/lots (D32). The evidence summary is read-only and never a certificate.
+  if (marketView) {
+    app.get('/api/market', wrap(async (_req, res) => {
+      res.json({ dataNotice: DATA_NOTICE, labels: MARKET_LABELS, buyerKinds: BUYER_KINDS, ...(await listMarket(db)) });
+    }));
+    app.get('/api/market/evidence/:code', wrap(async (req, res) => {
+      res.json({ dataNotice: DATA_NOTICE, ...(await auditEvidence(db, req.params.code)) });
+    }));
+    app.post('/api/market/reservations', wrap(async (req, res) => {
+      const { creditId, buyerKind, buyerRef } = req.body ?? {};
+      res.status(201).json(await withTransaction((c) => reserveLot(c, { creditId, buyerKind, buyerRef }), db));
+    }));
+    app.post('/api/market/reservations/:id/purchase', wrap(async (req, res) => res.json(await purchaseReservation(db, req.params.id))));
+    app.post('/api/market/reservations/:id/cancel', wrap(async (req, res) => res.json(await cancelReservation(db, req.params.id))));
   }
 
   app.get('/api/credits', wrap(async (_req, res) => {
@@ -252,7 +292,7 @@ export function createApp({
   app.use((err, _req, res, _next) => {
     const status = err.status ?? err.statusCode;
     if (Number.isInteger(status) && status >= 400 && status < 500) {
-      return res.status(status).json({ error: err.message });
+      return res.status(status).json({ ...(err.body ?? {}), error: err.message });
     }
     // An optional outside service (the photo-scan vision model) is unavailable; the demo can go on.
     if (err instanceof VisionUnavailableError) return res.status(503).json({ error: err.message });

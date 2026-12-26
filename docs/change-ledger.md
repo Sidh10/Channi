@@ -483,11 +483,130 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Reviewed by:** —
 
 
+### L-050 · 2026-12-22 17:20 IST · T27 · claude/project-thread-aexf9x
+- **Files:** `backend/scripts/photo-scan-eval.js`, `backend/test/photo-scan-eval.test.js`, `data/photo-scan-eval/labels.csv`, `data/photo-scan-eval/fetch_images.py`, `.gitignore`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`
+- **What:** Photo-scan accuracy test set and harness. 51 web photos labelled by eye (stream, clutter class, contamination %) before any scan, split 30 tuning / 21 held-out. The harness runs the real `scanPhoto` with a Postgres stub and reports the band confusion matrix, contaminated-called-clean count and estimate error, overall and per clutter class. Images are gitignored; `fetch_images.py` re-downloads them from the listed sources.
+- **Why:** T27; decisions.md D43 (D24 and D31 left vision accuracy unmeasured). Numbered L-050 / D43 / T27 to stay clear of open PR 16 (L-043..L-047, D41, D42, T26).
+- **Tests:** `node --test test/photo-scan-eval.test.js` passes 2/2. The harness was run end to end against a local fake Gemini server (no network, cache off) to check the plumbing; that output was discarded. No real model run yet: no Gemini key in the cloud environment.
+- **Claims affected:** None yet. The deck may quote only held-out numbers with the sample size (D43).
+- **Verifier:** Not run.
+- **Reviewed by:** —
+
+### L-055 · 2026-12-22 19:50 IST · T27 · claude/project-thread-aexf9x
+- **Files:** `backend/src/photoScan.js`, `data/photo-scan-eval/RESULTS.md`
+- **What:** Round 0 results for the tuning set recorded in RESULTS.md. Round 1 prompt change: sort items by material rather than shape, list minority items, count a closed bin bag as its bag, and no catch-all labels (unknown material goes to "other"). Cut-offs, bands, schema and output format are unchanged. The prompt hash is part of the saved-answer key, so old saved answers are not reused for the new prompt.
+- **Why:** T27; decisions.md D43. In round 0 every "contaminated called clean" miss came from mixed glass and plastic counted as one plastic entry, or from catch-all "debris" labels. D24's item-count method is unchanged.
+- **Tests:** Round 0 run on Sidh's laptop: 29/30 answered, band right 21/29, 5 contaminated called clean, 0 clean called contaminated, MAE 11.4 points. Backend suite runs in CI (no prompt text is asserted in tests). Round 1 pending.
+- **Claims affected:** None. Tuning numbers are not for the deck (D43).
+- **Verifier:** Not run.
+- **Reviewed by:** —
+- **Note:** First pushed as L-051; renumbered L-055 because open PR 18 uses L-051..L-053.
+
+### L-056 · 2026-12-22 20:30 IST · T27 · claude/project-thread-aexf9x
+- **Files:** `backend/src/photoScan.js`, `data/photo-scan-eval/RESULTS.md`, `data/photo-scan-eval/results/round0-tuning.json`, `data/photo-scan-eval/results/round1-tuning.json`
+- **What:** Round 0 and round 1 result files committed exactly as written on the laptop (SHA-256 checked: 183515c7… and 234daf5e…). Round 1 written up. Round 2 change: Gemini `temperature: 0`, and one prompt line to count only individually visible front items in big piles, the same way for every material. The rule for picking the held-out prompt is written down before round 2.
+- **Why:** T27; decisions.md D43. Round 1 cut the mean error from 11.4 to 8.1 points but raised "contaminated called clean" from 5 to 6. Big round totals for the main material and run-to-run drift are the remaining causes.
+- **Tests:** Round 1 run on the laptop (numbers above). The existing gemini test checks responseMimeType and the schema only. CI runs the backend suite.
+- **Claims affected:** None (tuning set).
+- **Verifier:** Not run.
+- **Reviewed by:** —
+
+### L-057 · 2026-12-22 20:45 IST · T27 · claude/project-thread-aexf9x
+- **Files:** `backend/src/photoScan.js`, `data/photo-scan-eval/RESULTS.md`, `data/photo-scan-eval/results/round2-tuning.json`, `docs/decisions.md`, `docs/tasklist.md`
+- **What:** Round 2 result file committed exactly as written on the laptop (SHA-256 3ff05bc8…, 16140 bytes). Round 2 and a 5-photo repeat check written up. `photoScan.js` reverted to `main` (original prompt, no temperature setting) because round 0 wins by the pre-set rule. D43 gets the tuning outcome; T27 status updated.
+- **Why:** T27; decisions.md D43. Round 2 raised "contaminated called clean" to 8 and the mean error to 13.0 points; temperature 0 did not make answers repeatable. Product code goes back to what `main` ships so the held-out run measures it.
+- **Tests:** Round 2 and repeat check run on the laptop. `photoScan.js` now equals `main`, whose tests pass in CI.
+- **Claims affected:** None yet (tuning set). Held-out numbers follow.
+- **Verifier:** Not run.
+- **Reviewed by:** —
+
+### L-058 · 2026-12-22 21:00 IST · T27 · claude/project-thread-aexf9x
+- **Files:** `data/photo-scan-eval/results/final-heldout.json`, `data/photo-scan-eval/RESULTS.md`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`
+- **What:** Held-out result file committed exactly as written on the laptop (SHA-256 b515c6eb…, 12640 bytes; band count, misses both ways and MAE recomputed from the per-photo rows). The held-out section is written up with per-clutter-class rows, misses, where the scan stops being reliable, and the wording the deck may use. D43 and its index line record the result. T27 is marked done.
+- **Why:** T27; decisions.md D43 and D24 (accuracy was unmeasured). Sidh asked for accuracy by clutter level for MCD office review.
+- **Tests:** One held-out run on the laptop: 21 of 21 answered, no Gemini errors. No code changed.
+- **Claims affected:** New quotable figure: 14 of 21 bands right on held-out web photos (by-eye labels), always with the sample size and the D24 label.
+### L-059 · 2026-12-22 23:55 IST · T29 cleanup credit cap · claude/project-thread-pmr0gn
+- **Files:** `backend/db/migrations/015_cleanup_credit_cap.sql`, `backend/src/cleanupCredits.js`, `backend/test/cleanup-credits.test.js`, `frontend/src/components/CleanupCredits.jsx`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`
+- **What:** A cleanup credit is now `least(received, collected) × site factor`, so a receipt above the collected weight can't inflate it (10 kg collected + 900 kg receipt gave 900 kg; now 10 kg). The receipt still stores the typed-in weight. Migration 015 replaces the credit trigger function to enforce the capped value (014 untouched). Dashboard: panel text says "never more than was collected", a capped row and its activity line say the credit was capped.
+- **Why:** T29; D40 amended 2026-12-22 (bug found in the 22 Dec Theme 4 check). Cap over refuse: keeps the facility's record, D13/D33 one-sided reconciliation unchanged.
+- **Tests:** RED first: the changed over-receipt test, the new 10 kg / 900 kg test and the new trigger test failed (3 of 21, credit 41 / 900, no rejection). After the fix: `cleanup-credits.test.js` 21/21, backend 193/193, engine 158/158, `npm run build` OK, `demo:rehearse -- --runs 3` PASSED (beat 2 q = 6.7e-46, 144 rows).
+- **Claims affected:** None new; no figures. Deck or script lines saying a cleanup credit counts "the received weight" should add "capped at what was collected".
+- **Verifier:** Not run.
+- **Reviewed by:** —
+
+### L-060 · 2026-12-23 12:15 IST · T30 photo scan as a spot check, README count · claude/project-thread-hlvt44
+- **Files:** `backend/src/photoScan.js`, `backend/src/app.js`, `backend/test/api.test.js`, `frontend/src/components/PhotoScan.jsx`, `frontend/src/styles.css`, `README.md`, `docs/demo-script.md`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`
+- **What:** `SPOT_CHECK_LABEL` in `/api/meta` (`placeholders.photoScan.spotCheck`); the scan panel is titled "Spot check by photo", shows that wording, and after a vision-model answer says a dense pile or distant shot is for the person to check and set by hand. README describes the scan the same way and its backend test count goes from 191 to 193 (the count after PR 19). Run sheet Q&A gets the spot-check line and "the MRF receipt checks weight, not quality".
+- **Why:** T30; decisions.md D45 (new), building on D24, D33 and the T27 real-photo test (D43, PR 17). Sidh's request of 23 Dec. The wording lives in `/api/meta` so PR 16's Scan page can show the same text.
+- **Tests:** New `/api/meta` assertions in `api.test.js` (added to an existing test, so the count stays 193; not run red first). Backend 193/193 (fresh Postgres 16, Linux), `npm run build` OK. No behaviour change, no new figure: the UI quotes no accuracy number.
+- **Claims affected:** Deck and narration may quote the 21-photo result only with "21 web photos, labelled by eye" (PR 17 RESULTS.md). Never say the MRF receipt checks quality (D33).
+- **Verifier:** Not run.
+- **Reviewed by:** —
+
+### L-061 · 2026-12-23 13:20 IST · T27 wording · claude/project-thread-aexf9x
+- **Files:** `README.md`, `backend/scripts/photo-scan-eval.js`, `data/photo-scan-eval/RESULTS.md`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/change-ledger.md`
+- **What:** The real-photo test is worded everywhere as "21 web photos, labelled by eye" and "a small test, not a validation": RESULTS.md's quotable line, D43's "What may be claimed", D45's context line and the D43 index line. The harness header no longer calls the photos "open-licence" (D43 says their rights are unclear). README points to RESULTS.md with the same wording.
+- **Why:** T27; decisions.md D43, D45. Sidh's request of 23 Dec before merging PR 17. No figure changed.
+- **Tests:** Wording only. Engine and backend suites and `demo:rehearse` run before merging (numbers in the PR thread).
+- **Claims affected:** The 14-of-21 result is quoted only as "21 web photos, labelled by eye", never as a validation.
+- **Verifier:** Not run.
+- **Reviewed by:** —
+
+### L-062 · 2026-12-23 21:20 IST · T31 dashboard tidy and slide 5 picture · claude/project-thread-wwf4rw
+- **Files:** `frontend/src/styles.css`, `frontend/src/format.js`, `frontend/src/components/WardIntegrity.jsx`, `docs/tasklist.md`, `docs/change-ledger.md`
+- **What:** Flag-card actions: inspect and clear share one row, the confirm button sits last at full width (capped at 560 px), instead of three buttons wrapping into a ragged stack; the confirm picker keeps confirm and cancel side by side. Demo tampering controls sit in two even rows from 1100 px, so "Inject into log" no longer wraps alone. q in scientific form renders as `6.7 × 10<sup>−46</sup>` (new `qParts` in format.js, `QValue` in WardIntegrity; `aria-label` keeps `fmtQ`'s text), because Unicode superscripts spread out across monospace cells. Ledger headers and the one-line notes under a figure stay on one line. Both beat cards' heads share one height; the spot-check subtitle wraps without an extra gap. The ledger's own lot-flag link buttons are untouched.
+- **Why:** T31; decisions.md D36 (CSS-level polish, no behaviour or wording change), D38 layout kept. Sidh, 23 Dec: the UI graphics and the deck picture looked sloppy.
+- **Tests:** 158 engine, 195/195 backend, frontend build, `demo:rehearse` passed (cloud container, PHOTO_UPLOAD=off). Screenshots at 1440 and 1100 px before and after, in project files `ui-polish/`.
+- **Claims affected:** None. Same values and wording; slide 5 picture refreshed from the same synthetic beat-2 run (seed 2026, 1 of 40 wards flagged, q = 6.7 × 10⁻⁴⁶).
+- **Verifier:** Not run.
+- **Reviewed by:** —
+
+### L-064 · 2026-12-26 02:25 IST · T33 random spot check and stage safeguards · claude/project-thread-tet1m5
+- **Files:** `backend/db/migrations/017_spot_checks.sql`, `backend/src/spotChecks.js`, `backend/src/server.js`, `backend/src/lots.js`, `backend/src/escrow.js`, `backend/src/app.js`, `backend/src/errors.js`, `backend/src/syntheticData.js`, `backend/scripts/run-tests.js`, `backend/scripts/demo-rehearsal.js`, `backend/test/spot-check.test.js`, `backend/test/demo-reset.test.js`, `backend/test/lot-log.test.js`, `frontend/src/App.jsx`, `frontend/src/api.js`, `frontend/src/format.js`, `frontend/src/styles.css`, `frontend/src/components/EscrowLedger.jsx`, `frontend/src/components/LotScanner.jsx`, `frontend/src/components/WardIntegrity.jsx`
+- **What:** (1) D47 random spot check: a lot without a photo is drawn at a placeholder 1-in-5 rate (`SPOT_CHECK_RATE`) from SHA-256 of its random lot code; the draw and rate are stored and fixed (migration 017). A drawn lot's credit can't become tradable until `POST /api/lots/:id/spot-check` (operator token) records the simulated inspector's estimate; a worse band opens a lot-level `spot_check` flag holding that lot alone. `/api/meta` `placeholders.lotSpotCheck`; ledger column "MRF receipt" becomes "Lot checks" with the spot-check state and buttons; scanner option "Simulated spot check, if drawn" (default: inspector agrees). (2) D46: `POST /api/lots` returns 409 with `duplicateOf` for an identical no-photo lot within 10 minutes unless `confirmDuplicate`; the scanner offers "It's a different lot: scan anyway". The confirm button stays disabled with credits held and none ticked. Test runner sets `SPOT_CHECK_RATE=0`; rehearsal records an agreeing check for drawn lots and adds two steps (worse spot check holds one lot; duplicate refused). `lot-log.test.js` now marks its 30 identical over-declared lots as different lots.
+- **Why:** T33; decisions.md D46, D47 (new). Sidh, 25 Dec: finish the remaining items and add a feature that makes the process more acceptable in real use. Open items from the 22 Dec readiness check (duplicate lots, confirm with 0 ticked).
+- **Tests:** 9 new tests in `spot-check.test.js` (passed first run, not run red first; the gate test asserts "matured, not tradable" before the check). Backend 204/204, engine 158/158 (engine unchanged since its run on a195d07 this session), `npm run build` OK, `demo:rehearse -- --runs 3` passed with PHOTO_UPLOAD=off (beat-2 flag #1 and q unchanged; 1 lot drawn per run). Browser check at 1440 and 1100 px: ledger table needs no sideways scroll (scrollWidth = clientWidth), confirm disabled with 0 ticked, duplicate button shown. Screenshots in project files `final-fixes-25dec/`. Cloud container, Postgres 16.
+- **Claims affected:** May say "1 in 5 lots, drawn at random, is checked for contamination before its credit can trade; placeholder rate, simulated check" (D47). The 89% figure is arithmetic (1 − 0.8¹⁰), never a measured detection rate. D45's "contamination is not re-checked anywhere" is amended.
+- **Verifier:** demo-verifier (read-only, 26 Dec): no blocking issues. Fixed after it: a bad `SPOT_CHECK_RATE` now stops the server at start and fails the rehearsal preflight (`server.js`, new preflight step; server start checked with 0.2 and with 2); the ledger's "heavy" button uses the shared `SPOT_HEAVY_PCT`; D47 notes the gate is in the release query like D33's, and that a collector learns a lot was drawn; README wording tied to a new D48. Rehearsal re-run once after the fixes: passed.
+- **Reviewed by:** —
+
+### L-065 · 2026-12-26 02:30 IST · T33 wording · claude/project-thread-tet1m5
+- **Files:** `README.md`, `docs/demo-script.md`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`
+- **What:** README: spot check and duplicate guard, MRF receipt is weight only, lots graded as handed over (households not assumed to segregate), premium funder not agreed, MCD gains avoided disposal cost and auditable data, not revenue, credits are not EPR/EBWGR/RDF certificates and nothing is tokenised; backend test count 204. Demo script: "Lot checks" column name, spot-check default on scan, optional spot-check line, three Q&A answers. D45 amended line, D46/D47/D48 entries and index lines, T33 in the tasklist.
+- **Why:** T33; D45, D46, D47, D48 (new: pitch wording guardrails), D26 (funder unconfirmed). Coordinator's wording list from Sidh's 25 Dec request.
+- **Tests:** Wording only; same runs as L-064.
+- **Claims affected:** As L-064. Deck v7 (project files, not in the repo) carries the same wording.
+### L-066 · 2026-12-26 02:45 IST · T34 buyer view and audit evidence summary · claude/project-thread-x2v08x
+- **Files:** `backend/db/migrations/018_market_reservations.sql`, `backend/src/market.js`, `backend/src/app.js`, `backend/src/syntheticData.js`, `backend/test/market.test.js`, `backend/scripts/demo-rehearsal.js`, `frontend/src/components/BuyerView.jsx`, `frontend/src/components/EvidencePage.jsx`, `frontend/src/App.jsx`, `frontend/src/main.jsx`, `frontend/src/api.js`, `frontend/src/styles.css`, `.env.example`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/demo-script.md`, `docs/tasklist.md`
+- **What:** New "Buyer view" panel under the activity log lists only tradable credits (lot, ward, stream, band, declared and MRF-received kg, credits, releasing audit run and ward score) and counts the rest as not offered. A synthetic buyer (bulk generator, recycler or producer; ID `SYN-BUYER-` + 4-6 digits) can reserve a lot, mark it bought or cancel: migration 018 `market_reservations` with a trigger that refuses non-tradable credits, edits other than reserved → purchased | cancelled, and deletes; one live reservation per credit. Buying writes no payout and leaves the credit tradable. `/evidence/<lot code>` is a printable audit evidence summary (lot, simulated receipt, audit run and window, every covering flag, credit history, buyer) headed "Not a certificate". Routes `GET /api/market`, `GET /api/market/evidence/:code`, `POST /api/market/reservations`, `.../:id/purchase`, `.../:id/cancel`; `/api/meta` `market`; `MARKET_VIEW=off` removes them and the panel. Reset truncates the new table. Rehearsal step: only the tradable lots are offered, a bulk generator reserves and buys one, a clawed-back lot gets no summary (409). Demo script: optional step 9 and a "who pays" answer.
+- **Why:** T34; decisions.md D49 (new), with D9 (tradable stays terminal), D16, D17, D32, D33. Sidh, 25 Dec: one more feature to make the process "acceptable and reasonable"; the buyer side is the weakest Theme 4 point. Certificate wording from docs/data-sources.md (SWM Rules 2026 Rule 10(1); PWM Rules Sch. II para 11.5, both Verified).
+- **Tests:** 12 new tests in `market.test.js` (written first, failed on the missing module); 207/207 backend; frontend build; `demo:rehearse` passed (cloud container, Postgres 16, beat 2 q = 6.7 × 10⁻⁴⁶, 144 rows, unchanged). Dashboard checked in Chromium at 1440 and 1100 px: buyer table fits without sideways scroll, no console errors; evidence page checked on screen and in print media. Screenshots in project files `buyer-view/`.
+- **Claims affected:** Adds D49 wording only. No price, no ₹ figure, no buyer demand, no EBWGR or EPR compliance claimed; every value synthetic or simulated.
+- **Verifier:** Not run.
+- **Reviewed by:** —
+
+### L-067 · 2026-12-26 02:55 IST · T34 merge of main (PR 24) and renumber · claude/project-thread-x2v08x
+- **Files:** `backend/src/market.js`, `backend/src/syntheticData.js`, `backend/test/market.test.js`, `frontend/src/components/EvidencePage.jsx`, `backend/db/migrations/018_market_reservations.sql`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`, `docs/demo-script.md`, `frontend/src/styles.css`
+- **What:** PR 24 took D46-D48, T33, L-064/L-065 and migration 017, so the buyer view is now D49, T34, L-066 and migration 018 (file renamed; it was never on main). Merged main: conflicts were appends in the docs and CSS, kept both; `ACTIVITY_TABLES` keeps both `market_reservations` and `spot_checks`. The evidence summary now also shows the lot's random spot check (D47): not drawn, or what the simulated check found; the ward-check list leaves out the per-lot spot check.
+- **Why:** T34; D49, D47. Sidh's go (25 Dec) to merge after PR 24.
+- **Tests:** after the merge: 216/216 backend, frontend build, `demo:rehearse` passed (beat 2 q = 6.7 × 10⁻⁴⁶; buyer, spot-check and duplicate steps all pass). Local demo DB rebuilt with `db:reset` + `db:seed` because it had the old 017 file applied.
+- **Claims affected:** None beyond D49.
+
 ### L-068 · 2026-12-27 03:00 IST · T26 home card wording · claude/project-thread-uzk7c7
 - **Files:** `frontend/src/pages/Home.jsx`, `docs/change-ledger.md`
 - **What:** Two home feature cards reworded. Photo review: "Upload ward photos in bulk; each gets a contamination estimate." becomes "A spot check from ward photos; dense piles and distant shots go to a person." Ward audit: "Five statistical checks catch padded or invented trip logs." becomes "Five statistical checks look for rounded, invented or inflated trip logs."
 - **Why:** T26; D45 (the photo scan is a spot check, not a measurement; dense and distant photos go to a person), D14 and D28 (moderate inflation is caught only when wards are stable, so "catch padded" overclaimed), D48 (understate). Numbered L-068 because main already uses up to L-067.
 - **Tests:** `npm run build` (frontend) passes; text-only change, no logic touched.
 - **Claims affected:** Home page now claims less: no unconditional "catch", and the photo estimate is a spot check.
+- **Verifier:** Not run.
+- **Reviewed by:** —
+
+### L-069 · 2026-12-27 03:40 IST · T26 merge of main into the web-app branch · claude/project-thread-uzk7c7
+- **Files:** `frontend/src/App.jsx`, `frontend/src/pages/Scan.jsx`, `frontend/src/pages/Credits.jsx`, `frontend/src/pages/Audit.jsx`, `frontend/src/pages/Cleanup.jsx`, `frontend/src/pages/Market.jsx`, `frontend/src/pages/Home.jsx`, `frontend/src/components/Shell.jsx`, `frontend/src/components/EvidencePage.jsx`, `frontend/src/styles.css`, `frontend/src/components/BuyerView.jsx` (removed), `frontend/src/components/EscrowLedger.jsx` (removed), `frontend/src/components/LotScanner.jsx` (removed), `frontend/src/components/PhotoScan.jsx` (removed), `frontend/src/components/WardIntegrity.jsx` (removed), `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`, `docs/demo-script.md`, `docs/change-ledger.md`
+- **What:** Merged main 618e260 (PRs 17, 19-21, 23, 24) into PR 16's branch. Main's UI changes were made in the old one-page components, which this branch had replaced, so they are carried into the new pages: Photos ticket gets the D45 spot-check tag and dense-pile hint, the D46 "issue anyway" button on a duplicate-lot 409, and the D47 "Spot check, if drawn" choice (recorded right after issue when the lot is drawn); Credits' receipt column becomes **Lot checks** with the spot-check cell and lot-flag actions; Audit's confirm needs a tick (D46) and q gets a real superscript (T31); Cleanup shows the D40 cap; the D49 buyer view becomes a `/market` page ("Buyers" in the nav and a home card, hidden with `MARKET_VIEW=off`); the evidence page labels its dates "simulated date" instead of "demo clock" (D41). Old components removed. Docs: D41/D42 kept with main's D43-D49, index, tasklist and run sheet merged (run sheet uses the new page wording). No ID clashes: main left L-043..L-049 and D41/D42 free, and this branch has no migration.
+- **Why:** T26; D41 amended (merge note), D45, D46, D47, D49. Coordinator asked to make PR 16 mergeable with main.
+- **Tests:** Engine pytest 158 passed; backend `npm test` 216 passed (Postgres 16 in the cloud container); frontend build passes; `demo:rehearse` passed (beat-2 q = 6.7e-46). Playwright on the built app at 1440 and 1100 px: home shows nine cards incl. Buyers and Cleanup; hand-set lot issued, the same lot again gives the duplicate 409 and "issue anyway" issues it; drawn lots recorded "Spot check: Clean" in Lot checks; inject + audit, confirm disabled until a credit is ticked with the hint; after the hold a clean SYN-W01 lot is listed on Buyers, reserved, marked bought, and its evidence page renders. No page errors.
+- **Claims affected:** None added; the home audit card says "look for" (L-068) and the buyer card says "simulated, no price".
 - **Verifier:** Not run.
 - **Reviewed by:** —

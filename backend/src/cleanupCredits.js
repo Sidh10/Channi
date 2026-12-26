@@ -1,7 +1,8 @@
 // Cleanup credits for low-value waste (decisions.md D40, migration 014; the rules are D27's).
 // A second ledger beside material credits, for waste with little or no recycling value. Its unit is
 // kg RECEIVED at an end-of-life facility, so it is never added to clean-equivalent kg. A credit has
-// no kg until a facility receipt exists, and then it counts the receipt's weight, not the collector's.
+// no kg until a facility receipt exists, and then it counts the receipt's weight, not the collector's,
+// capped at the collected weight: a receipt above what was collected can't earn more (D40, migration 015).
 // The new check is a collected-vs-received reconciliation: a receipt short by more than the placeholder
 // tolerance holds the credit for inspection (waste may have been dumped on the way).
 //
@@ -118,21 +119,22 @@ export async function recordCleanupReceipt(client, { cleanupLotId, receivedKg, f
   const credit = await client.query(
     `UPDATE cleanup_credits
      SET state = CASE WHEN $2 THEN 'verified' ELSE 'held' END,
-         credit_kg = CASE WHEN $2 THEN round($3::numeric * site_factor, 2) ELSE NULL END
+         credit_kg = CASE WHEN $2 THEN round(least($3::numeric, $4::numeric) * site_factor, 2) ELSE NULL END
      WHERE cleanup_lot_id = $1 RETURNING *`,
-    [id, within, kg]
+    [id, within, kg, collected]
   );
   return { receipt: r.rows[0], credit: credit.rows[0] };
 }
 
-// A held credit after inspection: 'verify' counts the receipt weight, 'reject' counts nothing.
+// A held credit after inspection: 'verify' counts the receipt weight (capped at the collected weight;
+// a held receipt is short, so the cap never bites here), 'reject' counts nothing.
 export async function resolveCleanupHold(client, { cleanupLotId, outcome }) {
   const id = parseId(cleanupLotId, 'cleanup lot id');
   if (outcome !== 'verify' && outcome !== 'reject') {
     throw new ValidationError(`outcome must be verify or reject (got ${outcome})`);
   }
   const found = await client.query(
-    `SELECT c.state, r.received_kg FROM cleanup_credits c
+    `SELECT c.state, r.received_kg, r.collected_kg FROM cleanup_credits c
      LEFT JOIN cleanup_receipts r ON r.cleanup_lot_id = c.cleanup_lot_id
      WHERE c.cleanup_lot_id = $1 FOR UPDATE OF c`, [id]);
   if (found.rowCount === 0) throw new NotFoundError(`cleanup lot ${id} not found`);
@@ -141,10 +143,10 @@ export async function resolveCleanupHold(client, { cleanupLotId, outcome }) {
   }
   const { rows } = await client.query(
     outcome === 'verify'
-      ? `UPDATE cleanup_credits SET state = 'verified', credit_kg = round($2::numeric * site_factor, 2)
+      ? `UPDATE cleanup_credits SET state = 'verified', credit_kg = round(least($2::numeric, $3::numeric) * site_factor, 2)
          WHERE cleanup_lot_id = $1 RETURNING *`
       : `UPDATE cleanup_credits SET state = 'rejected' WHERE cleanup_lot_id = $1 RETURNING *`,
-    outcome === 'verify' ? [id, found.rows[0].received_kg] : [id]
+    outcome === 'verify' ? [id, found.rows[0].received_kg, found.rows[0].collected_kg] : [id]
   );
   return rows[0];
 }

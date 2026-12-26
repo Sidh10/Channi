@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './api.js';
-import { fmtNum, receiptLog } from './format.js';
+import { fmtNum, receiptLog, spotCheckLog } from './format.js';
 import { usePath } from './router.jsx';
 import Shell from './components/Shell.jsx';
 import Home from './pages/Home.jsx';
@@ -8,6 +8,7 @@ import Scan from './pages/Scan.jsx';
 import Audit from './pages/Audit.jsx';
 import Credits from './pages/Credits.jsx';
 import Cleanup from './pages/Cleanup.jsx';
+import Market from './pages/Market.jsx';
 
 // Escrow time (decisions.md D19, D41). The synthetic ward logs end on 2026-08-02, so lots are stamped
 // with a simulated date that starts there and only moves when the operator fast-forwards past the
@@ -144,6 +145,12 @@ export default function App() {
     log(...receiptLog(credit.lot_code, r));
   });
 
+  // Simulated spot check (D47) for a lot already in escrow: the inspector's contamination estimate.
+  const recordSpotCheck = (credit, contaminationPct) => act(async () => {
+    const r = await api.spotCheck(credit.lot_id, { contaminationPct, checkedAt: simNow });
+    log(...spotCheckLog(credit.lot_code, r));
+  });
+
   const reset = () => act(async () => {
     const r = await api.reset();
     setSimNow(SIM_START);
@@ -161,7 +168,9 @@ export default function App() {
     page = <Audit key={`audit-${resetKey}`} {...shared} onRunAudit={runAudit} onInject={inject} onFlagAction={flagAction} />;
   } else if (path === '/credits') {
     page = <Credits key={`credits-${resetKey}`} {...shared} fastForwarded={fastForwarded} onFastForward={fastForward}
-      onReceipt={recordReceipt} onFlagAction={flagAction} />;
+      onReceipt={recordReceipt} onSpotCheck={recordSpotCheck} onFlagAction={flagAction} />;
+  } else if (path === '/market') {
+    page = <Market key={`market-${resetKey}`} {...shared} />;
   } else if (path === '/cleanup') {
     page = <Cleanup key={`cleanup-${resetKey}`} {...shared} />;
   } else {

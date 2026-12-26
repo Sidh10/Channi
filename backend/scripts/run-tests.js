@@ -41,6 +41,9 @@ const env = { ...process.env, DATABASE_URL: testUrl.href };
 // too: tests that need the operator token pass it to createApp themselves (D32).
 for (const k of ['GEMINI_API_KEY', 'ANTHROPIC_API_KEY', 'VISION_PROVIDER', 'GEMINI_BASE_URL', 'PHOTO_UPLOAD', 'VISION_TIMEOUT_MS', 'DEMO_TOKEN']) delete env[k];
 env.VISION_CACHE_DIR = 'off';
+// The spot-check draw (D47) hashes a random lot code, so tests switch it off; the tests for it set
+// SPOT_CHECK_RATE themselves.
+env.SPOT_CHECK_RATE = '0';
 const run = (args) => spawnSync(process.execPath, args, { cwd: backendDir, stdio: 'inherit', env });
 
 const migrated = run(['scripts/migrate.js', '--reset']);

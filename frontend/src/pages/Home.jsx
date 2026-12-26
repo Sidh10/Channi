@@ -1,4 +1,4 @@
-import { ArrowRight, Camera, ImageUp, ChartNoAxesColumn, IndianRupee, Leaf, Lock, QrCode, Scale, Truck } from 'lucide-react';
+import { ArrowRight, Camera, ImageUp, Store, ChartNoAxesColumn, IndianRupee, Leaf, Lock, QrCode, Scale, Truck } from 'lucide-react';
 import { Link } from '../router.jsx';
 import { fmtNum } from '../format.js';
 
@@ -11,6 +11,7 @@ const FEATURES = [
   { to: '/credits', icon: Lock, title: 'Escrow and clawback', line: 'Credits wait out a hold and can be clawed back.' },
   { to: '/credits', icon: Truck, title: 'MRF receipt check', line: 'A lot that arrives short is held on its own.' },
   { to: '/credits', icon: QrCode, title: 'Lot QR label', line: 'Every lot prints a label that opens its record.' },
+  { to: '/market', icon: Store, title: 'Buyer view', line: 'Buyers see only audited lots, with evidence; simulated, no price.', market: true },
   { to: '/cleanup', icon: Leaf, title: 'Cleanup credits', line: 'Low-value waste earns a separate, receipt-gated credit.', cleanup: true },
 ];
 
@@ -27,6 +28,7 @@ function Band({ name, range, tone }) {
 export default function Home({ meta, wards, credits, audit }) {
   const cut = meta?.placeholders.bandCutoffsPct;
   const cleanupOn = meta?.cleanupCredits?.enabled;
+  const marketOn = meta?.market?.enabled;
   const flagged = audit ? audit.wards.filter((w) => w.flagged).length : null;
   const inEscrow = credits.filter((c) => c.state === 'pending' || c.state === 'matured').length;
   const held = credits.filter((c) => c.held).length;
@@ -80,7 +82,7 @@ export default function Home({ meta, wards, credits, audit }) {
       <section className="features" aria-labelledby="features-title">
         <h2 id="features-title">What it does</h2>
         <div className="feature-grid">
-          {FEATURES.filter((f) => !f.cleanup || cleanupOn).map((f) => (
+          {FEATURES.filter((f) => (!f.cleanup || cleanupOn) && (!f.market || marketOn)).map((f) => (
             <Link key={f.title} to={f.to} className="feature">
               <f.icon size={20} className="feature-icon" aria-hidden="true" />
               <span className="feature-title">{f.title}</span>

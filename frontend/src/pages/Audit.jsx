@@ -1,6 +1,6 @@
 import { Fragment, useState } from 'react';
 import { Play, FlaskConical } from 'lucide-react';
-import { CHECK_LABEL, FLAG_STATUS_LABEL, fmtDemoDate, fmtNum, fmtQ } from '../format.js';
+import { CHECK_LABEL, FLAG_STATUS_LABEL, fmtDemoDate, fmtNum, fmtQ, qParts } from '../format.js';
 import Info from '../components/Info.jsx';
 
 // Beat 2 (decisions.md D7, D13, D14, D18, D29, D34): tamper a ward's log, audit, act on the flag.
@@ -44,6 +44,13 @@ function HistoryNote({ metrics }) {
   );
 }
 
+// q with a real superscript exponent; aria-label keeps fmtQ's wording for screen readers.
+function QValue({ q }) {
+  const p = qParts(q);
+  if (p.text !== undefined) return <span className="qv">{p.text}</span>;
+  return <span className="qv" aria-label={fmtQ(q)}>{p.prefix}<sup>{p.exp}</sup></span>;
+}
+
 // Confirm claws back only the credits the inspector ticks (D34). Nothing is ticked by default.
 function ConfirmPicker({ flag, held, onAction, onCancel, busy }) {
   const [chosen, setChosen] = useState([]);
@@ -66,8 +73,14 @@ function ConfirmPicker({ flag, held, onAction, onCancel, busy }) {
           ))}
         </ul>
       )}
+      {held.length > 0 && chosen.length === 0 && (
+        <span className="fine warn-text">Tick at least one credit to confirm. If the data is genuine, cancel and use Clear instead.</span>
+      )}
       <div className="row-actions">
-        <button className="danger" onClick={() => onAction('confirm', flag, chosen)} disabled={busy}>
+        {/* With credits held and none ticked, confirming would claw back nothing and release them all:
+            on stage that is a mis-click, not a decision, so it needs a tick first (D46). The API still
+            accepts an empty list (D34). */}
+        <button className="danger" onClick={() => onAction('confirm', flag, chosen)} disabled={busy || (held.length > 0 && chosen.length === 0)}>
           Claw back {chosen.length} credit{chosen.length === 1 ? '' : 's'}
         </button>
         <button onClick={onCancel} disabled={busy}>Cancel</button>
@@ -84,7 +97,7 @@ function FlagCard({ flag, metrics, credits, onAction, busy }) {
     <div className={`flag flag-${flag.status}`}>
       <div className="flag-line">
         <strong>{CHECK_LABEL[flag.check_type] ?? flag.check_type}</strong>
-        <span className="mono">q = {fmtQ(flag.score)}</span>
+        <span className="mono">q = <QValue q={flag.score} /></span>
         <span className={`chip tone-${flag.status === 'cleared' ? 'clean' : flag.status === 'confirmed' ? 'heavy' : 'mixed'}`}>
           #{flag.id} {FLAG_STATUS_LABEL[flag.status]}
         </span>
@@ -171,7 +184,7 @@ export default function Audit({ audit, wards, credits = [], defaultWard, busy, o
                           <td className="muted mono">{audit.wards.indexOf(w) + 1}</td>
                           <td className="nowrap" title={w.name}><strong>{w.ward_code}</strong></td>
                           <td className="nowrap muted">{w.zone}</td>
-                          <td className="num mono">{fmtQ(wardQ(w))}</td>
+                          <td className="num mono"><QValue q={wardQ(w)} /></td>
                           <td>
                             {w.flagged
                               ? <span className="chip tone-heavy">Flagged · {w.flags.length}</span>

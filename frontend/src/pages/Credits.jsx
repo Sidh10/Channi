@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState } from 'react';
 import { FastForward } from 'lucide-react';
 import { api } from '../api.js';
-import { BAND_LABEL, CHECK_LABEL, STATE_LABEL, fmtNum, fmtSystem } from '../format.js';
+import { BAND_LABEL, CHECK_LABEL, SPOT_HEAVY_PCT, STATE_LABEL, fmtNum, fmtSystem } from '../format.js';
 import { Link } from '../router.jsx';
 import Info from '../components/Info.jsx';
 
@@ -60,19 +60,54 @@ function ReceiptCell({ credit: c, busy, onReceipt, onFlagAction }) {
       </div>
     );
   }
-  const lotFlag = c.holding_flags.find((f) => f.lot_level && f.id === r.flag_id);
   return (
     <div>
       {r.within_tolerance
         ? <span className="ok mono">{fmtNum(r.received_kg)} kg</span>
         : <span className="error mono">{fmtNum(r.received_kg)} kg · {fmtNum(r.shortfall_pct)}% short</span>}
-      {lotFlag && c.held && (
+      {r.flag_id && <LotFlagActions credit={c} flagId={r.flag_id} busy={busy} onFlagAction={onFlagAction} />}
+    </div>
+  );
+}
+
+// Lot-level flag actions (a short MRF receipt, D33, or a worse spot check, D47): the flag is not in the ward table.
+function LotFlagActions({ credit: c, flagId, busy, onFlagAction }) {
+  const lotFlag = c.holding_flags.find((f) => f.lot_level && f.id === flagId);
+  if (!lotFlag || !c.held) return null;
+  return (
+    <div className="row-actions tight">
+      {lotFlag.status === 'open' && <button className="small" onClick={() => onFlagAction('inspect', lotFlag)} disabled={busy}>Inspect</button>}
+      <button className="small danger" onClick={() => onFlagAction('confirm', lotFlag, [c.id])} disabled={busy}>Claw back</button>
+      <button className="small" onClick={() => onFlagAction('clear', lotFlag)} disabled={busy}>Clear</button>
+    </div>
+  );
+}
+
+// Random spot check of the declared band (D47): not drawn, due (buttons to record the simulated
+// inspector's finding), or its result. A drawn lot can't become tradable until it is checked.
+function SpotCheckCell({ credit: c, busy, onSpotCheck, onFlagAction }) {
+  const sc = c.spot_check;
+  const terminal = c.state === 'tradable' || c.state === 'clawed_back';
+  if (!sc) {
+    if (c.photo_scan_id) return <div className="fine">Spot check: photo at entry</div>;
+    if (!c.spot_check_selected) return <div className="fine">Spot check: not drawn</div>;
+    if (terminal) return <div className="fine">Spot check: none</div>;
+    return (
+      <div className="spot-due" title="Drawn at random for a spot check; the credit can't become tradable until it is checked">
+        <span className="warn-text">Spot check due</span>
         <div className="row-actions tight">
-          {lotFlag.status === 'open' && <button className="small" onClick={() => onFlagAction('inspect', lotFlag)} disabled={busy}>Inspect</button>}
-          <button className="small danger" onClick={() => onFlagAction('confirm', lotFlag, [c.id])} disabled={busy}>Claw back</button>
-          <button className="small" onClick={() => onFlagAction('clear', lotFlag)} disabled={busy}>Clear</button>
+          <button className="small" onClick={() => onSpotCheck(c, c.contamination_pct)} disabled={busy}>Agrees</button>
+          <button className="small" onClick={() => onSpotCheck(c, SPOT_HEAVY_PCT)} disabled={busy}>Heavy</button>
         </div>
-      )}
+      </div>
+    );
+  }
+  return (
+    <div className="spot-done">
+      {sc.worse
+        ? <span className="error">Spot check: {BAND_LABEL[sc.found_band]} · flag #{sc.flag_id}</span>
+        : <span className="ok fine">Spot check: {BAND_LABEL[sc.found_band]}</span>}
+      {sc.worse && <LotFlagActions credit={c} flagId={sc.flag_id} busy={busy} onFlagAction={onFlagAction} />}
     </div>
   );
 }
@@ -83,7 +118,7 @@ function matures(c, simNow) {
   return days > 0 ? `in ${days} day${days === 1 ? '' : 's'}` : 'Hold over';
 }
 
-export default function Credits({ credits, meta, simNow, onFastForward, fastForwarded, busy, onReceipt, onFlagAction }) {
+export default function Credits({ credits, meta, simNow, onFastForward, fastForwarded, busy, onReceipt, onSpotCheck, onFlagAction }) {
   const [open, setOpen] = useState(null);
   const p = meta?.placeholders;
   const hold = p?.escrowHoldDays;
@@ -95,7 +130,7 @@ export default function Credits({ credits, meta, simNow, onFastForward, fastForw
       <header className="page-head">
         <div>
           <h1>Credits</h1>
-          <p className="lede">Every credit waits in escrow. It trades only once audited, receipted and unflagged.</p>
+          <p className="lede">Every credit waits in escrow. It trades only once audited, receipted, spot-checked if drawn, and unflagged.</p>
         </div>
         <div className="head-side">
           <button className="large" onClick={() => onFastForward(30)} disabled={busy || credits.length === 0}>
@@ -131,7 +166,8 @@ export default function Credits({ credits, meta, simNow, onFastForward, fastForw
                   <th>#</th><th>Lot</th><th>Ward</th>
                   <th>Band <Info>{p?.bandingSource}</Info></th>
                   <th className="num">Credits</th><th>State</th>
-                  <th>MRF receipt <Info>{`${p?.mrfReceipt?.label}. More than ${p?.mrfReceipt?.tolerancePct}% short opens a flag on that lot alone.`}</Info></th>
+                  <th>Lot checks <Info>{`MRF receipt: ${p?.mrfReceipt?.label}. More than ${p?.mrfReceipt?.tolerancePct}% short opens a flag on that lot alone.`
+                    + (p?.lotSpotCheck ? ` Spot check: about ${Math.round(p.lotSpotCheck.rate * 100)}% of lots without a photo (${p.lotSpotCheck.rateLabel}) are ${p.lotSpotCheck.drawLabel}; a drawn lot needs its spot check to become tradable, and a worse band than declared holds that lot alone. ${p.lotSpotCheck.label}.` : '')}</Info></th>
                   <th>Matures</th><th><span className="sr-only">History</span></th>
                 </tr>
               </thead>
@@ -159,7 +195,8 @@ export default function Credits({ credits, meta, simNow, onFastForward, fastForw
                           {c.state === 'clawed_back' && <span className="fine">flag #{c.clawback_flag_id}</span>}
                         </div>
                       </td>
-                      <td><ReceiptCell credit={c} busy={busy} onReceipt={onReceipt} onFlagAction={onFlagAction} /></td>
+                      <td><ReceiptCell credit={c} busy={busy} onReceipt={onReceipt} onFlagAction={onFlagAction} />
+                        <SpotCheckCell credit={c} busy={busy} onSpotCheck={onSpotCheck} onFlagAction={onFlagAction} /></td>
                       <td className="nowrap muted">{matures(c, simNow)}</td>
                       <td>
                         <button className="link" onClick={() => setOpen(open === c.id ? null : c.id)} aria-expanded={open === c.id}>

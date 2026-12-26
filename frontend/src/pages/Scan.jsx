@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Camera, Check, ImageUp, Printer, SlidersHorizontal, Upload, X } from 'lucide-react';
 import { api } from '../api.js';
-import { BAND_LABEL, fmtNum, receiptLog } from '../format.js';
+import { BAND_LABEL, SPOT_HEAVY_PCT, fmtNum, receiptLog, spotCheckLog } from '../format.js';
 import { Link } from '../router.jsx';
 import Viewfinder, { fileToJpeg } from '../components/Viewfinder.jsx';
 import Info from '../components/Info.jsx';
@@ -11,6 +11,8 @@ import Info from '../components/Info.jsx';
 // credits one by one. The camera stays as a second way in, for wards sending photos.
 const RECEIPT = { match: 'Matches', short: '20% short', later: 'Later' };
 const SHORT_FACTOR = 0.8; // demo choice for the "short" case, not a measured figure
+// Simulated spot check if the lot is drawn (D47). 'heavy' = the inspector finds 40%, a demo choice.
+const SPOT = { agree: 'Agrees', heavy: 'Heavy (40%)', later: 'Later' };
 const STREAM_NAME = { plastic: 'Plastic', paper: 'Paper', metal: 'Metal', glass: 'Glass' };
 const STATUS = { waiting: 'Waiting', scanning: 'Scanning…', done: 'Scanned', error: 'Failed', issued: 'Credit issued' };
 const BAND_TONE = { clean: 'clean', mixed: 'mixed', heavily_contaminated: 'heavy' };
@@ -88,6 +90,9 @@ export default function Scan({ meta, wards, defaultWard, simNow, busy: appBusy, 
   const [swmStream, setSwmStream] = useState('dry');
   const [pickerId, setPickerId] = useState('SYN-WP-0001');
   const [receipt, setReceipt] = useState('match');
+  const [spot, setSpot] = useState('agree');
+  // Set when the API refused the lot as a likely duplicate (D46): the lot code it matched.
+  const [duplicateOf, setDuplicateOf] = useState(null);
   const [quote, setQuote] = useState(null);
   const [issuing, setIssuing] = useState(false);
   const [issueError, setIssueError] = useState(null);
@@ -186,13 +191,15 @@ export default function Scan({ meta, wards, defaultWard, simNow, busy: appBusy, 
   // Moving the marker makes the estimate the auditor's own, not the photo's (D24).
   const handSet = Boolean(item?.scan && Number(item.pct) !== Number(item.scan.contaminationPct));
 
-  async function issue() {
+  async function issue({ confirmDuplicate = false } = {}) {
     setIssuing(true);
     setIssueError(null);
+    setDuplicateOf(null);
     try {
       const usePhoto = item && !handSet;
       const r = await api.submitLot({
         wardCode: lot.wardCode, weightKg: Number(lot.weightKg), scannedAt: simNow, swmStream,
+        ...(confirmDuplicate ? { confirmDuplicate: true } : {}),
         ...(pickerId.trim() ? { pickerId: pickerId.trim() } : {}),
         ...(usePhoto ? { photoScanId: item.scan.scanId } : { contaminationPct: pct }),
       });
@@ -206,11 +213,26 @@ export default function Scan({ meta, wards, defaultWard, simNow, busy: appBusy, 
           log(`Credit issued, but the simulated MRF receipt failed: ${e.message}. Record it on the Credits page.`, 'error');
         }
       }
+      if (r.lot.spot_check_selected) {
+        const code = `…${r.lot.lot_code.split('-').at(-1)}`;
+        if (spot === 'later') {
+          log(`Lot ${code} was drawn at random for a spot check; record it on the Credits page before the credit can trade.`, 'warn');
+        } else {
+          const pctFound = spot === 'heavy' ? SPOT_HEAVY_PCT : r.lot.contamination_pct;
+          try {
+            log(`Lot ${code} was drawn at random for a spot check.`, 'warn');
+            log(...spotCheckLog(r.lot.lot_code, await api.spotCheck(r.lot.id, { contaminationPct: pctFound, checkedAt: simNow })));
+          } catch (e) {
+            log(`Lot drawn for a spot check, but the simulated check was not recorded: ${e.message}. Record it on the Credits page.`, 'error');
+          }
+        }
+      }
       if (selected === 'manual') setManual((m) => ({ ...m, issued: r }));
       else patch(item.id, { status: 'issued', issued: r, imageBase64: null });
       onIssued();
     } catch (e) {
       setIssueError(e.message);
+      if (e.duplicateOf) setDuplicateOf(e.duplicateOf);
     } finally {
       setIssuing(false);
     }
@@ -229,8 +251,9 @@ export default function Scan({ meta, wards, defaultWard, simNow, busy: appBusy, 
       <header className="page-head">
         <div>
           <h1>Review lot photos</h1>
-          <p className="lede">Upload the photos wards send in. Each gets a contamination estimate to review before a credit is issued.</p>
+          <p className="lede">Upload the photos wards send in. Each gets a spot-check estimate to review before a credit is issued.</p>
         </div>
+        {p?.photoScan?.spotCheck && <span className="tag">Spot check, not a measurement <Info>{p.photoScan.spotCheck}</Info></span>}
       </header>
 
       {pastLogs && (
@@ -393,6 +416,9 @@ export default function Scan({ meta, wards, defaultWard, simNow, busy: appBusy, 
                   </span>
                 </div>
               </div>
+              {item && !handSet && item.scan.source === 'vision_llm' && (
+                <p className="fine">Dense pile or distant shot? Check the photo yourself and set the estimate on the meter.</p>
+              )}
               {rangeBands.length > 1 && (
                 <p className="range-note">Could be {rangeBands.map((b) => BAND_LABEL[b]).join(' or ')}. Check the photo before issuing.</p>
               )}
@@ -446,6 +472,16 @@ export default function Scan({ meta, wards, defaultWard, simNow, busy: appBusy, 
                     ))}
                   </div>
                 </div>
+                {p.lotSpotCheck && !(item && !handSet) && (
+                  <div className="field field-wide">
+                    <span className="label">Spot check, if drawn <Info>{`About ${Math.round(p.lotSpotCheck.rate * 100)}% of lots without a photo (${p.lotSpotCheck.rateLabel}) are ${p.lotSpotCheck.drawLabel}. A drawn lot needs its spot check to become tradable; a worse band than declared holds the lot's credit. ${p.lotSpotCheck.label}.`}</Info></span>
+                    <div className="segmented small" role="radiogroup" aria-label="Simulated spot check, if drawn">
+                      {Object.entries(SPOT).map(([k, v]) => (
+                        <button key={k} role="radio" aria-checked={spot === k} className={spot === k ? 'on' : ''} onClick={() => setSpot(k)}>{v}</button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="ticket-total">
@@ -457,11 +493,14 @@ export default function Scan({ meta, wards, defaultWard, simNow, busy: appBusy, 
                     {' '}<Info>{`${p.qualityFactors.label}. Unit: ${p.creditUnit.label}.`}</Info>
                   </span>
                 </div>
-                <button className="primary large" onClick={issue} disabled={issuing || appBusy || !quote || !lot.wardCode}>
+                <button className="primary large" onClick={() => issue()} disabled={issuing || appBusy || !quote || !lot.wardCode}>
                   {issuing ? 'Issuing…' : 'Issue credit'}
                 </button>
               </div>
               {issueError && <p className="error">{issueError}</p>}
+              {duplicateOf && (
+                <button onClick={() => issue({ confirmDuplicate: true })} disabled={issuing || appBusy}>It's a different lot: issue anyway</button>
+              )}
             </div>
           )}
 

@@ -55,6 +55,10 @@ describe('demo flow through the API', () => {
     assert.match(meta.placeholders.creditUnit.label, /placeholder/);
     assert.deepEqual(meta.logWindow, { start: '2026-07-06', end: '2026-08-02' });
     assert.match(meta.placeholders.stubPayoutRate.label, /no money moves/);
+    // D45: the photo scan is labelled a spot check; dense or distant photos go to a person.
+    assert.match(meta.placeholders.photoScan.spotCheck, /^Spot check, not a measurement/);
+    assert.match(meta.placeholders.photoScan.spotCheck, /a person checks the photo/);
+    assert.doesNotMatch(meta.placeholders.photoScan.spotCheck, /quality/i);
   });
 
   it('beat 1: the quote changes as only the contamination band changes', async () => {

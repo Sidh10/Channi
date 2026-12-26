@@ -87,11 +87,22 @@ describe('collection, receipt and reconciliation', () => {
     assert.equal(Number(r.credit.credit_kg), 38.5);
   }));
 
-  test('more received than collected also verifies, at the received weight', () => withTx(async (c) => {
+  test('more received than collected verifies, but the credit is capped at the collected weight', () => withTx(async (c) => {
     const { lot: l } = await lot(c, { collectedKg: 40 });
     const r = await receipt(c, l.id, 41);
+    assert.equal(Number(r.receipt.received_kg), 41); // the receipt keeps what was typed in
     assert.equal(r.credit.state, 'verified');
-    assert.equal(Number(r.credit.credit_kg), 41);
+    assert.equal(Number(r.credit.credit_kg), 40);
+  }));
+
+  test('a receipt far above the collected weight cannot inflate the credit (10 kg collected, 900 kg receipt)', () => withTx(async (c) => {
+    const { lot: l } = await lot(c, { collectedKg: 10 });
+    const r = await receipt(c, l.id, 900);
+    assert.equal(Number(r.receipt.received_kg), 900);
+    assert.equal(r.credit.state, 'verified');
+    assert.equal(Number(r.credit.credit_kg), 10);
+    const row = (await listCleanup(c)).lots.find((x) => x.id === l.id);
+    assert.equal(Number(row.credit_kg), 10);
   }));
 
   test('exactly 5% short is within tolerance; more is held for inspection with no credit kg', () => withTx(async (c) => {
@@ -161,6 +172,20 @@ describe('the database enforces the rules too (not a security boundary, like D9)
     await receipt(c, l.id, 80); // held
     await assert.rejects(
       c.query(`UPDATE cleanup_credits SET state = 'verified', credit_kg = 100 WHERE id = $1`, [credit.id]), /receipt/);
+  }));
+
+  test('a verified credit can never exceed the collected weight times the site factor', () => withTx(async (c) => {
+    const { lot: l, credit } = await lot(c, { collectedKg: 10 });
+    await receipt(c, l.id, 900); // verified, capped at 10
+    await c.query(`ALTER TABLE cleanup_credits DISABLE TRIGGER cleanup_credits_validate_change`);
+    await c.query(`UPDATE cleanup_credits SET state = 'awaiting_receipt', credit_kg = NULL WHERE id = $1`, [credit.id]);
+    await c.query(`ALTER TABLE cleanup_credits ENABLE TRIGGER cleanup_credits_validate_change`);
+    await c.query('SAVEPOINT s');
+    await assert.rejects(
+      c.query(`UPDATE cleanup_credits SET state = 'verified', credit_kg = 900 WHERE id = $1`, [credit.id]), /collected|receipt/);
+    await c.query('ROLLBACK TO SAVEPOINT s');
+    const ok = await c.query(`UPDATE cleanup_credits SET state = 'verified', credit_kg = 10 WHERE id = $1 RETURNING credit_kg`, [credit.id]);
+    assert.equal(Number(ok.rows[0].credit_kg), 10);
   }));
 });
 

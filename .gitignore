@@ -17,3 +17,5 @@ venv/
 
 # Saved vision-model answers for photos already scanned (decisions.md D31)
 backend/.vision-cache/
+# Photo-scan accuracy test photos (D43): fetched by data/photo-scan-eval/fetch_images.py, never committed
+data/photo-scan-eval/images/

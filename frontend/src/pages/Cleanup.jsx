@@ -64,7 +64,9 @@ export default function Cleanup({ meta, wards, defaultWard, simNow: demoNow, bus
     const r = await api.cleanupReceipt(lot.id, { receivedKg, facilityKind: facility, receivedAt: demoNow });
     const code = `…${lot.lot_code.split('-').at(-1)}`;
     if (r.credit.state === 'verified') {
-      log(`Cleanup lot ${code}: simulated receipt ${fmtNum(r.receipt.received_kg)} kg, verified at the received weight.`);
+      const capped = Number(r.receipt.received_kg) > Number(r.receipt.collected_kg);
+      log(`Cleanup lot ${code}: simulated receipt ${fmtNum(r.receipt.received_kg)} kg, verified at `
+        + (capped ? `${fmtNum(r.credit.credit_kg)} kg: capped at the weight collected.` : 'the received weight.'));
     } else {
       log(`Cleanup lot ${code}: simulated receipt ${fmtNum(r.receipt.received_kg)} kg is ${fmtNum(r.receipt.shortfall_pct)}% short `
         + 'of what was collected. Held for inspection: waste may not have reached the facility.', 'warn');
@@ -84,10 +86,10 @@ export default function Cleanup({ meta, wards, defaultWard, simNow: demoNow, bus
       <header className="page-head">
         <div>
           <h1>Cleanup credits</h1>
-          <p className="lede">Low-value waste, like multilayer wrappers, earns a credit only for what a facility receives.</p>
+          <p className="lede">Low-value waste, like multilayer wrappers, earns a credit only for what a facility receives, never more than was collected.</p>
           <p className="fine">Not an EPR certificate · no payout rate · not audited yet</p>
         </div>
-        <span className="tag">Separate ledger · simulated <Info>{`Kept in its own unit and never added to the material credits. ${cfg.labels.notEpr}. ${cfg.labels.endOfLife}. Receipts: ${cfg.labels.receipt}. More than ${cfg.tolerancePct.value}% short (${cfg.tolerancePct.label}) holds the credit. Site factor: ${cfg.siteFactor.label}. ${cfg.labels.noPayout}. ${cfg.labels.notAudited}.`}</Info></span>
+        <span className="tag">Separate ledger · simulated <Info>{`Counts the weight the facility received, capped at the weight collected. Kept in its own unit and never added to the material credits. ${cfg.labels.notEpr}. ${cfg.labels.endOfLife}. Receipts: ${cfg.labels.receipt}. More than ${cfg.tolerancePct.value}% short (${cfg.tolerancePct.label}) holds the credit. Site factor: ${cfg.siteFactor.label}. ${cfg.labels.noPayout}. ${cfg.labels.notAudited}.`}</Info></span>
       </header>
 
       <div className="cleanup-grid">
@@ -147,7 +149,7 @@ export default function Cleanup({ meta, wards, defaultWard, simNow: demoNow, bus
                     ) : (
                       <div>
                         {l.within_tolerance
-                          ? <span className="ok mono">{fmtNum(l.received_kg)} kg</span>
+                          ? <span className="ok mono">{fmtNum(l.received_kg)} kg{Number(l.received_kg) > Number(l.collected_kg) ? ' · credit capped at collected' : ''}</span>
                           : <span className="error mono">{fmtNum(l.received_kg)} kg · {fmtNum(l.shortfall_pct)}% short</span>}
                         <div className="fine">simulated · {cfg.facilityKinds[l.facility_kind]?.split(' (')[0]}</div>
                       </div>

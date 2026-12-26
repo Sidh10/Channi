@@ -8,6 +8,7 @@ const NAV = [
   { to: '/scan', label: 'Photos' },
   { to: '/audit', label: 'Audit' },
   { to: '/credits', label: 'Credits' },
+  { to: '/market', label: 'Buyers', market: true },
   { to: '/cleanup', label: 'Cleanup', cleanup: true },
 ];
 
@@ -76,6 +77,7 @@ export default function Shell({ path, meta, busy, fatal, activity, log, onReset,
   const [seen, setSeen] = useState(0);
   const unread = Math.max(0, activity.length - seen);
   const cleanupOn = meta?.cleanupCredits?.enabled;
+  const marketOn = meta?.market?.enabled;
   const needsToken = meta?.operatorToken?.required;
 
   useEffect(() => { setMenu(false); }, [path]);
@@ -95,7 +97,7 @@ export default function Shell({ path, meta, busy, fatal, activity, log, onReset,
             Chhanni
           </Link>
           <nav className={`nav-links ${menu ? 'open' : ''}`} aria-label="Main">
-            {NAV.filter((n) => !n.cleanup || cleanupOn).map((n) => (
+            {NAV.filter((n) => (!n.cleanup || cleanupOn) && (!n.market || marketOn)).map((n) => (
               <Link key={n.to} to={n.to} className={path === n.to ? 'active' : ''} aria-current={path === n.to ? 'page' : undefined}>
                 {n.label}
               </Link>

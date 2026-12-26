@@ -18,6 +18,7 @@ export const CHECK_LABEL = {
   baseline_daily: 'Single-day spike vs baseline',
   history: 'Jump vs its own past months',
   mrf_receipt: 'MRF receipt short of declared weight (simulated)',
+  spot_check: 'Spot check found a worse band than declared (simulated)',
 };
 
 export const FLAG_STATUS_LABEL = {
@@ -42,6 +43,16 @@ export function fmtQ(q) {
   const [mantissa, exp] = q.toExponential(1).split('e');
   const sup = String(Number(exp)).split('').map((c) => SUPERSCRIPT[c]).join('');
   return `${mantissa} × 10${sup}`;
+}
+
+// The same q split for markup: mantissa and exponent apart, so the exponent can be a real <sup>
+// (fmtQ's Unicode superscripts spread out across monospace cells). Same value, same text when read aloud.
+export function qParts(q) {
+  if (q === null || q === undefined || Number.isNaN(q)) return { text: '—' };
+  if (q === 0) return { prefix: '< 10', exp: '−300' };
+  if (q >= 0.001) return { text: q.toFixed(3) };
+  const [mantissa, exp] = q.toExponential(1).split('e');
+  return { prefix: `${mantissa} × 10`, exp: String(Number(exp)).replace('-', '−') };
 }
 
 const IST = { timeZone: 'Asia/Kolkata' };
@@ -75,4 +86,19 @@ export function receiptLog(lotCode, r) {
       + `(${fmtNum(rc.shortfall_pct)}% short, over the ${fmtNum(rc.tolerance_pct)}% placeholder tolerance) → flag #${r.flag.id} holds this lot only.`, 'warn'];
   }
   return [`Simulated MRF receipt for ${lot}: received ${fmtNum(rc.received_kg)} of ${fmtNum(rc.declared_kg)} kg declared, within the placeholder tolerance.`, 'info'];
+}
+
+// The "inspector finds it heavily contaminated" demo case (D47): a demo choice, not a measured figure.
+export const SPOT_HEAVY_PCT = 40;
+
+// Activity-log line for a simulated spot check of the declared band (D47).
+export function spotCheckLog(lotCode, r) {
+  const sc = r.spotCheck;
+  const lot = `lot …${lotCode.split('-').at(-1)}`;
+  if (r.flag) {
+    return [`Simulated spot check of ${lot}: inspector's estimate ${fmtNum(sc.contamination_pct, 1)}% → ${BAND_LABEL[sc.found_band]}, `
+      + `worse than the declared ${BAND_LABEL[sc.declared_band]} → flag #${r.flag.id} holds this lot only.`, 'warn'];
+  }
+  return [`Simulated spot check of ${lot}: inspector's estimate ${fmtNum(sc.contamination_pct, 1)}% → ${BAND_LABEL[sc.found_band]}, `
+    + `no worse than the declared ${BAND_LABEL[sc.declared_band]}.`, 'info'];
 }

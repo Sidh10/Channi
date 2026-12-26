@@ -51,7 +51,7 @@ describe('fast demo reset', () => {
     assert.ok(r.seconds < 5, `fast reset took ${r.seconds} s`);
     assert.deepEqual([r.wards, r.logs, r.historyLogs, r.seed, r.removedRows], [40, 147206, 883865, 2026, 145]); // 144 injected + 1 lot row
     assert.match(r.dataNotice, /SYNTHETIC/);
-    for (const t of ['lots', 'credits', 'credit_events', 'stub_payouts', 'stub_payout_shares', 'photo_scans', 'mrf_receipts',
+    for (const t of ['lots', 'credits', 'credit_events', 'stub_payouts', 'stub_payout_shares', 'photo_scans', 'mrf_receipts', 'spot_checks',
       'audit_runs', 'audit_flags', 'ward_audit_scores']) {
       assert.equal(await count(t), 0, `${t} not empty`);
     }
