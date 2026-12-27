@@ -63,7 +63,7 @@ export default function EvidencePage() {
             <dd>{!e.spotCheck?.selected ? 'Not drawn for a random spot check (lots without a photo are drawn at a placeholder rate)'
               : `Drawn at random; simulated check found ${BAND_LABEL[e.spotCheck.found_band] ?? '—'}${e.spotCheck.worse ? ', worse than declared' : ', no worse than declared'}`}</dd>
             <dt>Picker ID</dt><dd className="mono">{e.lot.picker_id ?? '—'}</dd>
-            <dt>Scanned</dt><dd>{fmtDemo(e.lot.scanned_at)} (demo clock)</dd>
+            <dt>Scanned</dt><dd>{fmtDemo(e.lot.scanned_at)} (simulated date)</dd>
           </dl>
 
           <h2>MRF receipt</h2>
@@ -71,7 +71,7 @@ export default function EvidencePage() {
             <dl className="lot-facts">
               <dt>Received</dt><dd><span className="mono">{fmtNum(e.mrfReceipt.received_kg)}</span> of {fmtNum(e.mrfReceipt.declared_kg)} kg declared, {fmtNum(e.mrfReceipt.shortfall_pct)}% short ({e.mrfReceipt.within_tolerance ? 'within' : 'outside'} the {fmtNum(e.mrfReceipt.tolerance_pct)}% placeholder tolerance)</dd>
               <dt>Source</dt><dd>Simulated: weight typed in for the demo, not from a weighbridge. Weight only; it says nothing about quality.</dd>
-              <dt>Recorded</dt><dd>{fmtDemo(e.mrfReceipt.received_at)} (demo clock)</dd>
+              <dt>Recorded</dt><dd>{fmtDemo(e.mrfReceipt.received_at)} (simulated date)</dd>
             </dl>
           ) : <p className="muted">No receipt.</p>}
 
