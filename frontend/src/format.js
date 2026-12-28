@@ -102,3 +102,7 @@ export function spotCheckLog(lotCode, r) {
   return [`Simulated spot check of ${lot}: inspector's estimate ${fmtNum(sc.contamination_pct, 1)}% → ${BAND_LABEL[sc.found_band]}, `
     + `no worse than the declared ${BAND_LABEL[sc.declared_band]}.`, 'info'];
 }
+
+// The synthetic-data line in plain sentence case. The API's dataNotice (same meaning, with its
+// decisions.md reference) stays one tap away where there is room for it (D5, D41).
+export const SYNTHETIC_LINE = 'Synthetic data: every ward, log and lot here is synthetic. No live MCD data.';

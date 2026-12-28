@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
-import { BAND_LABEL, CHECK_LABEL, FLAG_STATUS_LABEL, STATE_LABEL, fmtDemo, fmtDemoDate, fmtNum } from '../format.js';
+import { BAND_LABEL, CHECK_LABEL, FLAG_STATUS_LABEL, STATE_LABEL, SYNTHETIC_LINE, fmtDemo, fmtDemoDate, fmtNum } from '../format.js';
 
 // Audit evidence summary for one tradable lot (decisions.md D49): /evidence/<lot code>. A printable
 // page of what the demo checked: lot, credit history, simulated MRF receipt, the audit run that
@@ -41,7 +41,7 @@ export default function EvidencePage() {
         {e && <button className="primary" onClick={() => window.print()}>Print summary</button>}
       </header>
       <div className="banner" role="note">
-        {e?.dataNotice ?? 'SYNTHETIC DATA: all wards, logs and lots are synthetic. No live MCD data.'}
+        {SYNTHETIC_LINE}
       </div>
       {error && <p className="banner banner-error" role="alert">{error}</p>}
       {code && !e && !error && <p className="muted">Loading {code}…</p>}

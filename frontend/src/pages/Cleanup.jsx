@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { fmtNum } from '../format.js';
 import Info from '../components/Info.jsx';
+import PageHead from '../components/PageHead.jsx';
 
 // Cleanup credits for low-value waste (decisions.md D40). A separate ledger in kg received at an
 // end-of-life facility: never added to the material credits above, never an EPR certificate, no
@@ -83,14 +84,10 @@ export default function Cleanup({ meta, wards, defaultWard, simNow: demoNow, bus
 
   return (
     <div className="page-cleanup">
-      <header className="page-head">
-        <div>
-          <h1>Cleanup credits</h1>
-          <p className="lede">Low-value waste, like multilayer wrappers, earns a credit only for what a facility receives, never more than was collected.</p>
-          <p className="fine">Not an EPR certificate · no payout rate · not audited yet</p>
-        </div>
-        <span className="tag">Separate ledger · simulated <Info>{`Counts the weight the facility received, capped at the weight collected. Kept in its own unit and never added to the material credits. ${cfg.labels.notEpr}. ${cfg.labels.endOfLife}. Receipts: ${cfg.labels.receipt}. More than ${cfg.tolerancePct.value}% short (${cfg.tolerancePct.label}) holds the credit. Site factor: ${cfg.siteFactor.label}. ${cfg.labels.noPayout}. ${cfg.labels.notAudited}.`}</Info></span>
-      </header>
+      <PageHead where="Separate track for low-value waste" title="Cleanup credits"
+        lede="Low-value waste, like multilayer wrappers, earns a credit only for what a facility receives, never more than was collected."
+        tags={<><span className="tag">Separate ledger · simulated <Info>{`Counts the weight the facility received, capped at the weight collected. Kept in its own unit and never added to the material credits. ${cfg.labels.notEpr}. ${cfg.labels.endOfLife}. Receipts: ${cfg.labels.receipt}. More than ${cfg.tolerancePct.value}% short (${cfg.tolerancePct.label}) holds the credit. Site factor: ${cfg.siteFactor.label}. ${cfg.labels.noPayout}. ${cfg.labels.notAudited}.`}</Info></span>
+          <span className="fine">Not an EPR certificate · no payout rate · not audited yet</span></>} />
 
       <div className="cleanup-grid">
       <aside className="card">

@@ -2,6 +2,7 @@ import { Fragment, useState } from 'react';
 import { Play, FlaskConical } from 'lucide-react';
 import { CHECK_LABEL, FLAG_STATUS_LABEL, fmtDemoDate, fmtNum, fmtQ, qParts } from '../format.js';
 import Info from '../components/Info.jsx';
+import PageHead from '../components/PageHead.jsx';
 
 // Beat 2 (decisions.md D7, D13, D14, D18, D29, D34): tamper a ward's log, audit, act on the flag.
 const KIND_LABEL = {
@@ -129,15 +130,13 @@ export default function Audit({ audit, wards, credits = [], defaultWard, busy, o
 
   return (
     <div className="page-audit">
-      <header className="page-head">
-        <div>
-          <h1>Ward audit</h1>
-          <p className="lede">Five statistical checks on every ward’s trip logs. A flag holds that ward’s credits.</p>
-        </div>
-        <button className="primary large" onClick={onRunAudit} disabled={busy}>
-          <Play size={18} /> {busy ? 'Working…' : 'Run audit'}
-        </button>
-      </header>
+      <PageHead step={2} where="Every ward’s trip logs, latest 28 days" title="Ward audit"
+        lede="Five statistical checks on every ward’s trip logs. A flag holds that ward’s credits."
+        side={(
+          <button className="primary large" onClick={onRunAudit} disabled={busy}>
+            <Play size={18} /> {busy ? 'Working…' : 'Run audit'}
+          </button>
+        )} />
 
       <div className="audit-grid">
         <section className="card">

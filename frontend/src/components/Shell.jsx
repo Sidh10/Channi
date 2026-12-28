@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { History, Menu, RotateCcw, Settings2, X } from 'lucide-react';
 import { Link } from '../router.jsx';
-import { fmtTime } from '../format.js';
+import { SYNTHETIC_LINE, fmtTime } from '../format.js';
+import Info from './Info.jsx';
 import OperatorToken from './OperatorToken.jsx';
 
 const NAV = [
@@ -129,7 +130,7 @@ export default function Shell({ path, meta, busy, fatal, activity, log, onReset,
 
       <footer className="footer">
         <span>Chhanni · Team TREX · WasteChakra 2026</span>
-        <span className="muted">{meta?.dataNotice}</span>
+        <span className="muted">{SYNTHETIC_LINE} <Info label="About the data">{meta?.dataNotice}</Info></span>
       </footer>
 
       <Toast item={activity[0]} />

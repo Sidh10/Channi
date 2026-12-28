@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import { BAND_LABEL, CHECK_LABEL, SPOT_HEAVY_PCT, STATE_LABEL, fmtNum, fmtSystem } from '../format.js';
 import { Link } from '../router.jsx';
 import Info from '../components/Info.jsx';
+import PageHead from '../components/PageHead.jsx';
 
 // Escrow ledger (decisions.md D9, D17, D33, D34, D41). Time in escrow is simulated so the hold can be
 // shown live; it is shown only as days left, never as a clock.
@@ -115,7 +116,7 @@ function SpotCheckCell({ credit: c, busy, onSpotCheck, onFlagAction }) {
 function matures(c, simNow) {
   if (c.state === 'tradable' || c.state === 'clawed_back') return '—';
   const days = Math.ceil((new Date(c.matures_at).getTime() - new Date(simNow).getTime()) / DAY);
-  return days > 0 ? `in ${days} day${days === 1 ? '' : 's'}` : 'Hold over';
+  return days > 0 ? `in ${days} day${days === 1 ? '' : 's'}` : 'Hold ended';
 }
 
 export default function Credits({ credits, meta, simNow, onFastForward, fastForwarded, busy, onReceipt, onSpotCheck, onFlagAction }) {
@@ -127,11 +128,9 @@ export default function Credits({ credits, meta, simNow, onFastForward, fastForw
 
   return (
     <div className="page-credits">
-      <header className="page-head">
-        <div>
-          <h1>Credits</h1>
-          <p className="lede">Every credit waits in escrow. It trades only once audited, receipted, spot-checked if drawn, and unflagged.</p>
-        </div>
+      <PageHead step={3} where={hold ? `Escrow, ${hold.value}-day hold (placeholder)` : 'Escrow'} title="Credits"
+        lede="Every credit waits in escrow. It trades only once audited, receipted, spot-checked if drawn, and unflagged."
+        side={(
         <div className="head-side">
           <button className="large" onClick={() => onFastForward(30)} disabled={busy || credits.length === 0}>
             <FastForward size={18} /> Skip past the hold
@@ -141,7 +140,7 @@ export default function Credits({ credits, meta, simNow, onFastForward, fastForw
             <Info>{`Moves simulated escrow time 30 days so the ${hold?.value}-day hold (${hold?.label}) can be shown live, then runs the escrow cycle. No clock is shown.`}</Info>
           </span>
         </div>
-      </header>
+        )} />
 
       <section className="stats stats-row">
         <div className="stat"><span className="label">In escrow</span><span className="figure">{count((c) => c.state === 'pending' || c.state === 'matured')}</span></div>

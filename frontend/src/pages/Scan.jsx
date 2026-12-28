@@ -5,6 +5,7 @@ import { BAND_LABEL, SPOT_HEAVY_PCT, fmtNum, receiptLog, spotCheckLog } from '..
 import { Link } from '../router.jsx';
 import Viewfinder, { fileToJpeg } from '../components/Viewfinder.jsx';
 import Info from '../components/Info.jsx';
+import PageHead from '../components/PageHead.jsx';
 
 // Beat 1 as an office review queue (decisions.md D7, D24, D41, D42): ward photos are uploaded in
 // bulk, each is scanned in turn through the existing photo path, and the auditor reviews and issues
@@ -29,6 +30,16 @@ export function shareRange(k, n) {
   const centre = (p + (Z90 * Z90) / (2 * n)) / d;
   const half = (Z90 * Math.sqrt((p * (1 - p)) / n + (Z90 * Z90) / (4 * n * n))) / d;
   return { lo: Math.max(0, centre - half) * 100, hi: Math.min(1, centre + half) * 100 };
+}
+
+// The API's 503 names environment variables, which mean nothing to an office operator on stage.
+// Show what to do instead; the exact server message stays one tap away.
+function plainError(message = '') {
+  if (/API_KEY|credentials|auth login/i.test(message)) {
+    return 'Photo scanning is not set up on this server. Use a sample, or set the estimate by hand.';
+  }
+  if (/PHOTO_UPLOAD/.test(message)) return 'Photo scanning is off on this machine (offline mode). Use a sample, or set the estimate by hand.';
+  return message;
 }
 
 function bandOf(pct, cut) {
@@ -131,7 +142,7 @@ export default function Scan({ meta, wards, defaultWard, simNow, busy: appBusy, 
       log(`${next.name}: ${r.itemsOutsideStream} of ${r.itemsCounted} visible items outside ${r.stream} → about ${fmtNum(r.contaminationPct, 0)}% (${via}).`);
     }).catch((e) => {
       patch(next.id, { status: 'error', error: e.message });
-      log(`${next.name} didn't scan: ${e.message}`, 'error');
+      log(`${next.name} didn’t scan. ${plainError(e.message)}`, 'error');
     }).finally(() => { inFlight.current = null; });
   }, [queue, scanningNow]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -248,13 +259,9 @@ export default function Scan({ meta, wards, defaultWard, simNow, busy: appBusy, 
 
   return (
     <div className="page-scan">
-      <header className="page-head">
-        <div>
-          <h1>Review lot photos</h1>
-          <p className="lede">Upload the photos wards send in. Each gets a spot-check estimate to review before a credit is issued.</p>
-        </div>
-        {p?.photoScan?.spotCheck && <span className="tag">Spot check, not a measurement <Info>{p.photoScan.spotCheck}</Info></span>}
-      </header>
+      <PageHead step={1} where="MCD ward office, lots as handed over" title="Review lot photos"
+        lede="Upload the photos wards send in. Each gets a spot-check estimate to review before a credit is issued."
+        tags={p?.photoScan?.spotCheck && <span className="tag">Spot check, not a measurement <Info>{p.photoScan.spotCheck}</Info></span>} />
 
       {pastLogs && (
         <p className="warning" role="alert">
@@ -328,7 +335,7 @@ export default function Scan({ meta, wards, defaultWard, simNow, busy: appBusy, 
                       <img src={it.previewUrl} alt="" />
                       <span className="q-text">
                         <span className="q-name">{it.name}</span>
-                        <span className="fine">{it.wardCode} · {STREAM_NAME[it.stream] ?? it.stream}{it.status === 'issued' ? ' · credit issued' : ''}</span>
+                        <span className="fine">{it.wardCode} · {STREAM_NAME[it.stream] ?? it.stream}{it.sampleId ? ' · illustration' : ''}{it.status === 'issued' ? ' · credit issued' : ''}</span>
                       </span>
                       {(it.status === 'done' || it.status === 'issued') && cut
                         ? <span className={`chip tone-${BAND_TONE[bandOf(Number(it.pct), cut)]}`}>~{fmtNum(Number(it.pct), 0)}%</span>
@@ -351,7 +358,10 @@ export default function Scan({ meta, wards, defaultWard, simNow, busy: appBusy, 
                 {samples.map((s) => (
                   <button key={s.id} className="sample" onClick={() => onSample(s)} disabled={appBusy}>
                     <img src={s.image} alt="" />
-                    <span>{s.title}</span>
+                    <span className="sample-text">
+                      <span>{s.title}</span>
+                      <span className="fine">Illustration, not a photo</span>
+                    </span>
                   </button>
                 ))}
               </div>
@@ -385,7 +395,7 @@ export default function Scan({ meta, wards, defaultWard, simNow, busy: appBusy, 
               <img className="panel-thumb" src={item.previewUrl} alt="" />
               <div className="panel-error" role="alert">
                 <strong>This photo didn’t scan</strong>
-                <span>{item.error}</span>
+                <span>{plainError(item.error)} <Info>{item.error}</Info></span>
               </div>
               <div className="row-actions">
                 <button onClick={() => retry(item)}>Retry</button>
