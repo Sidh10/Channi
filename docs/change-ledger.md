@@ -437,7 +437,7 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Reviewed by:** —
 - **Note:** First written as L-035; renumbered L-042 on 22 Dec when main was merged in (main already had L-035 for T22 and L-036..L-041 for PRs 14 and 15).
 
-### L-043 · 2026-12-22 13:30 IST · T26 web-app rebuild · claude/project-thread-uzk7c7
+### L-043 · 2026-12-22 13:30 IST · T26 web-app rebuild · claude/home-picture-17984467387592
 - **Files:** `frontend/src/App.jsx`, `frontend/src/router.jsx`, `frontend/src/components/Shell.jsx`, `frontend/src/components/Viewfinder.jsx`, `frontend/src/components/Info.jsx`, `frontend/src/components/OperatorToken.jsx`, `frontend/src/components/LotPage.jsx`, `frontend/src/components/LotScanner.jsx`, `frontend/src/components/PhotoScan.jsx`, `frontend/src/components/WardIntegrity.jsx`, `frontend/src/components/EscrowLedger.jsx`, `frontend/src/components/CleanupCredits.jsx`, `frontend/src/pages/Home.jsx`, `frontend/src/pages/Scan.jsx`, `frontend/src/pages/Audit.jsx`, `frontend/src/pages/Credits.jsx`, `frontend/src/pages/Cleanup.jsx`, `frontend/src/format.js`, `frontend/src/styles.css`, `frontend/package.json`, `frontend/package-lock.json`, `Dockerfile`, `.dockerignore`, `docker-compose.yml`, `docs/deploy.md`, `README.md`, `docs/demo-script.md`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`
 - **What:** The one-page dashboard becomes a web app with real URLs: home (pitch, live counts, eight feature cards of a title and one line), Scan (live camera viewfinder with shutter, upload, samples; the photo is scanned straight away through the existing `/api/scan/photo`; ticket with band meter, item tally, lot fields, credit and Issue credit), Audit, Credits, Cleanup. Demo clock removed from the screen (simulated escrow time stays internal; one "Skip past the hold" button; "in N days"). Operator token, reset and activity move into drawers; toasts for feedback. Long honesty wording moves behind info icons next to short visible tags. `LotScanner`, `PhotoScan` removed; `WardIntegrity`, `EscrowLedger`, `CleanupCredits` moved to `pages/`. Adds `lucide-react`. Dockerfile, compose `app` profile and deploy guide.
 - **Why:** T26; decisions.md D41 (Sidh's 22 Dec request: real photo scan, less text, no fake clock, website-like, deployable). Supersedes the "full wording on screen" part of D36/D38 and the visible clock of D19.
@@ -446,7 +446,7 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Verifier:** Not run.
 - **Reviewed by:** —
 
-### L-044 · 2026-12-22 13:45 IST · T26 tunnel steps · claude/project-thread-uzk7c7
+### L-044 · 2026-12-22 13:45 IST · T26 tunnel steps · claude/home-picture-17984467387592
 - **Files:** `docs/deploy.md`
 - **What:** Option C: a free Cloudflare quick tunnel to the stage laptop for a live https link (phone camera), as Windows PowerShell commands, with DEMO_TOKEN required, `127.0.0.1` not `localhost`, limits (link changes per restart, 200 concurrent requests, no SLA), QR labels tied to the link, and why Vercel doesn't fit.
 - **Why:** T26; decisions.md D41, D32. Sidh asked for a live link reachable from a phone with the backend on the laptop.
@@ -455,7 +455,7 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Verifier:** Not run.
 - **Reviewed by:** —
 
-### L-045 · 2026-12-22 15:40 IST · T26 phone access · claude/project-thread-uzk7c7
+### L-045 · 2026-12-22 15:40 IST · T26 phone access · claude/home-picture-17984467387592
 - **Files:** `frontend/src/components/Shell.jsx`, `docs/deploy.md`
 - **What:** Operator drawer no longer says a server without a token "only answers this machine" (wrong behind a tunnel); it says anyone with the page can use the buttons and to set DEMO_TOKEN before sharing. Deploy guide adds a phone-troubleshooting list for the tunnel link (127.0.0.1 on the phone, network/DNS, exact https link, in-app browsers, camera permission, token per browser).
 - **Why:** T26; decisions.md D41, D32. Sidh reported the tunnel link working on the desktop but not the phone.
@@ -464,7 +464,7 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Verifier:** Not run.
 - **Reviewed by:** —
 
-### L-046 · 2026-12-22 16:00 IST · T26 shutter feedback · claude/project-thread-uzk7c7
+### L-046 · 2026-12-22 16:00 IST · T26 shutter feedback · claude/home-picture-17984467387592
 - **Files:** `frontend/src/components/Viewfinder.jsx`, `docs/deploy.md`
 - **What:** The shutter no longer returns silently when the camera has no frame yet or encoding fails; it shows a message. Deploy guide names the "Vision model request failed (400)" symptom of an old checkout.
 - **Why:** T26; D41, D31. Sidh reported "clicking it does nothing". Checked in Sidh's own Chrome on the laptop: it runs an old build (no `photoUpload.provider` or `operatorToken` in `/api/meta`, old one-page dashboard) that sends uploads to Claude, which answers 400; the 503 message did show under the upload button.
@@ -473,7 +473,7 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Verifier:** Not run.
 - **Reviewed by:** —
 
-### L-047 · 2026-12-22 16:45 IST · T26 office review queue · claude/project-thread-uzk7c7
+### L-047 · 2026-12-22 16:45 IST · T26 office review queue · claude/home-picture-17984467387592
 - **Files:** `frontend/src/pages/Scan.jsx`, `frontend/src/pages/Home.jsx`, `frontend/src/pages/Credits.jsx`, `frontend/src/components/Shell.jsx`, `frontend/src/styles.css`, `docs/decisions.md`, `docs/decisions-index.md`, `docs/demo-script.md`, `docs/tasklist.md`
 - **What:** Photos page becomes an office review queue: drag-and-drop or choose many photos, tagged with ward and stream, scanned one at a time, each row with its state and estimate, Retry on failure, review ticket with the photo, Issue credit and Next photo. Camera moved to a second tab that adds captures to the queue. Estimates shown as "~N%" with a Wilson 90% range drawn on the band bar and a warning when the range crosses a band. Nav "Scan" renamed "Photos"; home copy updated.
 - **Why:** T26; decisions.md D42 (Sidh, 22 Dec: credits are handled in MCD offices; photos of clustered piles can't show every item).
@@ -593,7 +593,7 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Tests:** after the merge: 216/216 backend, frontend build, `demo:rehearse` passed (beat 2 q = 6.7 × 10⁻⁴⁶; buyer, spot-check and duplicate steps all pass). Local demo DB rebuilt with `db:reset` + `db:seed` because it had the old 017 file applied.
 - **Claims affected:** None beyond D49.
 
-### L-068 · 2026-12-27 03:00 IST · T26 home card wording · claude/project-thread-uzk7c7
+### L-068 · 2026-12-27 03:00 IST · T26 home card wording · claude/home-picture-17984467387592
 - **Files:** `frontend/src/pages/Home.jsx`, `docs/change-ledger.md`
 - **What:** Two home feature cards reworded. Photo review: "Upload ward photos in bulk; each gets a contamination estimate." becomes "A spot check from ward photos; dense piles and distant shots go to a person." Ward audit: "Five statistical checks catch padded or invented trip logs." becomes "Five statistical checks look for rounded, invented or inflated trip logs."
 - **Why:** T26; D45 (the photo scan is a spot check, not a measurement; dense and distant photos go to a person), D14 and D28 (moderate inflation is caught only when wards are stable, so "catch padded" overclaimed), D48 (understate). Numbered L-068 because main already uses up to L-067.
@@ -602,7 +602,7 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Verifier:** Not run.
 - **Reviewed by:** —
 
-### L-069 · 2026-12-27 03:40 IST · T26 merge of main into the web-app branch · claude/project-thread-uzk7c7
+### L-069 · 2026-12-27 03:40 IST · T26 merge of main into the web-app branch · claude/home-picture-17984467387592
 - **Files:** `frontend/src/App.jsx`, `frontend/src/pages/Scan.jsx`, `frontend/src/pages/Credits.jsx`, `frontend/src/pages/Audit.jsx`, `frontend/src/pages/Cleanup.jsx`, `frontend/src/pages/Market.jsx`, `frontend/src/pages/Home.jsx`, `frontend/src/components/Shell.jsx`, `frontend/src/components/EvidencePage.jsx`, `frontend/src/styles.css`, `frontend/src/components/BuyerView.jsx` (removed), `frontend/src/components/EscrowLedger.jsx` (removed), `frontend/src/components/LotScanner.jsx` (removed), `frontend/src/components/PhotoScan.jsx` (removed), `frontend/src/components/WardIntegrity.jsx` (removed), `docs/decisions.md`, `docs/decisions-index.md`, `docs/tasklist.md`, `docs/demo-script.md`, `docs/change-ledger.md`
 - **What:** Merged main 618e260 (PRs 17, 19-21, 23, 24) into PR 16's branch. Main's UI changes were made in the old one-page components, which this branch had replaced, so they are carried into the new pages: Photos ticket gets the D45 spot-check tag and dense-pile hint, the D46 "issue anyway" button on a duplicate-lot 409, and the D47 "Spot check, if drawn" choice (recorded right after issue when the lot is drawn); Credits' receipt column becomes **Lot checks** with the spot-check cell and lot-flag actions; Audit's confirm needs a tick (D46) and q gets a real superscript (T31); Cleanup shows the D40 cap; the D49 buyer view becomes a `/market` page ("Buyers" in the nav and a home card, hidden with `MARKET_VIEW=off`); the evidence page labels its dates "simulated date" instead of "demo clock" (D41). Old components removed. Docs: D41/D42 kept with main's D43-D49, index, tasklist and run sheet merged (run sheet uses the new page wording). No ID clashes: main left L-043..L-049 and D41/D42 free, and this branch has no migration.
 - **Why:** T26; D41 amended (merge note), D45, D46, D47, D49. Coordinator asked to make PR 16 mergeable with main.
@@ -611,7 +611,7 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Verifier:** Not run.
 - **Reviewed by:** —
 
-### L-070 · 2026-12-28 14:20 IST · T35 home-page picture · claude/project-thread-uzk7c7
+### L-070 · 2026-12-28 14:20 IST · T35 home-page picture · claude/home-picture-17984467387592
 - **Files:** `frontend/public/hero/lot-scan.svg` (new), `frontend/src/pages/Home.jsx`, `frontend/src/styles.css`, `docs/tasklist.md`, `docs/change-ledger.md`
 - **What:** The home hero no longer shows the clip-art `mixed-bin.svg` sample (its baked-in caption was also cropped). New picture: a hand-built SVG of a sorted dry-waste lot on a tarp (bottles, cans, cardboard, paper) with one food container boxed as off-stream, shown in a dark frame with a slow scan line, tags "Declared: dry waste", "Off-stream: food (wet)" and "Illustration". Under it a four-step strip replaces the three band chips: band from the photo (clean cut-off), credit by quality (× factors), ward audit + hold (hold days), tradable or clawed back. Old `.hero-band` CSS removed; samples untouched.
 - **Why:** T35; Sidh asked for a picture that highlights the project. D41 (web app, honesty labels visible), D15/D16/D17 (cut-off, factors and hold are read from `/api/meta` placeholders, nothing typed in), D2 (stream-level, no polymer claim).
