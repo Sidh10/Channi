@@ -15,18 +15,45 @@ const FEATURES = [
   { to: '/cleanup', icon: Leaf, title: 'Cleanup credits', line: 'Low-value waste earns a separate, receipt-gated credit.', cleanup: true },
 ];
 
-function Band({ name, range, tone }) {
+// The hero picture tells the whole idea in one frame: a ward photo of a sorted lot, the one item
+// outside the declared stream, and what happens next. Every figure on it comes from /api/meta
+// (placeholder cut-offs, factors and hold, D15-D17); the scene itself is an illustration.
+function Step({ n, title, detail, tone }) {
   return (
-    <div className={`hero-band tone-${tone}`}>
-      <span className="dot" aria-hidden="true" />
-      <span>{name}</span>
-      <span className="mono muted">{range}</span>
+    <div className={`hero-step ${tone ? `step-${tone}` : ''}`}>
+      <span className="hero-step-n mono">{n}</span>
+      <span className="hero-step-title">{title}</span>
+      <span className="hero-step-detail mono">{detail}</span>
     </div>
   );
 }
 
-export default function Home({ meta, wards, credits, audit }) {
+function HeroPicture({ meta }) {
   const cut = meta?.placeholders.bandCutoffsPct;
+  const qf = meta?.placeholders.qualityFactors;
+  const hold = meta?.placeholders.escrowHoldDays?.value;
+  return (
+    <Link to="/scan" className="hero-visual" aria-label="Open photo review">
+      <div className="hero-scene">
+        <img src="/hero/lot-scan.svg" alt="Illustration of a sorted dry-waste lot with one food container marked as outside the declared stream" />
+        <span className="hero-scan" aria-hidden="true" />
+        <span className="hero-tag hero-tag-stream mono">Declared: dry waste</span>
+        <span className="hero-tag hero-tag-off mono">Off-stream: food (wet)</span>
+        <span className="hero-tag hero-tag-ill">Illustration</span>
+      </div>
+      {cut && qf && (
+        <div className="hero-steps">
+          <Step n="1" title="Band from the photo" detail={`clean under ${cut.cleanBelowPct}% off-stream`} tone="clean" />
+          <Step n="2" title="Credit by quality" detail={`× ${qf.clean} / ${qf.mixed} / ${qf.heavily_contaminated} per kg`} />
+          <Step n="3" title="Ward audit + hold" detail={hold ? `${hold}-day escrow` : 'escrow'} />
+          <Step n="4" title="Tradable or clawed back" detail="after the checks" tone="done" />
+        </div>
+      )}
+    </Link>
+  );
+}
+
+export default function Home({ meta, wards, credits, audit }) {
   const cleanupOn = meta?.cleanupCredits?.enabled;
   const marketOn = meta?.market?.enabled;
   const flagged = audit ? audit.wards.filter((w) => w.flagged).length : null;
@@ -46,19 +73,7 @@ export default function Home({ meta, wards, credits, audit }) {
             <Link to="/audit" className="button large">Run the audit <ArrowRight size={18} /></Link>
           </div>
         </div>
-        <Link to="/scan" className="hero-visual" aria-label="Open photo review">
-          <div className="viewfinder viewfinder-hero">
-            <img src="/samples/mixed-bin.svg" alt="" />
-            <span className="corner tl" /><span className="corner tr" /><span className="corner bl" /><span className="corner br" />
-          </div>
-          {cut && (
-            <div className="hero-bands">
-              <Band name="Clean" range={`< ${cut.cleanBelowPct}%`} tone="clean" />
-              <Band name="Mixed" range={`${cut.cleanBelowPct}–${cut.heavyFromPct}%`} tone="mixed" />
-              <Band name="Heavily contaminated" range={`≥ ${cut.heavyFromPct}%`} tone="heavy" />
-            </div>
-          )}
-        </Link>
+        <HeroPicture meta={meta} />
       </section>
 
       <section className="live-strip" aria-label="Right now">

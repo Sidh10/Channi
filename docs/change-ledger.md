@@ -610,3 +610,12 @@ Row format: **ID · time · task · branch** — then Files / What / Why / Tests
 - **Claims affected:** None added; the home audit card says "look for" (L-068) and the buyer card says "simulated, no price".
 - **Verifier:** Not run.
 - **Reviewed by:** —
+
+### L-070 · 2026-12-28 14:20 IST · T35 home-page picture · claude/home-picture-17984467387592
+- **Files:** `frontend/public/hero/lot-scan.svg` (new), `frontend/src/pages/Home.jsx`, `frontend/src/styles.css`, `docs/tasklist.md`, `docs/change-ledger.md`
+- **What:** The home hero no longer shows the clip-art `mixed-bin.svg` sample (its baked-in caption was also cropped). New picture: a hand-built SVG of a sorted dry-waste lot on a tarp (bottles, cans, cardboard, paper) with one food container boxed as off-stream, shown in a dark frame with a slow scan line, tags "Declared: dry waste", "Off-stream: food (wet)" and "Illustration". Under it a four-step strip replaces the three band chips: band from the photo (clean cut-off), credit by quality (× factors), ward audit + hold (hold days), tradable or clawed back. Old `.hero-band` CSS removed; samples untouched.
+- **Why:** T35; Sidh asked for a picture that highlights the project. D41 (web app, honesty labels visible), D15/D16/D17 (cut-off, factors and hold are read from `/api/meta` placeholders, nothing typed in), D2 (stream-level, no polymer claim).
+- **Tests:** Frontend build passes. Playwright screenshots at 1440 px, 1100 px and Pixel 7 on the built app: picture and strip render, no overlap with the headline, no page errors. Backend and engine untouched, not re-run.
+- **Claims affected:** None added. The scene is labelled "Illustration"; the step strip shows only meta placeholder values.
+- **Verifier:** Not run.
+- **Reviewed by:** —
