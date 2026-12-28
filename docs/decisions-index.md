@@ -50,3 +50,4 @@ One line per entry in `docs/decisions.md`. CLAUDE.md loads this index instead of
 - D47: Random spot check: 1 in 5 lots without a photo (placeholder) drawn by a hash of the random lot code; a drawn lot needs its simulated check to trade; a worse band holds that lot alone (migration 017).
 - D48: Pitch wording: lots graded as handed over (households not assumed to sort); premium funder not agreed; MCD gains avoided cost + data, not revenue; MRF receipt weight only; not EPR/EBWGR/RDF certificates, nothing tokenised.
 - D49: Buyer view lists only tradable lots; synthetic buyer IDs reserve/buy (simulated, no price, migration 018); audit evidence summary is never a certificate; `MARKET_VIEW=off`.
+- D50: Frontend pass (T36): each page names its step in a lot's path and where it happens; home grouped as "How a lot moves"; sample captions as page text; plain upload error; no backend change.

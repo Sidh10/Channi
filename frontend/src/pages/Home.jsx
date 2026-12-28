@@ -1,19 +1,40 @@
-import { ArrowRight, Camera, ImageUp, Store, ChartNoAxesColumn, IndianRupee, Leaf, Lock, QrCode, Scale, Truck } from 'lucide-react';
+import { ArrowRight, ImageUp, Store, ChartNoAxesColumn, IndianRupee, Leaf, Lock, QrCode, Scale, Truck } from 'lucide-react';
 import { Link } from '../router.jsx';
 import { fmtNum } from '../format.js';
 
-// One title and one line each: the presenter explains the rest (Sidh, 22 Dec).
-const FEATURES = [
-  { to: '/scan', icon: ImageUp, title: 'Photo review', line: 'A spot check from ward photos; dense piles and distant shots go to a person.' },
-  { to: '/scan', icon: Scale, title: 'Quality-weighted credits', line: 'Cleaner lots earn more credits per kilo.' },
-  { to: '/scan', icon: IndianRupee, title: 'Earn-as-you-Sort', line: 'Every scan triggers a picker payout, simulated here.' },
-  { to: '/audit', icon: ChartNoAxesColumn, title: 'Ward audit', line: 'Five statistical checks look for rounded, invented or inflated trip logs.' },
-  { to: '/credits', icon: Lock, title: 'Escrow and clawback', line: 'Credits wait out a hold and can be clawed back.' },
-  { to: '/credits', icon: Truck, title: 'MRF receipt check', line: 'A lot that arrives short is held on its own.' },
-  { to: '/credits', icon: QrCode, title: 'Lot QR label', line: 'Every lot prints a label that opens its record.' },
-  { to: '/market', icon: Store, title: 'Buyer view', line: 'Buyers see only audited lots, with evidence; simulated, no price.', market: true },
-  { to: '/cleanup', icon: Leaf, title: 'Cleanup credits', line: 'Low-value waste earns a separate, receipt-gated credit.', cleanup: true },
+// One title and one line each (Sidh, 22 Dec), grouped by where the lot is in its path, so the home page
+// reads as the process a ward office, an auditor and a buyer each see, not a grid of features.
+const STAGES = [
+  {
+    n: 1, to: '/scan', name: 'Intake', where: 'MCD ward office',
+    items: [
+      { icon: ImageUp, title: 'Photo review', line: 'A spot check from ward photos; dense piles and distant shots go to a person.' },
+      { icon: Scale, title: 'Quality-weighted credits', line: 'Cleaner lots earn more credits per kilo.' },
+      { icon: IndianRupee, title: 'Earn-as-you-Sort', line: 'Every scan triggers a picker payout, simulated here.' },
+      { icon: QrCode, title: 'Lot QR label', line: 'Every lot prints a label that opens its record.' },
+    ],
+  },
+  {
+    n: 2, to: '/audit', name: 'Ward audit', where: 'Every ward’s trip logs',
+    items: [
+      { icon: ChartNoAxesColumn, title: 'Five statistical checks', line: 'They look for rounded, invented or inflated trip logs.' },
+    ],
+  },
+  {
+    n: 3, to: '/credits', name: 'Escrow', where: 'Before a credit trades',
+    items: [
+      { icon: Lock, title: 'Escrow and clawback', line: 'Credits wait out a hold and can be clawed back.' },
+      { icon: Truck, title: 'MRF receipt check', line: 'A lot that arrives short is held on its own.' },
+    ],
+  },
+  {
+    n: 4, to: '/market', name: 'Buyers', where: 'Audited lots only', market: true,
+    items: [
+      { icon: Store, title: 'Buyer view', line: 'Buyers see only audited lots, with evidence; simulated, no price.' },
+    ],
+  },
 ];
+
 
 function Band({ name, range, tone }) {
   return (
@@ -48,7 +69,8 @@ export default function Home({ meta, wards, credits, audit }) {
         </div>
         <Link to="/scan" className="hero-visual" aria-label="Open photo review">
           <div className="viewfinder viewfinder-hero">
-            <img src="/samples/mixed-bin.svg" alt="" />
+            <img src="/samples/mixed-bin.svg" alt="Illustration of an unsorted bin bag" />
+            <span className="vf-tag">Illustration, not a photo</span>
             <span className="corner tl" /><span className="corner tr" /><span className="corner bl" /><span className="corner br" />
           </div>
           {cut && (
@@ -79,17 +101,39 @@ export default function Home({ meta, wards, credits, audit }) {
         </Link>
       </section>
 
-      <section className="features" aria-labelledby="features-title">
-        <h2 id="features-title">What it does</h2>
-        <div className="feature-grid">
-          {FEATURES.filter((f) => (!f.cleanup || cleanupOn) && (!f.market || marketOn)).map((f) => (
-            <Link key={f.title} to={f.to} className="feature">
-              <f.icon size={20} className="feature-icon" aria-hidden="true" />
-              <span className="feature-title">{f.title}</span>
-              <span className="feature-line">{f.line}</span>
-            </Link>
-          ))}
+      <section className="path" aria-labelledby="path-title">
+        <div className="path-head">
+          <h2 id="path-title">How a lot moves</h2>
+          <p className="fine">From the ward office to a buyer, with a check at every step</p>
         </div>
+        <ol className="path-steps">
+          {STAGES.filter((st) => !st.market || marketOn).map((st) => (
+            <li key={st.n} className="path-step">
+              <Link to={st.to} className="path-step-head">
+                <span className="path-n mono">{st.n}</span>
+                <span className="path-name">{st.name}</span>
+                <span className="path-where">{st.where}</span>
+              </Link>
+              <ul className="path-items">
+                {st.items.map((f) => (
+                  <li key={f.title}>
+                    <f.icon size={16} className="path-icon" aria-hidden="true" />
+                    <span className="path-item-title">{f.title}</span>
+                    <span className="path-item-line">{f.line}</span>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ol>
+        {cleanupOn && (
+          <Link to="/cleanup" className="path-side">
+            <Leaf size={16} className="path-icon" aria-hidden="true" />
+            <span className="path-item-title">Cleanup credits</span>
+            <span className="path-item-line">A separate track: low-value waste earns a receipt-gated credit in its own ledger.</span>
+            <ArrowRight size={16} className="path-arrow" aria-hidden="true" />
+          </Link>
+        )}
       </section>
     </div>
   );

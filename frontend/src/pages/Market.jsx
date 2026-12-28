@@ -3,6 +3,7 @@ import { api } from '../api.js';
 import { BAND_LABEL, fmtDemoDate, fmtNum } from '../format.js';
 import { Link } from '../router.jsx';
 import Info from '../components/Info.jsx';
+import PageHead from '../components/PageHead.jsx';
 
 // Buyer view (decisions.md D49), as its own page (D41). Lists only lots whose credit is tradable (audit
 // passed, nothing holds them, MRF receipt recorded). A synthetic buyer can reserve one and then mark it
@@ -75,13 +76,9 @@ export default function Market({ meta, credits, busy: appBusy, log }) {
 
   return (
     <div className="page-market">
-      <header className="page-head">
-        <div>
-          <h1>Buyers</h1>
-          <p className="lede">Only lots that cleared escrow, the ward audit and the MRF receipt are offered, each with its audit evidence.</p>
-        </div>
-        <span className="tag">Simulated · no price <Info>{`What a bulk generator, recycler or producer would see. Each lot comes with a one-page audit evidence summary a buyer could attach to its own records; it is not a certificate. ${cfg.labels.noPrice}.`}</Info></span>
-      </header>
+      <PageHead step={4} where="Bulk generators, recyclers and producers" title="Buyers"
+        lede="Only lots that cleared escrow, the ward audit and the MRF receipt are offered, each with its audit evidence."
+        tags={<span className="tag">Simulated · no price <Info>{`What a bulk generator, recycler or producer would see. Each lot comes with a one-page audit evidence summary a buyer could attach to its own records; it is not a certificate. ${cfg.labels.noPrice}.`}</Info></span>} />
 
       <div className="buyer-form">
         <label className="field"><span className="label">Buyer</span>

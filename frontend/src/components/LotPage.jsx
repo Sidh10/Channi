@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { api } from '../api.js';
-import { BAND_LABEL, CHECK_LABEL, STATE_LABEL, fmtDemo, fmtDemoDate, fmtNum } from '../format.js';
+import { BAND_LABEL, CHECK_LABEL, STATE_LABEL, SYNTHETIC_LINE, fmtDemo, fmtDemoDate, fmtNum } from '../format.js';
 
 // What a lot's QR label points to (decisions.md D39): /lot/<lot code>. The page shows the printable
 // label and the lot's current record. The label is a pointer to that record, not a custody trail,
@@ -129,7 +129,7 @@ export default function LotPage() {
         </div>
       </header>
       <div className="banner no-print" role="note">
-        {data?.dataNotice ?? 'SYNTHETIC DATA: all wards, logs and lots are synthetic. No live MCD data.'}
+        {SYNTHETIC_LINE}
       </div>
 
       <Lookup initial={code} />
